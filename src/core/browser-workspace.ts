@@ -180,6 +180,15 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
   broadcastWorkspaceUpdate(updatedAt);
 }
 
+export async function updateBrowserWorkspace(
+  updater: (current: WorkspaceState) => WorkspaceState
+): Promise<WorkspaceState> {
+  const latest = await loadBrowserWorkspace();
+  const next = updater(latest);
+  await saveBrowserWorkspace(next);
+  return next;
+}
+
 export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
   return {
     productId: PRODUCT_ID,
@@ -189,6 +198,15 @@ export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
     expenses: state.expenses,
     claims: state.claims,
     reimbursements: state.reimbursements,
+    vehicles: state.vehicles,
+    routes: state.routes,
+    bookEntries: state.bookEntries ?? [],
+    settings: {
+      autoSave: state.autoSave,
+      companyRate: state.companyRate,
+      mpg: state.mpg,
+      gasPrice: state.gasPrice,
+    },
   };
 }
 

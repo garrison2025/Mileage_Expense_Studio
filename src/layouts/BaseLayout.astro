@@ -2,6 +2,7 @@
 import '../styles/tokens.css';
 import '../styles/base.css';
 import copy from '../i18n/en-US.json';
+import { IS_PREVIEW_HOST, SITE_ORIGIN } from '../config/site';
 import { Calculator, TrendingUp, ReceiptText, ClipboardCheck, Flag, FolderOpen } from 'lucide-react';
 
 interface Props {
@@ -24,8 +25,9 @@ const {
   jsonLd,
 } = Astro.props;
 
-const siteBase = 'https://mileageexpensestudio.com';
+const siteBase = SITE_ORIGIN;
 const canonicalUrl = `${siteBase}${canonicalPath}`;
+const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noindex, follow' : null;
 ---
 
 <!DOCTYPE html>
@@ -36,7 +38,7 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {robotsDirective && <meta name="robots" content={robotsDirective} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />

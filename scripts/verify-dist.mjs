@@ -49,6 +49,10 @@ const routes = [
   ['dist/changelog/index.html', '/changelog/', false],
 ];
 
+const siteConfigText = fs.readFileSync('src/config/site.ts', 'utf8');
+const isPreviewDefault = !process.env.PUBLIC_SITE_ORIGIN && /\.pages\.dev/i.test(siteConfigText);
+const expectedOrigin = (process.env.PUBLIC_SITE_ORIGIN || 'https://mileage-expense-studio.pages.dev').replace(/\/+$/, '');
+
 const titles = new Set();
 for (const [file, route, expectNoindex] of routes) {
   const html = fs.readFileSync(file, 'utf8');
@@ -60,12 +64,19 @@ for (const [file, route, expectNoindex] of routes) {
   if (titles.has(titleMatch[1])) throw new Error(`Duplicate title: ${titleMatch[1]}`);
   titles.add(titleMatch[1]);
   if (!descMatch) throw new Error(`Missing meta description: ${route}`);
-  if (!canonMatch || !canonMatch[1].endsWith(route)) {
-    throw new Error(`Bad canonical: ${route} -> ${canonMatch?.[1]}`);
+  if (!canonMatch || canonMatch[1] !== `${expectedOrigin}${route}`) {
+    throw new Error(`Bad canonical: ${route} -> ${canonMatch?.[1]} (expected ${expectedOrigin}${route})`);
   }
-  if (expectNoindex && !hasNoindex) throw new Error(`Expected noindex missing: ${route}`);
-  if (!expectNoindex && hasNoindex) throw new Error(`Unexpected noindex on public route: ${route}`);
-  if (!expectNoindex && !sitemap.includes(route)) throw new Error(`Public route missing from sitemap: ${route}`);
+  if (isPreviewDefault) {
+    if (!hasNoindex) throw new Error(`Preview build must set noindex on ${route}`);
+  } else {
+    if (expectNoindex && !hasNoindex) throw new Error(`Expected noindex missing: ${route}`);
+    if (!expectNoindex && hasNoindex) throw new Error(`Unexpected noindex on public route: ${route}`);
+  }
+  if (!expectNoindex && !sitemap.includes(`${expectedOrigin}${route}`)) {
+    throw new Error(`Public route missing from sitemap: ${expectedOrigin}${route}`);
+  }
   console.log(`SEO PASS: ${route} | ${titleMatch[1]}`);
 }
+console.log(`MODE: ${isPreviewDefault ? 'PREVIEW (noindex active until custom domain set)' : 'PRODUCTION'} | ORIGIN: ${expectedOrigin}`);
 console.log('ALL OFFLINE SEO & LOCK CHECKS PASSED.');

@@ -47,6 +47,10 @@ export interface RateLookupResult {
 
 export const DEFAULT_RATE_TABLE: RateTable = rateTableJson as RateTable;
 
+export function getLatestCoveredDate(table: RateTable = DEFAULT_RATE_TABLE): string {
+  return table.periods.reduce((latest, p) => (p.to > latest ? p.to : latest), '');
+}
+
 const MID_YEAR_2026_CUTOFF = '2026-07-01';
 
 /**

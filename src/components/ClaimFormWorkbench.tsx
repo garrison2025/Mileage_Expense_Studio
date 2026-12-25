@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   loadBrowserWorkspace,
   SAMPLE_DATASETS,
-  saveBrowserWorkspace,
+  subscribeWorkspaceUpdates,
+  updateBrowserWorkspace,
   type WorkspaceState,
 } from '../core/browser-workspace';
 import {
@@ -12,17 +13,24 @@ import {
   type ClaimRecord,
   type ReimbursementEvent,
 } from '../core/claims';
-import { buildMileagePdf, type PaperSize } from '../core/exporters/pdf';
-import { buildClaimFormWorkbook, triggerBinaryDownload } from '../core/exporters/xlsx';
+import { triggerBinaryDownload } from '../core/exporters/download';
+import type { PaperSize } from '../core/exporters/pdf';
 import type { TripRecord } from '../core/ledger';
 import { calculateTrip } from '../core/calculator';
 import { formatCents, formatMiles } from '../core/money';
 
+function createClaimId(): string {
+  return `cl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export default function ClaimFormWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
+  const [viewingSample, setViewingSample] = useState(true);
   const [claims, setClaims] = useState<ClaimRecord[]>([]);
   const [events, setEvents] = useState<ReimbursementEvent[]>([]);
+  const [tabConflict, setTabConflict] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<string | null>(null);
 
   const [company, setCompany] = useState('Acme Field Services');
   const [employee, setEmployee] = useState('Jordan Lee');
@@ -35,6 +43,9 @@ export default function ClaimFormWorkbench() {
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [confirmExcluded, setConfirmExcluded] = useState(false);
 
+  const [draftMode, setDraftMode] = useState(false);
+  const [draftClaimId, setDraftClaimId] = useState<string>(() => createClaimId());
+
   const [approvedInput, setApprovedInput] = useState('');
   const [payInput, setPayInput] = useState('20.00');
   const [refundInput, setRefundInput] = useState('5.00');
@@ -43,21 +54,63 @@ export default function ClaimFormWorkbench() {
   useEffect(() => {
     loadBrowserWorkspace().then((loaded) => {
       setWs(loaded);
-      if (loaded.trips.length > 0) setTrips(loaded.trips);
+      if (loaded.trips.length > 0) {
+        setTrips(loaded.trips);
+        setViewingSample(false);
+      }
       setClaims(loaded.claims);
       setEvents(loaded.reimbursements);
     });
+
+    return subscribeWorkspaceUpdates((updatedAt) => {
+      setTabConflict(updatedAt);
+    });
   }, []);
 
-  const persistClaims = (nextClaims: ClaimRecord[], nextEvents: ReimbursementEvent[]) => {
+  const handleReloadFromTab = async () => {
+    const loaded = await loadBrowserWorkspace();
+    setWs(loaded);
+    if (loaded.trips.length > 0) {
+      setTrips(loaded.trips);
+      setViewingSample(false);
+    }
+    setClaims(loaded.claims);
+    setEvents(loaded.reimbursements);
+    setTabConflict(null);
+    setMsg('Reloaded latest trips and claims from the other tab.');
+  };
+
+  const persistState = (
+    nextClaims: ClaimRecord[],
+    nextEvents: ReimbursementEvent[],
+    nextTrips: TripRecord[] = trips
+  ) => {
     setClaims(nextClaims);
     setEvents(nextEvents);
-    if (ws && ws.autoSave) {
-      const updated = { ...ws, claims: nextClaims, reimbursements: nextEvents };
-      setWs(updated);
-      saveBrowserWorkspace(updated).catch(() => {});
+    setTrips(nextTrips);
+    if (ws && ws.autoSave && !viewingSample) {
+      updateBrowserWorkspace((latest) => ({
+        ...latest,
+        trips: nextTrips,
+        claims: nextClaims,
+        reimbursements: nextEvents,
+      }))
+        .then(setWs)
+        .catch(() => {});
     }
   };
+
+  const activeClaim: ClaimRecord = !draftMode && claims[0]
+    ? claims[0]
+    : {
+        claimId: draftClaimId,
+        sourceId: 'workspace-trips',
+        status: 'draft',
+        claimedCents: 0,
+        approvedCents: null,
+        revision: 1,
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
 
   const tripsInRange = useMemo(() => {
     return trips.filter((t) => {
@@ -67,6 +120,12 @@ export default function ClaimFormWorkbench() {
     });
   }, [trips, fromDate, toDate]);
 
+  // Valid business trips not claimed by a DIFFERENT active claim
+  const activeClaimIds = useMemo(
+    () => new Set(claims.filter((c) => c.status !== 'voided').map((c) => c.claimId)),
+    [claims]
+  );
+
   const validBusinessTrips = useMemo(() => {
     return tripsInRange.filter((t) => {
       if (t.purpose !== 'business') return false;
@@ -75,9 +134,15 @@ export default function ClaimFormWorkbench() {
     });
   }, [tripsInRange]);
 
+  const claimableBusinessTrips = useMemo(() => {
+    return validBusinessTrips.filter(
+      (t) => !t.linkedClaimId || !activeClaimIds.has(t.linkedClaimId) || t.linkedClaimId === activeClaim.claimId
+    );
+  }, [validBusinessTrips, activeClaimIds, activeClaim.claimId]);
+
   const selectedBusinessTrips = useMemo(() => {
-    return validBusinessTrips.filter((t) => selectedIds[t.tripId] !== false);
-  }, [validBusinessTrips, selectedIds]);
+    return claimableBusinessTrips.filter((t) => selectedIds[t.tripId] !== false);
+  }, [claimableBusinessTrips, selectedIds]);
 
   const excludedCount = tripsInRange.length - validBusinessTrips.length;
   const companyRate = ws?.companyRate ?? 0.5;
@@ -100,30 +165,45 @@ export default function ClaimFormWorkbench() {
     }, 0);
   }, [selectedBusinessTrips, companyRate]);
 
-  const [draftMode, setDraftMode] = useState(false);
+  const effectiveActiveClaim: ClaimRecord =
+    activeClaim.status === 'draft'
+      ? { ...activeClaim, claimedCents: claimedTotalCents }
+      : activeClaim;
 
-  const activeClaim: ClaimRecord = !draftMode && claims[0]
-    ? claims[0]
-    : {
-        claimId: 'claim-draft-1',
-        sourceId: 'workspace-trips',
-        status: 'draft',
-        claimedCents: claimedTotalCents,
-        approvedCents: null,
-        revision: 1,
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
+  const activeEvents = events.filter((e) => e.claimId === effectiveActiveClaim.claimId);
+  const reconciliation = reconcileClaim(effectiveActiveClaim, activeEvents);
+  const hasSelectionDiff = !draftMode && claims.length > 0 && effectiveActiveClaim.claimedCents !== claimedTotalCents;
 
-  const activeEvents = events.filter((e) => e.claimId === activeClaim.claimId);
-  const reconciliation = reconcileClaim(activeClaim, activeEvents);
-  const hasSelectionDiff = !draftMode && claims.length > 0 && activeClaim.claimedCents !== claimedTotalCents;
-
-  const ensureExclusionConfirmed = () => {
+  const ensureRealDataAndExclusions = () => {
+    if (viewingSample) {
+      setMsg('You are viewing sample trips. Add your own trips in the Calculator or Mileage log first — or click "Use sample trips as local draft" above to test claim persistence.');
+      return false;
+    }
     if (excludedCount > 0 && !confirmExcluded) {
-      setMsg(`Please check the confirmation box below acknowledging ${excludedCount} excluded non-business or invalid trip(s) before submitting or exporting.`);
+      setMsg(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before submitting or exporting.`);
+      return false;
+    }
+    if (selectedBusinessTrips.length === 0) {
+      setMsg('Select at least one unclaimed business trip for this claim.');
       return false;
     }
     return true;
+  };
+
+  const handleAdoptSampleTrips = () => {
+    const cleanCopies: TripRecord[] = SAMPLE_DATASETS.sales.map((t, i) => ({
+      ...t,
+      tripId: `local-smp-${Date.now()}-${i}`,
+      linkedClaimId: null,
+    }));
+    setViewingSample(false);
+    setTrips(cleanCopies);
+    if (ws && ws.autoSave) {
+      updateBrowserWorkspace((latest) => ({ ...latest, trips: cleanCopies }))
+        .then(setWs)
+        .catch(() => {});
+    }
+    setMsg('Copied sample trips into your local browser workspace. You can now submit claims and record payouts.');
   };
 
   const toggleTrip = (tripId: string) => {
@@ -131,70 +211,118 @@ export default function ClaimFormWorkbench() {
   };
 
   const handleConfirmSubmitted = () => {
-    if (!ensureExclusionConfirmed()) return;
+    if (!ensureRealDataAndExclusions()) return;
+    // Keep stable claimId so any payment recorded earlier stays validly linked (prevents broken refs in backup!)
+    const stableId = effectiveActiveClaim.claimId;
     const submitted: ClaimRecord = {
-      claimId: activeClaim.claimId === 'claim-draft-1' ? `cl-${Date.now()}` : activeClaim.claimId,
+      claimId: stableId,
       sourceId: 'workspace-trips',
       status: 'submitted',
       claimedCents: claimedTotalCents,
-      approvedCents: approvedInput.trim() === '' ? null : Math.round(Number(approvedInput) * 100),
-      revision: activeClaim.revision + 1,
-      createdAt: new Date().toISOString().slice(0, 10),
+      approvedCents: approvedInput.trim() === '' ? effectiveActiveClaim.approvedCents : Math.round(Number(approvedInput) * 100),
+      revision: effectiveActiveClaim.revision + 1,
+      createdAt: effectiveActiveClaim.createdAt || new Date().toISOString().slice(0, 10),
     };
-    const next = [submitted, ...claims.filter((c) => c.claimId !== activeClaim.claimId)];
+
+    const selectedSet = new Set(selectedBusinessTrips.map((t) => t.tripId));
+    // Bind linkedClaimId & freeze historical rate snapshot on claimed trips
+    const nextTrips: TripRecord[] = trips.map((t) => {
+      if (selectedSet.has(t.tripId)) {
+        const snap = calculateTrip({
+          incurredDate: t.incurredDate,
+          purpose: t.purpose,
+          inputMode: t.inputMode,
+          miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
+          roundTrip: t.roundTrip,
+          odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
+          odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
+        });
+        return {
+          ...t,
+          linkedClaimId: stableId,
+          frozenRateCents100: t.frozenRateCents100 ?? snap.irs.rate?.rateCents100 ?? null,
+          frozenRateLabel: t.frozenRateLabel ?? snap.irs.rate?.label ?? null,
+          revision: t.revision + 1,
+        };
+      }
+      if (t.linkedClaimId === stableId) {
+        return { ...t, linkedClaimId: null, revision: t.revision + 1 };
+      }
+      return t;
+    });
+
+    const nextClaims = [submitted, ...claims.filter((c) => c.claimId !== stableId)];
     setDraftMode(false);
-    persistClaims(next, events);
-    setMsg(`Self-recorded claim marked submitted (${formatCents(submitted.claimedCents)}). Note: this tool does not submit to your employer.`);
+    persistState(nextClaims, events, nextTrips);
+    setMsg(`Self-recorded claim ${stableId} marked submitted (${formatCents(submitted.claimedCents)}) and linked to ${selectedSet.size} trip(s). This tool does not submit to your employer.`);
   };
 
   const handleNewDraft = () => {
+    setDraftClaimId(createClaimId());
     setDraftMode(true);
     setApprovedInput('');
-    setMsg(`Started a new draft claim from ${selectedBusinessTrips.length} selected trip(s) (${formatCents(claimedTotalCents)}).`);
+    setMsg('Started a new draft claim. Unclaimed business trips in this period are ready for selection.');
   };
 
   const handleRecordApproval = () => {
+    if (viewingSample) {
+      setMsg('Log real trips first (or adopt the sample as local draft) before recording approval.');
+      return;
+    }
     if (approvedInput.trim() === '') {
       setMsg('Enter an approved dollar amount (blank approval is treated as pending review, not $0).');
       return;
     }
     const cents = Math.round(Number(approvedInput) * 100);
-    if (!Number.isFinite(cents) || cents < 0 || cents > activeClaim.claimedCents) {
+    if (!Number.isFinite(cents) || cents < 0 || cents > effectiveActiveClaim.claimedCents) {
       setMsg('Approved amount must be between $0.00 and the claimed amount (A).');
       return;
     }
-    const updated: ClaimRecord = { ...activeClaim, status: 'approved', approvedCents: cents, revision: activeClaim.revision + 1 };
-    const next = [updated, ...claims.filter((c) => c.claimId !== activeClaim.claimId)];
-    persistClaims(next, events);
+    const updated: ClaimRecord = {
+      ...effectiveActiveClaim,
+      status: 'approved',
+      approvedCents: cents,
+      revision: effectiveActiveClaim.revision + 1,
+    };
+    const nextClaims = [updated, ...claims.filter((c) => c.claimId !== updated.claimId)];
+    setDraftMode(false);
+    persistState(nextClaims, events);
     setMsg(`Recorded approved amount: ${formatCents(cents)}.`);
   };
 
   const handleAddPayment = () => {
+    if (viewingSample) {
+      setMsg('Log real trips first (or adopt the sample as local draft) before recording a payout.');
+      return;
+    }
     const cents = Math.round(Number(payInput) * 100);
     if (!Number.isFinite(cents) || cents <= 0) {
       setMsg('Payment amount must be greater than $0.00.');
       return;
     }
+    const claimForEvent = effectiveActiveClaim;
     const ev: ReimbursementEvent = {
       eventId: `pay-${Date.now()}`,
-      claimId: activeClaim.claimId,
+      claimId: claimForEvent.claimId,
       type: 'payment',
       amountCents: cents,
       date: new Date().toISOString().slice(0, 10),
-      idempotencyKey: `idem-pay-${activeClaim.claimId}-${cents}-${Date.now()}`,
+      idempotencyKey: `idem-pay-${claimForEvent.claimId}-${cents}-${Date.now()}`,
     };
     const res = recordReimbursementEvent(events, ev);
     if (!res.ok) {
       setMsg(res.error ?? 'Could not record payment.');
       return;
     }
-    if (claims.length === 0) persistClaims([activeClaim], res.events);
-    else persistClaims(claims, res.events);
-    setMsg(`Recorded confirmed payout of ${formatCents(cents)}.`);
+    const claimExists = claims.some((c) => c.claimId === claimForEvent.claimId);
+    const nextClaims = claimExists ? claims : [claimForEvent, ...claims];
+    setDraftMode(false);
+    persistState(nextClaims, res.events);
+    setMsg(`Recorded confirmed payout of ${formatCents(cents)} against ${claimForEvent.claimId}.`);
   };
 
   const handleAddRefund = () => {
-    const originalPay = events.find((e) => e.claimId === activeClaim.claimId && e.type === 'payment');
+    const originalPay = activeEvents.find((e) => e.type === 'payment');
     if (!originalPay) {
       setMsg('Cannot record a refund before a payment exists on this claim.');
       return;
@@ -202,7 +330,7 @@ export default function ClaimFormWorkbench() {
     const cents = Math.round(Number(refundInput) * 100);
     const res = recordReimbursementEvent(events, {
       eventId: `ref-${Date.now()}`,
-      claimId: activeClaim.claimId,
+      claimId: effectiveActiveClaim.claimId,
       type: 'refund',
       amountCents: cents,
       date: new Date().toISOString().slice(0, 10),
@@ -213,65 +341,103 @@ export default function ClaimFormWorkbench() {
       setMsg(res.error ?? 'Refund rejected.');
       return;
     }
-    persistClaims(claims, res.events);
+    persistState(claims, res.events);
     setMsg(`Recorded refund of ${formatCents(cents)} against payment ${originalPay.eventId}.`);
   };
 
   const handleVoid = () => {
-    const res = voidUnpaidClaim(claims, events, activeClaim.claimId);
+    const res = voidUnpaidClaim(claims, events, effectiveActiveClaim.claimId);
     if (!res.ok) {
       setMsg(res.error ?? 'Cannot void claim.');
       return;
     }
-    persistClaims(res.claims, events);
-    setMsg('Unpaid claim voided and source quota released.');
+    // Release linkedClaimId on trips tied to the voided claim
+    const nextTrips = trips.map((t) =>
+      t.linkedClaimId === effectiveActiveClaim.claimId
+        ? { ...t, linkedClaimId: null, revision: t.revision + 1 }
+        : t
+    );
+    persistState(res.claims, events, nextTrips);
+    setMsg('Unpaid claim voided and linked trips released for future claims.');
   };
 
   const handleExportPdf = async () => {
-    if (!ensureExclusionConfirmed()) return;
-    const bytes = await buildMileagePdf({
-      title: 'Employee Mileage Reimbursement Form',
-      subtitle: 'Self-recorded claim form with signature block. Not an online approval submission.',
-      paper,
-      trips: selectedBusinessTrips,
-      companyRate,
-      includeSignature: true,
-      metaFields: [
-        ['Company', company],
-        ['Employee', employee],
-        ['Department', department],
-        ['Period', period],
-        ['Signature date', signDate],
-        ['Attachments', attachments || 'None listed'],
-      ],
-      summaryLines: [
-        ['Claimed Amount (A)', formatCents(reconciliation.claimedCents)],
-        ['Approved Amount (B)', reconciliation.approvedCents === null ? 'Pending review' : formatCents(reconciliation.approvedCents)],
-        ['Net Paid (N)', formatCents(reconciliation.netPaidCents)],
-        ['Balance Due', reconciliation.dueCents === null ? 'Pending reconciliation' : formatCents(reconciliation.dueCents)],
-      ],
-    });
-    triggerBinaryDownload(`mileage-reimbursement-form-${paper.toLowerCase()}.pdf`, bytes, 'application/pdf');
-    setMsg(`Downloaded filled ${paper} PDF with signature block.`);
+    if (excludedCount > 0 && !confirmExcluded) {
+      setMsg(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before exporting.`);
+      return;
+    }
+    setExporting('pdf');
+    try {
+      const { buildMileagePdf } = await import('../core/exporters/pdf');
+      const bytes = await buildMileagePdf({
+        title: 'Employee Mileage Reimbursement Form',
+        subtitle: 'Self-recorded claim form with signature block. Not an online approval submission.',
+        paper,
+        trips: selectedBusinessTrips,
+        companyRate,
+        includeSignature: true,
+        metaFields: [
+          ['Company', company],
+          ['Employee', employee],
+          ['Department', department],
+          ['Period', period],
+          ['Signature date', signDate],
+          ['Attachments', attachments || 'None listed'],
+        ],
+        summaryLines: [
+          ['Claimed Amount (A)', formatCents(reconciliation.claimedCents)],
+          ['Approved Amount (B)', reconciliation.approvedCents === null ? 'Pending review' : formatCents(reconciliation.approvedCents)],
+          ['Net Paid (N)', formatCents(reconciliation.netPaidCents)],
+          ['Balance Due', reconciliation.dueCents === null ? 'Pending reconciliation' : formatCents(reconciliation.dueCents)],
+        ],
+      });
+      triggerBinaryDownload(`mileage-reimbursement-form-${paper.toLowerCase()}.pdf`, bytes, 'application/pdf');
+      setMsg(`Downloaded filled ${paper} PDF with signature block.`);
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleExportXlsx = async () => {
-    const buf = await buildClaimFormWorkbook({
-      company,
-      employee,
-      department,
-      period,
-      trips: selectedBusinessTrips,
-      companyRate,
-      approvedCents: reconciliation.approvedCents,
-      netPaidCents: reconciliation.netPaidCents,
-    });
-    triggerBinaryDownload('mileage-reimbursement-form-filled.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    setMsg('Downloaded filled XLSX reimbursement form.');
+    setExporting('xlsx');
+    try {
+      const { buildClaimFormWorkbook } = await import('../core/exporters/xlsx');
+      const buf = await buildClaimFormWorkbook({
+        company,
+        employee,
+        department,
+        period,
+        signDate,
+        attachments,
+        trips: selectedBusinessTrips,
+        companyRate,
+        approvedCents: reconciliation.approvedCents,
+        netPaidCents: reconciliation.netPaidCents,
+      });
+      triggerBinaryDownload('mileage-reimbursement-form-filled.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      setMsg('Downloaded filled XLSX reimbursement form with signature date and attachment notes.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {tabConflict && (
+        <div className="banner banner-warn" role="alert">
+          <span><strong>Updated in another tab:</strong> Reload latest trips and claims to avoid overwriting changes.</span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
+            <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep mine</button>
+          </div>
+        </div>
+      )}
+      {viewingSample && (
+        <div className="banner banner-warn" role="status">
+          <span><strong>Sample preview:</strong> No personal trips are saved yet. You can export a sample PDF/XLSX, log trips on the Calculator, or copy sample trips to test claims locally.</span>
+          <button type="button" className="btn-white btn-sm" onClick={handleAdoptSampleTrips}>Use sample trips as local draft</button>
+        </div>
+      )}
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {excludedCount > 0 && (
         <div className="banner banner-warn" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -312,8 +478,12 @@ export default function ClaimFormWorkbench() {
               <option value="LETTER">US Letter</option>
               <option value="A4">A4</option>
             </select>
-            <button type="button" className="btn-forest btn-sm" onClick={handleExportPdf}>Export signed PDF</button>
-            <button type="button" className="btn-white btn-sm" onClick={handleExportXlsx}>Export XLSX</button>
+            <button type="button" className="btn-forest btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
+              {exporting === 'pdf' ? 'Building PDF...' : 'Export signed PDF'}
+            </button>
+            <button type="button" className="btn-white btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
+              {exporting === 'xlsx' ? 'Building XLSX...' : 'Export XLSX'}
+            </button>
           </div>
         </div>
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
@@ -331,7 +501,9 @@ export default function ClaimFormWorkbench() {
       <div className="panel">
         <div className="panel-top">
           <strong>Self-recorded approval and payment ledger</strong>
-          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Status: {reconciliation.status.replace('_', ' ')}</span>
+          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
+            ID: {effectiveActiveClaim.claimId} · Status: {reconciliation.status.replace('_', ' ')}
+          </span>
         </div>
         <div className="panel-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
           <button type="button" className="btn-forest btn-sm" onClick={handleConfirmSubmitted}>Mark submitted</button>
@@ -352,12 +524,12 @@ export default function ClaimFormWorkbench() {
           </div>
           <button type="button" className="btn-white btn-sm" onClick={handleVoid}>Void unpaid claim</button>
         </div>
-        {events.length > 0 && (
+        {activeEvents.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">
               <thead><tr><th>Date</th><th>Type</th><th className="num">Amount</th><th>Event ID</th></tr></thead>
               <tbody>
-                {events.map((ev) => (
+                {activeEvents.map((ev) => (
                   <tr key={ev.eventId}>
                     <td className="tnum">{ev.date}</td>
                     <td style={{ textTransform: 'capitalize' }}>{ev.type}</td>
@@ -371,28 +543,42 @@ export default function ClaimFormWorkbench() {
         )}
       </div>
 
-      {/* Included Trips with checkboxes */}
+      {/* Included Trips with double-claim lock */}
       <div className="panel">
         <div className="panel-top">
-          <strong>Select business trips for this claim ({selectedBusinessTrips.length} of {validBusinessTrips.length} selected)</strong>
+          <strong>Select business trips for this claim ({selectedBusinessTrips.length} of {claimableBusinessTrips.length} available)</strong>
         </div>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th style={{ width: '40px' }}>Incl.</th><th>Date</th><th>Vehicle</th><th>Route</th><th className="num">Miles</th><th className="num">Parking</th></tr></thead>
+            <thead><tr><th style={{ width: '40px' }}>Incl.</th><th>Date</th><th>Vehicle</th><th>Route</th><th className="num">Miles</th><th className="num">Parking</th><th>Claim status</th></tr></thead>
             <tbody>
               {validBusinessTrips.length === 0 ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No valid business trips in the selected date period.</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No valid business trips in the selected date period.</td></tr>
               ) : (
-                validBusinessTrips.map((t) => (
-                  <tr key={t.tripId}>
-                    <td><input type="checkbox" aria-label={`Include ${t.route}`} checked={selectedIds[t.tripId] !== false} onChange={() => toggleTrip(t.tripId)} /></td>
-                    <td className="tnum">{t.incurredDate}</td>
-                    <td>{t.vehicleId}</td>
-                    <td><strong>{t.route}</strong></td>
-                    <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
-                    <td className="num">{formatCents(t.parkingTollsCents)}</td>
-                  </tr>
-                ))
+                validBusinessTrips.map((t) => {
+                  const lockedElsewhere = Boolean(t.linkedClaimId && activeClaimIds.has(t.linkedClaimId) && t.linkedClaimId !== effectiveActiveClaim.claimId);
+                  return (
+                    <tr key={t.tripId} style={lockedElsewhere ? { opacity: 0.6 } : undefined}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Include ${t.route}`}
+                          disabled={lockedElsewhere}
+                          checked={!lockedElsewhere && selectedIds[t.tripId] !== false}
+                          onChange={() => toggleTrip(t.tripId)}
+                        />
+                      </td>
+                      <td className="tnum">{t.incurredDate}</td>
+                      <td>{t.vehicleId}</td>
+                      <td><strong>{t.route}</strong></td>
+                      <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                      <td className="num">{formatCents(t.parkingTollsCents)}</td>
+                      <td style={{ fontSize: 'var(--t-sm)', color: lockedElsewhere ? 'var(--warn)' : 'var(--muted)' }}>
+                        {lockedElsewhere ? `Locked by ${t.linkedClaimId}` : t.linkedClaimId === effectiveActiveClaim.claimId ? 'Linked to this claim' : 'Available'}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

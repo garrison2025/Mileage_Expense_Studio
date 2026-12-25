@@ -1,18 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_ROUTES,
   DEFAULT_VEHICLES,
   loadBrowserWorkspace,
   SAMPLE_DATASETS,
-  saveBrowserWorkspace,
   subscribeWorkspaceUpdates,
+  updateBrowserWorkspace,
   type SavedRoute,
   type VehicleProfile,
   type WorkspaceState,
 } from '../core/browser-workspace';
 import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
-import { buildMileagePdf } from '../core/exporters/pdf';
-import { buildMileageLogWorkbook, triggerBinaryDownload } from '../core/exporters/xlsx';
+import { triggerBinaryDownload } from '../core/exporters/download';
 import {
   auditOdometerByVehicle,
   commitImportBatch,
@@ -103,8 +102,10 @@ function autoDetectMapping(headers: string[]): Record<ColField, number> {
 }
 
 export default function MileageLogWorkbench() {
+  const csvFileRef = useRef<HTMLInputElement>(null);
   const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
+  const [viewingSample, setViewingSample] = useState(true);
   const [vehicles, setVehicles] = useState<VehicleProfile[]>(DEFAULT_VEHICLES);
   const [routes, setRoutes] = useState<SavedRoute[]>(DEFAULT_ROUTES);
   const [pasteText, setPasteText] = useState(
@@ -114,12 +115,12 @@ export default function MileageLogWorkbench() {
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [lastBatchId, setLastBatchId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [copyTargetMonth, setCopyTargetMonth] = useState('2026-08');
   const [copyTargetDay, setCopyTargetDay] = useState('31');
 
-  // Vehicle & Route creation form state
   const [newVehAlias, setNewVehAlias] = useState('');
   const [newVehMpg, setNewVehMpg] = useState('30');
   const [newVehRate, setNewVehRate] = useState('0.50');
@@ -133,7 +134,10 @@ export default function MileageLogWorkbench() {
     loadBrowserWorkspace()
       .then((loaded) => {
         setWs(loaded);
-        if (loaded.trips.length > 0) setTrips(loaded.trips);
+        if (loaded.trips.length > 0) {
+          setTrips(loaded.trips);
+          setViewingSample(false);
+        }
         if (loaded.vehicles.length > 0) setVehicles(loaded.vehicles);
         if (loaded.routes.length > 0) setRoutes(loaded.routes);
       })
@@ -146,20 +150,28 @@ export default function MileageLogWorkbench() {
 
   const parsedTable = useMemo(() => parseTable(pasteText), [pasteText]);
 
-  const persist = (
+  const persistTripsSlice = (
     nextTrips: TripRecord[],
     nextRoutes: SavedRoute[] = routes,
-    nextVehicles: VehicleProfile[] = vehicles
+    nextVehicles: VehicleProfile[] = vehicles,
+    markReal = true
   ) => {
     setTrips(nextTrips);
     setRoutes(nextRoutes);
     setVehicles(nextVehicles);
+    if (markReal) setViewingSample(false);
     if (!ws || !ws.autoSave) return;
     setSaveStatus('saving');
-    const updated: WorkspaceState = { ...ws, trips: nextTrips, routes: nextRoutes, vehicles: nextVehicles };
-    setWs(updated);
-    saveBrowserWorkspace(updated)
-      .then(() => setSaveStatus('saved'))
+    updateBrowserWorkspace((latest) => ({
+      ...latest,
+      trips: markReal ? nextTrips : latest.trips,
+      routes: nextRoutes,
+      vehicles: nextVehicles,
+    }))
+      .then((saved) => {
+        setWs(saved);
+        setSaveStatus('saved');
+      })
       .catch(() => setSaveStatus('error'));
   };
 
@@ -195,6 +207,7 @@ export default function MileageLogWorkbench() {
     setMapping(autoDetectMapping(tbl.headers));
     setPreview(null);
     setStatusMsg(`Loaded "${file.name}" (${tbl.dataRows.length} data row(s)). Review column mapping and click Preview import.`);
+    e.target.value = '';
   };
 
   const handleAutoDetect = () => {
@@ -215,17 +228,19 @@ export default function MileageLogWorkbench() {
       odometerEnd: mapping.odometerEnd >= 0 ? col(row, mapping.odometerEnd) || undefined : undefined,
     }));
     const batchId = `imp-${Date.now()}`;
-    setPreview(previewImportBatch(mappedRows, trips, batchId));
-    setStatusMsg(`Preview ready: ${mappedRows.length} row(s) checked against existing log.`);
+    const existingReal = viewingSample ? [] : trips;
+    setPreview(previewImportBatch(mappedRows, existingReal, batchId));
+    setStatusMsg(`Preview ready: ${mappedRows.length} row(s) checked against your real log.`);
   };
 
   const handleCommit = () => {
     if (!preview) return;
     const batchId = preview.rows.find((r) => r.trip)?.trip?.sourceBatchId ?? `imp-${Date.now()}`;
-    const committed = commitImportBatch(trips, preview);
-    persist(committed);
+    const base = viewingSample ? [] : trips;
+    const committed = commitImportBatch(base, preview);
+    persistTripsSlice(committed);
     setLastBatchId(batchId);
-    setStatusMsg(`Committed ${preview.validCount} valid row(s). Skipped ${preview.duplicateCount} duplicate(s) and ${preview.errorCount} error(s).`);
+    setStatusMsg(`Committed ${preview.validCount} valid row(s) to your real log (sample rows excluded). Skipped ${preview.duplicateCount} duplicate(s) and ${preview.errorCount} error(s).`);
     setPreview(null);
   };
 
@@ -236,7 +251,7 @@ export default function MileageLogWorkbench() {
       setStatusMsg(`Undo blocked: ${res.blockedConflicts.length} trip(s) linked to submitted claims (${res.blockedConflicts.map((c) => c.linkedClaimId).join(', ')}).`);
       return;
     }
-    persist(res.trips);
+    persistTripsSlice(res.trips);
     setStatusMsg(`Undid import batch: removed ${res.removedCount} row(s).`);
     setLastBatchId(null);
   };
@@ -244,11 +259,19 @@ export default function MileageLogWorkbench() {
   const handleReloadFromTab = async () => {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
-    setTrips(loaded.trips.length > 0 ? loaded.trips : trips);
+    if (loaded.trips.length > 0) {
+      setTrips(loaded.trips);
+      setViewingSample(false);
+    }
     setVehicles(loaded.vehicles);
     setRoutes(loaded.routes);
     setTabConflict(null);
     setStatusMsg('Reloaded latest changes from the other browser tab.');
+  };
+
+  const handleStartBlankLog = () => {
+    persistTripsSlice([]);
+    setStatusMsg('Started a clean blank mileage log (sample preview cleared).');
   };
 
   const handleDuplicateLastMonth = () => {
@@ -275,7 +298,8 @@ export default function MileageLogWorkbench() {
       parkingTollsCents: 0,
       revision: 1,
     }));
-    persist([...drafts, ...trips]);
+    const base = viewingSample ? [] : trips;
+    persistTripsSlice([...drafts, ...base]);
     setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips for ${targetDate} (no odometer, payment, or signatures carried over).${monthEndNotice}`);
   };
 
@@ -292,7 +316,7 @@ export default function MileageLogWorkbench() {
       defaultMpg: Math.max(1, Number(newVehMpg) || 25),
       companyRate: Math.max(0, Number(newVehRate) || 0.5),
     };
-    persist(trips, routes, [...vehicles, next]);
+    persistTripsSlice(trips, routes, [...vehicles, next], !viewingSample);
     setNewVehAlias('');
     setStatusMsg(`Added vehicle profile "${alias}".`);
   };
@@ -312,7 +336,7 @@ export default function MileageLogWorkbench() {
       oneWayMiles100: milesToHundredths(miles),
       purpose: newRoutePurpose,
     };
-    persist(trips, [...routes, next], vehicles);
+    persistTripsSlice(trips, [...routes, next], vehicles, !viewingSample);
     setNewRouteName('');
     setNewRouteOrigin('');
     setNewRouteDest('');
@@ -320,26 +344,38 @@ export default function MileageLogWorkbench() {
   };
 
   const handleDeleteRoute = (routeId: string) => {
-    persist(trips, routes.filter((r) => r.routeId !== routeId), vehicles);
+    persistTripsSlice(trips, routes.filter((r) => r.routeId !== routeId), vehicles, !viewingSample);
     setStatusMsg('Removed saved route (existing trips were not modified).');
   };
 
   const handleExportXlsx = async () => {
-    const buf = await buildMileageLogWorkbook(trips, { companyRate: ws?.companyRate ?? 0.5 });
-    triggerBinaryDownload('mileage-log-filled-2026.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    setStatusMsg('Downloaded filled XLSX workbook with live SUM and SUMIF formulas.');
+    setExporting('xlsx');
+    try {
+      const { buildMileageLogWorkbook } = await import('../core/exporters/xlsx');
+      const buf = await buildMileageLogWorkbook(trips, { companyRate: ws?.companyRate ?? 0.5 });
+      triggerBinaryDownload('mileage-log-filled-2026.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      setStatusMsg('Downloaded filled XLSX workbook with live SUM and SUMIF formulas.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleExportPdf = async () => {
-    const bytes = await buildMileagePdf({
-      title: 'IRS Mileage Log (Filled Export)',
-      subtitle: 'Generated locally by Mileage & Expense Studio. Per-trip rounding half-up to $0.01.',
-      trips,
-      companyRate: ws?.companyRate ?? 0.5,
-      includeSignature: false,
-    });
-    triggerBinaryDownload('mileage-log-filled-2026.pdf', bytes, 'application/pdf');
-    setStatusMsg('Downloaded filled US Letter PDF mileage log.');
+    setExporting('pdf');
+    try {
+      const { buildMileagePdf } = await import('../core/exporters/pdf');
+      const bytes = await buildMileagePdf({
+        title: 'IRS Mileage Log (Filled Export)',
+        subtitle: 'Generated locally by Mileage & Expense Studio. Per-trip rounding half-up to $0.01.',
+        trips,
+        companyRate: ws?.companyRate ?? 0.5,
+        includeSignature: false,
+      });
+      triggerBinaryDownload('mileage-log-filled-2026.pdf', bytes, 'application/pdf');
+      setStatusMsg('Downloaded filled US Letter PDF mileage log.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleExportCsv = () => {
@@ -348,7 +384,12 @@ export default function MileageLogWorkbench() {
   };
 
   const updatePurpose = (id: string, p: TripPurpose) => {
-    persist(trips.map((t) => (t.tripId === id ? { ...t, purpose: p, revision: t.revision + 1 } : t)));
+    if (viewingSample) {
+      setTrips(trips.map((t) => (t.tripId === id ? { ...t, purpose: p } : t)));
+      setStatusMsg('Preview updated in memory only. Add a row or import CSV to start saving your own log.');
+      return;
+    }
+    persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, purpose: p, revision: t.revision + 1 } : t)));
   };
 
   const totalMiles = trips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
@@ -368,11 +409,17 @@ export default function MileageLogWorkbench() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {tabConflict && (
         <div className="banner banner-warn" role="alert">
-          <span><strong>Cross-tab edit detected:</strong> Another tab saved newer workspace data. Reload latest changes or keep editing this tab as a separate copy.</span>
+          <span><strong>Cross-tab edit detected:</strong> Another tab saved newer workspace data. Reload latest changes or keep editing this tab.</span>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
             <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep my copy</button>
           </div>
+        </div>
+      )}
+      {viewingSample && (
+        <div className="banner banner-warn" role="status">
+          <span><strong>Sample preview:</strong> Sample trips are not saved to your browser storage. Adding a row or importing CSV automatically starts your clean personal log.</span>
+          <button type="button" className="btn-white btn-sm" onClick={handleStartBlankLog}>Start blank log</button>
         </div>
       )}
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
@@ -382,13 +429,17 @@ export default function MileageLogWorkbench() {
         <div className="panel-top">
           <strong>Export filled log or download blank templates</strong>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {trips.length} trips · {formatMiles(totalMiles)} mi · {saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
+            {trips.length} trips · {formatMiles(totalMiles)} mi · {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
           </span>
         </div>
         <div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx}>Export filled XLSX</button>
-            <button type="button" className="btn-white btn-sm" onClick={handleExportPdf}>Export filled PDF</button>
+            <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
+              {exporting === 'xlsx' ? 'Building XLSX...' : 'Export filled XLSX'}
+            </button>
+            <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
+              {exporting === 'pdf' ? 'Building PDF...' : 'Export filled PDF'}
+            </button>
             <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export filled CSV</button>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -399,15 +450,13 @@ export default function MileageLogWorkbench() {
         </div>
       </div>
 
-      {/* CSV Upload / Excel Paste Importer with Column Mapping & Row-level Preview */}
+      {/* CSV Upload / Excel Paste Importer */}
       <div className="panel">
         <div className="panel-top">
           <strong>CSV file upload or Excel paste importer</strong>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <label className="btn-white btn-sm" style={{ cursor: 'pointer' }}>
-              Upload .csv file
-              <input type="file" accept=".csv,.txt,text/csv" onChange={handleCsvFileUpload} hidden />
-            </label>
+            <input ref={csvFileRef} type="file" accept=".csv,.txt,text/csv" onChange={handleCsvFileUpload} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+            <button type="button" className="btn-white btn-sm" onClick={() => csvFileRef.current?.click()}>Upload .csv file</button>
             <input type="month" aria-label="Target month for route copy" value={copyTargetMonth} onChange={(e) => setCopyTargetMonth(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} />
             <input type="number" min={1} max={31} aria-label="Target day of month" value={copyTargetDay} onChange={(e) => setCopyTargetDay(e.target.value)} style={{ height: '34px', width: '60px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} title="Day of month (1-31)" />
             <button type="button" className="btn-white btn-sm" onClick={handleDuplicateLastMonth}>Copy saved routes as drafts</button>
@@ -559,8 +608,9 @@ export default function MileageLogWorkbench() {
           <button
             type="button"
             className="btn-white btn-sm"
-            onClick={() =>
-              persist([
+            onClick={() => {
+              const base = viewingSample ? [] : trips;
+              persistTripsSlice([
                 {
                   tripId: `manual-${Date.now()}`,
                   vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
@@ -572,9 +622,10 @@ export default function MileageLogWorkbench() {
                   parkingTollsCents: 0,
                   revision: 1,
                 },
-                ...trips,
-              ])
-            }
+                ...base,
+              ]);
+              setStatusMsg(viewingSample ? 'Started your personal log with a new trip row (sample preview cleared).' : 'Added a new trip row.');
+            }}
           >
             Add blank row
           </button>
@@ -593,30 +644,34 @@ export default function MileageLogWorkbench() {
               </tr>
             </thead>
             <tbody>
-              {trips.map((t) => {
-                const isBad = t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0);
-                return (
-                  <tr key={t.tripId} className={isBad ? 'has-err' : ''}>
-                    <td className="tnum">{t.incurredDate}</td>
-                    <td>{t.vehicleId}</td>
-                    <td><strong>{t.route}</strong></td>
-                    <td>
-                      <select value={t.purpose} onChange={(e) => updatePurpose(t.tripId, e.target.value as TripPurpose)} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
-                        <option value="business">Business</option>
-                        <option value="medical">Medical</option>
-                        <option value="charity">Charity</option>
-                        <option value="commute">Commute</option>
-                        <option value="personal">Personal</option>
-                      </select>
-                    </td>
-                    <td className="num">{isBad ? '-' : formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
-                    <td className="num">{formatCents(t.parkingTollsCents)}</td>
-                    <td style={{ fontSize: 'var(--t-sm)', color: isBad ? 'var(--err)' : 'var(--forest)', fontWeight: 600 }}>
-                      {isBad ? 'Odometer rollback' : t.linkedClaimId ? `Claimed (${t.linkedClaimId})` : 'Ready'}
-                    </td>
-                  </tr>
-                );
-              })}
+              {trips.length === 0 ? (
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>No trips yet. Add a row above or paste/upload CSV rows.</td></tr>
+              ) : (
+                trips.map((t) => {
+                  const isBad = t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0);
+                  return (
+                    <tr key={t.tripId} className={isBad ? 'has-err' : ''}>
+                      <td className="tnum">{t.incurredDate}</td>
+                      <td>{t.vehicleId}</td>
+                      <td><strong>{t.route}</strong></td>
+                      <td>
+                        <select value={t.purpose} onChange={(e) => updatePurpose(t.tripId, e.target.value as TripPurpose)} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
+                          <option value="business">Business</option>
+                          <option value="medical">Medical</option>
+                          <option value="charity">Charity</option>
+                          <option value="commute">Commute</option>
+                          <option value="personal">Personal</option>
+                        </select>
+                      </td>
+                      <td className="num">{isBad ? '-' : formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                      <td className="num">{formatCents(t.parkingTollsCents)}</td>
+                      <td style={{ fontSize: 'var(--t-sm)', color: isBad ? 'var(--err)' : 'var(--forest)', fontWeight: 600 }}>
+                        {isBad ? 'Odometer rollback' : t.linkedClaimId ? `Claimed (${t.linkedClaimId})` : 'Ready'}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

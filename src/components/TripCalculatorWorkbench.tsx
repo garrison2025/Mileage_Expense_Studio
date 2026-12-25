@@ -3,7 +3,8 @@ import { calculateTrip, summarizeTripCalculations } from '../core/calculator';
 import {
   loadBrowserWorkspace,
   SAMPLE_DATASETS,
-  saveBrowserWorkspace,
+  subscribeWorkspaceUpdates,
+  updateBrowserWorkspace,
   type WorkspaceState,
 } from '../core/browser-workspace';
 import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
@@ -14,7 +15,7 @@ import {
   formatRateCents,
   milesToHundredths,
 } from '../core/money';
-import type { TripPurpose } from '../core/rates';
+import { getLatestCoveredDate, type TripPurpose } from '../core/rates';
 
 const QUICK_SAMPLES = [
   { miles: '100', rate: '0.50', date: '2026-07-15', purpose: 'business' as TripPurpose, park: '6.00', mpg: '25', gas: '3.50', mode: 'distance' as const, rt: false },
@@ -48,9 +49,11 @@ export default function TripCalculatorWorkbench() {
   const [sampleKey, setSampleKey] = useState<'sales' | 'gig' | 'roundtrip'>('sales');
   const [purposeFilter, setPurposeFilter] = useState<TripPurpose | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [newestTripId, setNewestTripId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimer = useRef<number | null>(null);
+  const latestCoveredDate = useMemo(() => getLatestCoveredDate(), []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -82,23 +85,43 @@ export default function TripCalculatorWorkbench() {
         }
       })
       .catch(() => setSaveState('error'));
+
+    return subscribeWorkspaceUpdates((updatedAt) => {
+      setTabConflict(updatedAt);
+    });
   }, []);
+
+  const handleReloadFromTab = async () => {
+    const ws = await loadBrowserWorkspace();
+    setWorkspace(ws);
+    if (ws.trips.length > 0) {
+      setTrips(ws.trips);
+      setSavedDraft(ws.trips);
+      setViewingSample(false);
+    }
+    setTabConflict(null);
+    showToast('Reloaded latest changes from the other tab.');
+  };
 
   const persistTrips = (nextTrips: TripRecord[], nextRate?: number, nextMpg?: number, nextGas?: number) => {
     if (!workspace || !workspace.autoSave) return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     setSaveState('saving');
-    const payload: WorkspaceState = {
-      ...workspace,
-      trips: nextTrips,
-      companyRate: nextRate ?? (Number(companyRate) || 0.5),
-      mpg: nextMpg ?? (Number(mpg) || 25),
-      gasPrice: nextGas ?? (Number(gasPrice) || 3.5),
-    };
-    setWorkspace(payload);
+    const rateVal = nextRate ?? (Number(companyRate) || 0.5);
+    const mpgVal = nextMpg ?? (Number(mpg) || 25);
+    const gasVal = nextGas ?? (Number(gasPrice) || 3.5);
     saveTimer.current = window.setTimeout(() => {
-      saveBrowserWorkspace(payload)
-        .then(() => setSaveState('saved'))
+      updateBrowserWorkspace((latest) => ({
+        ...latest,
+        trips: nextTrips,
+        companyRate: rateVal,
+        mpg: mpgVal,
+        gasPrice: gasVal,
+      }))
+        .then((saved) => {
+          setWorkspace(saved);
+          setSaveState('saved');
+        })
         .catch(() => setSaveState('error'));
     }, 180);
   };
@@ -107,8 +130,9 @@ export default function TripCalculatorWorkbench() {
     const parkingCents = Math.max(0, Math.round((Number(parking) || 0) * 100));
     return calculateTrip({
       incurredDate: date,
-      paymentDate: employerUsesIrsRate && paymentDate ? paymentDate : null,
+      isEmployeeReimbursement: employerUsesIrsRate,
       employerUsesIrsRate,
+      paidDate: employerUsesIrsRate && paymentDate ? paymentDate : null,
       purpose,
       inputMode: inputMode === 'odometer' ? 'odometer' : 'oneway',
       miles: inputMode === 'distance' ? miles : undefined,
@@ -122,6 +146,8 @@ export default function TripCalculatorWorkbench() {
       gasPriceDollarsPerGallon: gasPrice,
     });
   }, [inputMode, miles, odoStart, odoEnd, companyRate, date, employerUsesIrsRate, paymentDate, purpose, parking, mpg, gasPrice, roundTrip]);
+
+  const isFutureUncoveredDate = Boolean(date && date > latestCoveredDate && quickCalc.irs.status === 'uncovered');
 
   useEffect(() => {
     setPulseKey((k) => k + 1);
@@ -213,6 +239,11 @@ export default function TripCalculatorWorkbench() {
   };
 
   const handleDeleteTrip = (tripId: string) => {
+    const target = trips.find((t) => t.tripId === tripId);
+    if (target?.linkedClaimId) {
+      showToast(`Blocked: trip is linked to submitted claim ${target.linkedClaimId}. Void the unpaid claim first.`);
+      return;
+    }
     const next = trips.filter((t) => t.tripId !== tripId);
     setTrips(next);
     if (!viewingSample) {
@@ -469,7 +500,11 @@ export default function TripCalculatorWorkbench() {
                   {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(quickCalc.irs.cents)}
                 </div>
                 <div className="ans-sub">
-                  {quickCalc.irs.rate ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi` : 'Outside covered dates'}
+                  {quickCalc.irs.rate
+                    ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi`
+                    : isFutureUncoveredDate
+                      ? '2027 IRS rate pending'
+                      : 'Outside covered dates'}
                 </div>
               </button>
 
@@ -481,6 +516,14 @@ export default function TripCalculatorWorkbench() {
                 <div className="ans-sub">{quickCalc.fuel.status === 'unavailable' ? 'Enter MPG above 0' : `Gasoline only · ${mpg} MPG`}</div>
               </button>
             </div>
+
+            {isFutureUncoveredDate && (
+              <div className="banner banner-warn" style={{ marginTop: '10px' }} role="status">
+                <span>
+                  2027 IRS standard mileage rates have not been announced yet (table covers through {latestCoveredDate}). You can still calculate <strong>Employer reimbursement</strong> with a custom company rate or check <a href="/irs-mileage-rate/" style={{ color: 'var(--forest)', fontWeight: 700 }}>IRS rates</a>.
+                </span>
+              </div>
+            )}
 
             <p className="basis-line">{sameBasisText}</p>
 
@@ -541,6 +584,15 @@ export default function TripCalculatorWorkbench() {
                   {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved locally' : saveState === 'error' ? 'Save failed' : 'Ready'}
                 </span>
               </div>
+              {tabConflict && (
+                <div className="banner banner-warn" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }} role="alert">
+                  <span><strong>Updated in another tab:</strong> Reload latest saved trips or keep working here.</span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
+                    <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep mine</button>
+                  </div>
+                </div>
+              )}
               {viewingSample && (
                 <div className="banner banner-warn" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}>
                   <span>Viewing a sample copy. Your saved draft is untouched.</span>

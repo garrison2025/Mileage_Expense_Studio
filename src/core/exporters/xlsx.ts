@@ -229,7 +229,7 @@ export async function buildExpenseWorkbook(
   for (let r = 2; r <= 4; r++) sumWs.getRow(r).getCell(2).numFmt = '$#,##0.00';
   sumWs.getRow(4).font = { bold: true };
 
-  const cats = ['Vehicle', 'Meals', 'Office', 'Travel', 'Supplies', 'Software', 'Contract Labor', 'Other'];
+  const cats = ['Vehicle', 'Travel', 'Meals', 'Parking', 'Tolls', 'Office', 'Supplies', 'Software', 'Contract Labor', 'Other'];
   sumWs.getRow(6).values = ['By Schedule C Organizing Label', 'Expenses ($)'];
   sumWs.getRow(6).font = { bold: true };
   cats.forEach((cat, i) => {
@@ -248,6 +248,8 @@ export async function buildClaimFormWorkbook(options: {
   employee?: string;
   department?: string;
   period?: string;
+  signDate?: string;
+  attachments?: string;
   trips: TripRecord[];
   companyRate?: number;
   approvedCents?: number | null;
@@ -272,19 +274,22 @@ export async function buildClaimFormWorkbook(options: {
 
   ws.getRow(3).values = ['Company', safeText(options.company), '', 'Employee', safeText(options.employee)];
   ws.getRow(4).values = ['Department', safeText(options.department), '', 'Period', safeText(options.period)];
+  ws.getRow(5).values = ['Signature Date', safeText(options.signDate), '', 'Attachments', safeText(options.attachments)];
   ws.getRow(3).getCell(1).font = { bold: true };
   ws.getRow(3).getCell(4).font = { bold: true };
   ws.getRow(4).getCell(1).font = { bold: true };
   ws.getRow(4).getCell(4).font = { bold: true };
+  ws.getRow(5).getCell(1).font = { bold: true };
+  ws.getRow(5).getCell(4).font = { bold: true };
 
-  ws.getRow(6).values = ['Date', 'Vehicle', 'Route / Business Purpose', 'Miles', 'Rate ($/mi)', 'Parking ($)', 'Claimed ($)'];
-  ws.getRow(6).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  ws.getRow(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
+  ws.getRow(7).values = ['Date', 'Vehicle', 'Route / Business Purpose', 'Miles', 'Rate ($/mi)', 'Parking ($)', 'Claimed ($)'];
+  ws.getRow(7).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  ws.getRow(7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
 
   const count = Math.max(options.trips.length, options.blankRows ?? 0);
   const rate = options.companyRate ?? 0.5;
   for (let i = 0; i < count; i++) {
-    const r = 7 + i;
+    const r = 8 + i;
     const t = options.trips[i];
     if (t) {
       const calc = calculateTrip({
@@ -316,9 +321,9 @@ export async function buildClaimFormWorkbook(options: {
     ws.getRow(r).getCell(6).numFmt = '$#,##0.00';
     ws.getRow(r).getCell(7).numFmt = '$#,##0.00';
   }
-  const last = Math.max(7, 6 + count);
+  const last = Math.max(8, 7 + count);
   const tr = last + 1;
-  ws.getRow(tr).values = ['', '', 'Claimed Amount (A)', { formula: `SUM(D7:D${last})` }, '', { formula: `SUM(F7:F${last})` }, { formula: `SUM(G7:G${last})` }];
+  ws.getRow(tr).values = ['', '', 'Claimed Amount (A)', { formula: `SUM(D8:D${last})` }, '', { formula: `SUM(F8:F${last})` }, { formula: `SUM(G8:G${last})` }];
   ws.getRow(tr).font = { bold: true };
   ws.getRow(tr).getCell(4).numFmt = '0.00';
   ws.getRow(tr).getCell(6).numFmt = '$#,##0.00';
@@ -334,15 +339,4 @@ export async function buildClaimFormWorkbook(options: {
   return wb.xlsx.writeBuffer();
 }
 
-export function triggerBinaryDownload(filename: string, buffer: ArrayBuffer | Uint8Array, mime: string): void {
-  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-  const blob = new Blob([bytes], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { triggerBinaryDownload } from './download';

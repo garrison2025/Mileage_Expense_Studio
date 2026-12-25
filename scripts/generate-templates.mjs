@@ -108,7 +108,7 @@ function addRatesAndNotes(wb, title) {
   sum.getRow(3).values = ['Total Actual Expenses', { formula: 'SUMIF(Entries!$B$2:$B$41,"expense",Entries!$F$2:$F$41)' }];
   sum.getRow(4).values = ['Book Cashflow Difference (not taxable profit)', { formula: 'B2-B3' }];
   sum.getRow(4).font = { bold: true };
-  ['Vehicle', 'Meals', 'Office', 'Travel', 'Supplies', 'Software', 'Contract Labor', 'Other'].forEach((cat, i) => {
+  ['Vehicle', 'Travel', 'Meals', 'Parking', 'Tolls', 'Office', 'Supplies', 'Software', 'Contract Labor', 'Other'].forEach((cat, i) => {
     sum.getRow(6 + i).values = [cat, { formula: `SUMIFS(Entries!$F$2:$F$41,Entries!$B$2:$B$41,"expense",Entries!$C$2:$C$41,"${cat}")` }];
   });
   addRatesAndNotes(wb, 'Small Business Income & Expense Tracker (Blank)');
@@ -148,16 +148,17 @@ function addRatesAndNotes(wb, title) {
   ws.getCell('A1').font = { bold: true, size: 15, color: { argb: 'FF163A2B' } };
   ws.getRow(3).values = ['Company:', '', '', 'Employee:', ''];
   ws.getRow(4).values = ['Department:', '', '', 'Period:', ''];
-  ws.getRow(6).values = ['Date', 'Vehicle', 'Route & Purpose', 'Miles', 'Rate ($/mi)', 'Parking ($)', 'Claimed ($)'];
-  ws.getRow(6).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  ws.getRow(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
-  for (let r = 7; r <= 26; r++) {
+  ws.getRow(5).values = ['Signature Date:', '', '', 'Attachments:', ''];
+  ws.getRow(7).values = ['Date', 'Vehicle', 'Route & Purpose', 'Miles', 'Rate ($/mi)', 'Parking ($)', 'Claimed ($)'];
+  ws.getRow(7).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  ws.getRow(7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
+  for (let r = 8; r <= 27; r++) {
     ws.getCell(`G${r}`).value = { formula: `IF(D${r}="","",ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}))` };
     ws.getCell(`G${r}`).numFmt = '$#,##0.00';
   }
-  ws.getRow(27).values = ['', '', 'Claimed Amount (A)', { formula: 'SUM(D7:D26)' }, '', { formula: 'SUM(F7:F26)' }, { formula: 'SUM(G7:G26)' }];
-  ws.getRow(27).font = { bold: true };
-  ws.getRow(29).values = ['Employee Signature: ____________________', '', 'Date: __________', '', 'Approver Signature: ____________________', '', 'Date: __________'];
+  ws.getRow(28).values = ['', '', 'Claimed Amount (A)', { formula: 'SUM(D8:D27)' }, '', { formula: 'SUM(F8:F27)' }, { formula: 'SUM(G8:G27)' }];
+  ws.getRow(28).font = { bold: true };
+  ws.getRow(30).values = ['Employee Signature: ____________________', '', 'Date: __________', '', 'Approver Signature: ____________________', '', 'Date: __________'];
   addRatesAndNotes(wb, 'Employee Mileage Reimbursement Form (Blank)');
   await wb.xlsx.writeFile(path.join(outDir, 'employee-mileage-reimbursement-form.xlsx'));
 }

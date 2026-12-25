@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   buildBackupJson,
   loadBrowserWorkspace,
   saveBrowserWorkspace,
+  subscribeWorkspaceUpdates,
+  updateBrowserWorkspace,
   wipeBrowserWorkspace,
   type WorkspaceState,
 } from '../core/browser-workspace';
@@ -17,18 +19,26 @@ interface PendingRestorePreview {
   conflictTrips: number;
   claims: number;
   reimbursements: number;
+  vehicles: number;
+  routes: number;
+  bookEntries: number;
 }
 
 export default function MyLogsManager() {
+  const backupFileRef = useRef<HTMLInputElement>(null);
   const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [filterMonth, setFilterMonth] = useState('');
   const [filterVehicle, setFilterVehicle] = useState('ALL');
   const [restorePreview, setRestorePreview] = useState<PendingRestorePreview | null>(null);
+  const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
   useEffect(() => {
     loadBrowserWorkspace().then(setWs).catch(() => setErrMsg('Could not open local IndexedDB storage.'));
+    return subscribeWorkspaceUpdates((updatedAt) => {
+      setTabConflict(updatedAt);
+    });
   }, []);
 
   useEffect(() => {
@@ -41,11 +51,17 @@ export default function MyLogsManager() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [restorePreview]);
 
+  const handleReloadFromTab = async () => {
+    setWs(await loadBrowserWorkspace());
+    setTabConflict(null);
+    setMsg('Reloaded latest saved records from the other tab.');
+  };
+
   const handleExportBackup = () => {
     if (!ws) return;
     const backup = buildBackupJson(ws);
     triggerTextDownload(`mileage-expense-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(backup, null, 2), 'application/json');
-    setMsg('Downloaded JSON backup. Keep this file safe because it contains your personal logs.');
+    setMsg('Downloaded complete JSON backup (trips, claims, payouts, expenses, vehicles, saved routes, and settings). Keep this file safe.');
   };
 
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,20 +77,24 @@ export default function MyLogsManager() {
         setErrMsg(`Restore blocked: ${check.errors.join(' ')} ${check.brokenRefs.join('; ')}`);
         return;
       }
+      const b = parsed as WorkspaceBackup;
       const existingById = new Map(ws.trips.map((t) => [t.tripId, t]));
       let newTrips = 0;
       let conflictTrips = 0;
-      for (const incoming of parsed.trips as TripRecord[]) {
+      for (const incoming of b.trips) {
         const cur = existingById.get(incoming.tripId);
         if (!cur) newTrips++;
         else if (cur.revision !== incoming.revision) conflictTrips++;
       }
       setRestorePreview({
-        backup: parsed as WorkspaceBackup,
+        backup: b,
         newTrips,
         conflictTrips,
-        claims: parsed.claims.length,
-        reimbursements: parsed.reimbursements.length,
+        claims: b.claims.length,
+        reimbursements: b.reimbursements.length,
+        vehicles: b.vehicles?.length ?? 0,
+        routes: b.routes?.length ?? 0,
+        bookEntries: b.bookEntries?.length ?? 0,
       });
     } catch {
       setRestorePreview(null);
@@ -95,6 +115,13 @@ export default function MyLogsManager() {
         expenses: b.expenses,
         claims: b.claims,
         reimbursements: b.reimbursements,
+        vehicles: b.vehicles && b.vehicles.length > 0 ? b.vehicles : ws.vehicles,
+        routes: b.routes && b.routes.length > 0 ? b.routes : ws.routes,
+        bookEntries: b.bookEntries ?? [],
+        autoSave: b.settings?.autoSave ?? ws.autoSave,
+        companyRate: b.settings?.companyRate ?? ws.companyRate,
+        mpg: b.settings?.mpg ?? ws.mpg,
+        gasPrice: b.settings?.gasPrice ?? ws.gasPrice,
       };
     } else {
       const tripMap = new Map(ws.trips.map((t) => [t.tripId, t]));
@@ -108,26 +135,41 @@ export default function MyLogsManager() {
       for (const c of b.claims) claimMap.set(c.claimId, c);
       const eventMap = new Map(ws.reimbursements.map((r) => [r.eventId, r]));
       for (const r of b.reimbursements) eventMap.set(r.eventId, r);
+      const vehMap = new Map(ws.vehicles.map((v) => [v.vehicleId, v]));
+      for (const v of b.vehicles ?? []) vehMap.set(v.vehicleId, v);
+      const routeMap = new Map(ws.routes.map((r) => [r.routeId, r]));
+      for (const r of b.routes ?? []) routeMap.set(r.routeId, r);
+      const bookKey = (r: { date: string; type: string; category: string; description: string; amountCents: number }) =>
+        `${r.date}|${r.type}|${r.category}|${r.amountCents}|${r.description.trim().toLowerCase()}`;
+      const bookMap = new Map((ws.bookEntries ?? []).map((e) => [bookKey(e), e]));
+      for (const e of b.bookEntries ?? []) bookMap.set(bookKey(e), e);
+
       next = {
         ...ws,
         trips: [...tripMap.values()],
         expenses: [...expMap.values()],
         claims: [...claimMap.values()],
         reimbursements: [...eventMap.values()],
+        vehicles: [...vehMap.values()],
+        routes: [...routeMap.values()],
+        bookEntries: [...bookMap.values()],
+        autoSave: b.settings?.autoSave ?? ws.autoSave,
+        companyRate: b.settings?.companyRate ?? ws.companyRate,
+        mpg: b.settings?.mpg ?? ws.mpg,
+        gasPrice: b.settings?.gasPrice ?? ws.gasPrice,
       };
     }
     await saveBrowserWorkspace(next);
     setWs(next);
     setRestorePreview(null);
-    setMsg(`Backup restored (${mode === 'merge' ? 'merged & deduplicated' : 'overwritten'}): ${next.trips.length} trip(s), ${next.claims.length} claim(s).`);
+    setMsg(`Backup restored (${mode === 'merge' ? 'merged & deduplicated' : 'overwritten'}): ${next.trips.length} trip(s), ${next.claims.length} claim(s), ${(next.bookEntries ?? []).length} expense entry(s), ${next.vehicles.length} vehicle(s).`);
   };
 
   const handleToggleAutoSave = async () => {
     if (!ws) return;
-    const next = { ...ws, autoSave: !ws.autoSave };
-    await saveBrowserWorkspace(next);
-    setWs(next);
-    setMsg(`Auto-save ${next.autoSave ? 'enabled' : 'disabled'}.`);
+    const saved = await updateBrowserWorkspace((latest) => ({ ...latest, autoSave: !latest.autoSave }));
+    setWs(saved);
+    setMsg(`Auto-save ${saved.autoSave ? 'enabled' : 'disabled'}.`);
   };
 
   const handleDeleteTrip = async (trip: TripRecord) => {
@@ -136,9 +178,11 @@ export default function MyLogsManager() {
       setErrMsg(`Delete blocked: "${trip.route}" is linked to submitted claim ${trip.linkedClaimId}. Void the unpaid claim first.`);
       return;
     }
-    const next: WorkspaceState = { ...ws, trips: ws.trips.filter((t) => t.tripId !== trip.tripId) };
-    await saveBrowserWorkspace(next);
-    setWs(next);
+    const saved = await updateBrowserWorkspace((latest) => ({
+      ...latest,
+      trips: latest.trips.filter((t) => t.tripId !== trip.tripId),
+    }));
+    setWs(saved);
     setMsg(`Deleted trip "${trip.route}".`);
   };
 
@@ -154,20 +198,19 @@ export default function MyLogsManager() {
       sourceBatchId: null,
       revision: 1,
     };
-    const next: WorkspaceState = { ...ws, trips: [copy, ...ws.trips] };
-    await saveBrowserWorkspace(next);
-    setWs(next);
+    const saved = await updateBrowserWorkspace((latest) => ({ ...latest, trips: [copy, ...latest.trips] }));
+    setWs(saved);
     setMsg(`Copied "${trip.route}" as an unlinked draft (no odometer readings or claim links carried over).`);
   };
 
   const handleWipeAll = async () => {
-    if (!window.confirm('Delete all locally saved trips, expenses, and claims in this browser?')) return;
+    if (!window.confirm('Delete all locally saved trips, expenses, vehicles, routes, and claims in this browser?')) return;
     await wipeBrowserWorkspace();
     setWs(await loadBrowserWorkspace());
     setMsg('All local records cleared.');
   };
 
-  const vehicleOptions = [...new Set(['Camry Hybrid', 'Outback Work', ...(ws?.trips.map((t) => t.vehicleId) ?? [])])];
+  const vehicleOptions = [...new Set([...(ws?.vehicles.map((v) => v.alias) ?? []), ...(ws?.trips.map((t) => t.vehicleId) ?? [])])];
 
   const filtered = (ws?.trips ?? []).filter((t) => {
     if (filterMonth && !t.incurredDate.startsWith(filterMonth)) return false;
@@ -177,6 +220,15 @@ export default function MyLogsManager() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {tabConflict && (
+        <div className="banner banner-warn" role="alert">
+          <span><strong>Updated in another tab:</strong> Reload to see the latest saved workspace data.</span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
+            <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Dismiss</button>
+          </div>
+        </div>
+      )}
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {errMsg && <div className="banner banner-err" role="alert">{errMsg}</div>}
 
@@ -190,12 +242,12 @@ export default function MyLogsManager() {
         </div>
         <div className="panel-body" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className="btn-forest btn-sm" onClick={handleExportBackup}>Download JSON backup</button>
-          <label className="btn-white btn-sm" style={{ cursor: 'pointer' }}>
-            Restore JSON backup
-            <input type="file" accept="application/json" onChange={handleImportBackup} hidden />
-          </label>
+          <input ref={backupFileRef} type="file" accept="application/json" onChange={handleImportBackup} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+          <button type="button" className="btn-white btn-sm" onClick={() => backupFileRef.current?.click()}>Restore JSON backup</button>
           <button type="button" className="btn-white btn-sm" onClick={handleWipeAll} style={{ color: 'var(--err)' }}>Delete all local records</button>
-          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Clearing browser data removes local history. No cross-device sync is performed.</span>
+          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
+            Backup includes trips, claims, payouts, expense ledger, vehicles, routes, and settings.
+          </span>
         </div>
       </div>
 
@@ -204,7 +256,7 @@ export default function MyLogsManager() {
           <div className="panel-top"><strong>Backup restore preview (not applied yet)</strong></div>
           <div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
             <div style={{ fontSize: 'var(--t-sm)', color: 'var(--ink)' }}>
-              New trips: <strong>{restorePreview.newTrips}</strong> · Conflicting IDs (different revision): <strong>{restorePreview.conflictTrips}</strong> · Claims: <strong>{restorePreview.claims}</strong> · Events: <strong>{restorePreview.reimbursements}</strong>
+              New trips: <strong>{restorePreview.newTrips}</strong> · Conflicting IDs: <strong>{restorePreview.conflictTrips}</strong> · Claims: <strong>{restorePreview.claims}</strong> · Payout events: <strong>{restorePreview.reimbursements}</strong> · Expense entries: <strong>{restorePreview.bookEntries}</strong> · Vehicles: <strong>{restorePreview.vehicles}</strong> · Routes: <strong>{restorePreview.routes}</strong>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button type="button" className="btn-forest btn-sm" onClick={() => applyRestore('merge')}>Merge &amp; deduplicate</button>
@@ -219,8 +271,8 @@ export default function MyLogsManager() {
         <div className="panel-top">
           <strong>Saved trips ({filtered.length})</strong>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <input type="month" value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 8px' }} />
-            <select value={filterVehicle} onChange={(e) => setFilterVehicle(e.target.value)} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 8px' }}>
+            <input type="month" aria-label="Filter saved trips by month" value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 8px' }} />
+            <select aria-label="Filter saved trips by vehicle" value={filterVehicle} onChange={(e) => setFilterVehicle(e.target.value)} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 8px' }}>
               <option value="ALL">All vehicles</option>
               {vehicleOptions.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
@@ -228,10 +280,10 @@ export default function MyLogsManager() {
         </div>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Date</th><th>Vehicle</th><th>Route</th><th>Purpose</th><th className="num">Miles</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Date</th><th>Vehicle</th><th>Route</th><th>Purpose</th><th className="num">Miles</th><th>Claim</th><th>Actions</th></tr></thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--muted)' }}>No saved trips match the current filter.</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--muted)' }}>No saved trips match the current filter.</td></tr>
               ) : (
                 filtered.map((t) => (
                   <tr key={t.tripId}>
@@ -240,6 +292,7 @@ export default function MyLogsManager() {
                     <td><strong>{t.route}</strong></td>
                     <td style={{ textTransform: 'capitalize' }}>{t.purpose}</td>
                     <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                    <td style={{ fontSize: 'var(--t-sm)', color: t.linkedClaimId ? 'var(--forest)' : 'var(--muted)' }}>{t.linkedClaimId ?? 'Unclaimed'}</td>
                     <td style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button type="button" className="btn-white btn-sm" onClick={() => handleCopyAsDraft(t)}>Copy draft</button>
                       <button type="button" className="btn-white btn-sm" onClick={() => handleDeleteTrip(t)} style={{ color: t.linkedClaimId ? 'var(--muted)' : 'var(--err)' }}>Delete</button>

@@ -1,22 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   loadBrowserWorkspace,
-  saveBrowserWorkspace,
+  subscribeWorkspaceUpdates,
+  updateBrowserWorkspace,
   type WorkspaceState,
 } from '../core/browser-workspace';
 import { exportExpenseTrackerCsv, triggerTextDownload, type IncomeExpenseCsvRow } from '../core/exporters/csv';
-import { buildExpensePdf } from '../core/exporters/pdf';
-import { buildExpenseWorkbook, triggerBinaryDownload } from '../core/exporters/xlsx';
+import { triggerBinaryDownload } from '../core/exporters/download';
 import { calculateBookCashflow } from '../core/ledger';
 import { formatCents } from '../core/money';
 
-const SCHEDULE_C_LABELS = ['Vehicle', 'Meals', 'Office', 'Travel', 'Supplies', 'Software', 'Contract Labor', 'Other'];
+const SCHEDULE_C_LABELS = ['Vehicle', 'Travel', 'Meals', 'Parking', 'Tolls', 'Office', 'Supplies', 'Software', 'Contract Labor', 'Other'];
+const TRIP_CATEGORIES = ['Travel', 'Meals', 'Vehicle', 'Parking', 'Tolls'];
 
 const INITIAL_ROWS: IncomeExpenseCsvRow[] = [
   { date: '2026-07-01', type: 'income', category: 'Other', description: 'Consulting retainer payment', amountCents: 90000 },
   { date: '2026-07-02', type: 'expense', category: 'Software', description: 'Cloud accounting seat', amountCents: 4500 },
   { date: '2026-07-03', type: 'expense', category: 'Travel', description: 'Regional hotel stay', amountCents: 16500 },
+  { date: '2026-07-03', type: 'expense', category: 'Parking', description: 'Downtown garage parking', amountCents: 600 },
   { date: '2026-07-04', type: 'expense', category: 'Meals', description: 'Client lunch meeting', amountCents: 4000 },
+  { date: '2026-07-04', type: 'expense', category: 'Tolls', description: 'Expressway toll pass', amountCents: 850 },
 ];
 
 function entrySignature(r: IncomeExpenseCsvRow): string {
@@ -27,6 +30,7 @@ export default function ExpenseTrackerWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [mode, setMode] = useState<'income_expense' | 'trip_expense'>('income_expense');
   const [rows, setRows] = useState<IncomeExpenseCsvRow[]>(INITIAL_ROWS);
+  const [viewingSample, setViewingSample] = useState(true);
   const [filterMonth, setFilterMonth] = useState('');
   const [mileageEstimateDollars, setMileageEstimateDollars] = useState('76.00');
   const [entryDate, setEntryDate] = useState('2026-07-10');
@@ -35,6 +39,8 @@ export default function ExpenseTrackerWorkbench() {
   const [entryDesc, setEntryDesc] = useState('');
   const [entryAmt, setEntryAmt] = useState('25.00');
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [warnMsg, setWarnMsg] = useState<string | null>(null);
 
@@ -44,19 +50,37 @@ export default function ExpenseTrackerWorkbench() {
         setWs(loaded);
         if (Array.isArray(loaded.bookEntries) && loaded.bookEntries.length > 0) {
           setRows(loaded.bookEntries);
+          setViewingSample(false);
         }
       })
       .catch(() => setSaveStatus('error'));
+
+    return subscribeWorkspaceUpdates((updatedAt) => {
+      setTabConflict(updatedAt);
+    });
   }, []);
+
+  const handleReloadFromTab = async () => {
+    const loaded = await loadBrowserWorkspace();
+    setWs(loaded);
+    if (Array.isArray(loaded.bookEntries) && loaded.bookEntries.length > 0) {
+      setRows(loaded.bookEntries);
+      setViewingSample(false);
+    }
+    setTabConflict(null);
+    setMsg('Reloaded latest entries from the other tab.');
+  };
 
   const persistRows = (nextRows: IncomeExpenseCsvRow[]) => {
     setRows(nextRows);
+    setViewingSample(false);
     if (!ws || !ws.autoSave) return;
     setSaveStatus('saving');
-    const updated: WorkspaceState = { ...ws, bookEntries: nextRows };
-    setWs(updated);
-    saveBrowserWorkspace(updated)
-      .then(() => setSaveStatus('saved'))
+    updateBrowserWorkspace((latest) => ({ ...latest, bookEntries: nextRows }))
+      .then((saved) => {
+        setWs(saved);
+        setSaveStatus('saved');
+      })
       .catch(() => setSaveStatus('error'));
   };
 
@@ -66,7 +90,7 @@ export default function ExpenseTrackerWorkbench() {
 
   const visibleRows = useMemo(() => {
     return mode === 'trip_expense'
-      ? monthFilteredRows.filter((r) => ['Travel', 'Meals', 'Vehicle'].includes(r.category))
+      ? monthFilteredRows.filter((r) => TRIP_CATEGORIES.includes(r.category))
       : monthFilteredRows;
   }, [monthFilteredRows, mode]);
 
@@ -105,48 +129,78 @@ export default function ExpenseTrackerWorkbench() {
       description: entryDesc.trim(),
       amountCents: cents,
     };
+    const base = viewingSample ? [] : rows;
     const sig = entrySignature(candidate);
-    if (rows.some((r) => entrySignature(r) === sig)) {
+    if (base.some((r) => entrySignature(r) === sig)) {
       setWarnMsg(`Duplicate blocked: "${candidate.description}" (${formatCents(cents)} on ${candidate.date}) already exists in this ledger.`);
       return;
     }
-    persistRows([candidate, ...rows]);
+    persistRows([candidate, ...base]);
     setEntryDesc('');
-    setMsg(`Added ${entryType} entry for ${formatCents(cents)}.`);
+    setMsg(
+      viewingSample
+        ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
+        : `Added ${entryType} entry for ${formatCents(cents)}.`
+    );
   };
 
   const handleDelete = (rowToDelete: IncomeExpenseCsvRow) => {
     const targetIdx = rows.indexOf(rowToDelete);
     if (targetIdx === -1) return;
     const next = rows.filter((_, i) => i !== targetIdx);
+    if (viewingSample) {
+      setRows(next);
+      setMsg(`Removed "${rowToDelete.description}" from sample preview.`);
+      return;
+    }
     persistRows(next);
     setMsg(`Removed "${rowToDelete.description}".`);
   };
 
-  const handleResetSample = () => {
-    persistRows(INITIAL_ROWS);
+  const handleStartBlank = () => {
+    persistRows([]);
     setFilterMonth('');
     setWarnMsg(null);
-    setMsg('Restored sample income and expense entries.');
+    setMsg('Started a clean blank expense tracker.');
+  };
+
+  const handleResetSample = () => {
+    setRows(INITIAL_ROWS);
+    setViewingSample(true);
+    setFilterMonth('');
+    setWarnMsg(null);
+    setMsg('Loaded sample preview (saved personal ledger was not overwritten).');
   };
 
   const handleExportXlsx = async () => {
-    const buf = await buildExpenseWorkbook(visibleRows, { mode });
-    triggerBinaryDownload(
-      mode === 'trip_expense' ? 'trip-expense-report-filled.xlsx' : 'business-income-expense-filled.xlsx',
-      buf,
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
-    setMsg('Downloaded filled XLSX workbook with Schedule C SUMIFS formulas.');
+    setExporting('xlsx');
+    try {
+      const { buildExpenseWorkbook } = await import('../core/exporters/xlsx');
+      const buf = await buildExpenseWorkbook(visibleRows, { mode });
+      triggerBinaryDownload(
+        mode === 'trip_expense' ? 'trip-expense-report-filled.xlsx' : 'business-income-expense-filled.xlsx',
+        buf,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      setMsg('Downloaded filled XLSX workbook with Schedule C SUMIFS formulas.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleExportPdf = async () => {
-    const bytes = await buildExpensePdf({
-      title: mode === 'trip_expense' ? 'Trip Expense Report (Filled)' : 'Small Business Income & Expense Sheet',
-      rows: visibleRows,
-    });
-    triggerBinaryDownload('business-expense-sheet-filled.pdf', bytes, 'application/pdf');
-    setMsg('Downloaded filled US Letter PDF sheet.');
+    setExporting('pdf');
+    try {
+      const { buildExpensePdf } = await import('../core/exporters/pdf');
+      const bytes = await buildExpensePdf({
+        title: mode === 'trip_expense' ? 'Trip Expense Report (Filled)' : 'Small Business Income & Expense Sheet',
+        rows: visibleRows,
+      });
+      triggerBinaryDownload('business-expense-sheet-filled.pdf', bytes, 'application/pdf');
+      setMsg('Downloaded filled US Letter PDF sheet.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handleExportCsv = () => {
@@ -156,6 +210,21 @@ export default function ExpenseTrackerWorkbench() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {tabConflict && (
+        <div className="banner banner-warn" role="alert">
+          <span><strong>Updated in another tab:</strong> Reload latest entries or keep editing here.</span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
+            <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep mine</button>
+          </div>
+        </div>
+      )}
+      {viewingSample && (
+        <div className="banner banner-warn" role="status">
+          <span><strong>Sample preview:</strong> Sample entries stay out of browser storage. Adding your first entry automatically starts a clean personal ledger.</span>
+          <button type="button" className="btn-white btn-sm" onClick={handleStartBlank}>Start blank</button>
+        </div>
+      )}
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
       {hasVehicleDoubleCountRisk && (
@@ -187,16 +256,20 @@ export default function ExpenseTrackerWorkbench() {
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
+            {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
           </span>
-          <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>Reset sample</button>
-          <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx}>Export filled XLSX</button>
-          <button type="button" className="btn-white btn-sm" onClick={handleExportPdf}>Export PDF</button>
+          <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>View sample</button>
+          <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
+            {exporting === 'xlsx' ? 'Building XLSX...' : 'Export filled XLSX'}
+          </button>
+          <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
+            {exporting === 'pdf' ? 'Building PDF...' : 'Export PDF'}
+          </button>
           <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export CSV</button>
         </div>
       </div>
 
-      {/* Book Cashflow Summary (M11 strictly separates mileage estimate) */}
+      {/* Book Cashflow Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
         <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Income recorded</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.incomeCents)}</strong></div></div>
         <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Actual expenses</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.actualExpensesCents)}</strong></div></div>
@@ -210,7 +283,7 @@ export default function ExpenseTrackerWorkbench() {
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '10px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} /></div></label>
           <label className="cf">Type<div className="input-unit"><select value={entryType} onChange={(e) => setEntryType(e.target.value as 'income' | 'expense')}><option value="expense">Expense</option><option value="income">Income</option></select></div></label>
-          <label className="cf">Schedule C label<div className="input-unit"><select value={entryCat} onChange={(e) => setEntryCat(e.target.value)}>{SCHEDULE_C_LABELS.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
+          <label className="cf">Category label<div className="input-unit"><select value={entryCat} onChange={(e) => setEntryCat(e.target.value)}>{SCHEDULE_C_LABELS.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
           <label className="cf">Description<div className="input-unit"><input placeholder="Vendor or client" value={entryDesc} onChange={(e) => setEntryDesc(e.target.value)} /></div></label>
           <label className="cf">Amount ($)<div className="input-unit"><input type="number" step="0.01" min="0" value={entryAmt} onChange={(e) => setEntryAmt(e.target.value)} className="tnum" /></div></label>
           <button type="button" className="btn-forest" onClick={handleAdd}>Add entry</button>
@@ -227,7 +300,7 @@ export default function ExpenseTrackerWorkbench() {
               <thead><tr><th>Date</th><th>Type</th><th>Label</th><th>Description</th><th className="num">Amount</th><th /></tr></thead>
               <tbody>
                 {visibleRows.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No entries match this mode/month filter.</td></tr>
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No entries match this mode or month filter.</td></tr>
                 ) : (
                   visibleRows.map((r, i) => (
                     <tr key={`${entrySignature(r)}-${i}`}>

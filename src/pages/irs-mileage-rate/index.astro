@@ -18,6 +18,12 @@ import rates from '../../data/irs-rates.json';
       <a class="btn-forest" href="/?period=2026-h2">Open calculator (Jul to Dec 2026) →</a>
     </div>
 
+    <div class="banner banner-warn" style="margin-bottom:20px;">
+      <span>
+        <strong>2027 IRS mileage rate status:</strong> As of <strong>{rates.verifiedDate}</strong>, the IRS has not yet published official 2027 standard mileage rates. Trips dated after <strong>2026-12-31</strong> pause automatic IRS estimates until the official notice is released; custom company rates remain available in the calculator.
+      </span>
+    </div>
+
     <div class="panel" style="margin-bottom:24px;">
       <div class="panel-top"><strong>Rates table (cents per mile)</strong></div>
       <div class="table-wrap">
@@ -80,8 +86,8 @@ import rates from '../../data/irs-rates.json';
       <div class="panel-top"><strong>Grounded questions (official guidance only)</strong></div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:16px;">
         <div>
-          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the mileage rate for 2026?</h3>
-          <p style="margin:0; color:var(--muted);">The official IRS mileage rate 2026 schedule has two periods: from <strong>January 1 to June 30, 2026</strong>, the mileage rate 2026 benchmark is <strong>72.5¢/mi</strong> business, <strong>20.5¢/mi</strong> medical/moving, and <strong>14¢/mi</strong> charity. For mileage reimbursement 2026 claims under the mid-year adjustment effective <strong>July 1 to December 31, 2026</strong>, business rises to <strong>76¢/mi</strong> and medical/moving rises to <strong>23.5¢/mi</strong> (charity stays <strong>14¢/mi</strong>).</p>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the IRS mileage rate for 2026?</h3>
+          <p style="margin:0; color:var(--muted);">For 2026, the IRS published two effective periods: from <strong>January 1 to June 30, 2026</strong>, the standard rates are <strong>72.5¢/mi</strong> for business, <strong>20.5¢/mi</strong> for medical or qualified moving, and <strong>14¢/mi</strong> for charity. Effective <strong>July 1 to December 31, 2026</strong>, the mid-year adjustment increases business to <strong>76¢/mi</strong> and medical/moving to <strong>23.5¢/mi</strong> while charity remains <strong>14¢/mi</strong> by statute.</p>
         </div>
         <div>
           <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What was the 2025 mileage reimbursement rate?</h3>
@@ -96,8 +102,8 @@ import rates from '../../data/irs-rates.json';
           <p style="margin:0; color:var(--muted);">Under IRS accountable plan rules, business mileage reimbursements at or below the applicable standard rate with proper substantiation are generally not treated as taxable wages. Consult your payroll team or CPA for specific facts; this tool does not provide tax advice.</p>
         </div>
         <div>
-          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">Do medical and moving share the same rate?</h3>
-          <p style="margin:0; color:var(--muted);">Yes, they share the same numerical cents-per-mile rate, though legal eligibility differs. This tool does not automatically determine moving-expense qualification.</p>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">Who qualifies for the moving mileage rate?</h3>
+          <p style="margin:0; color:var(--muted);">Medical and qualified moving share the same cents-per-mile rate (20.5¢ H1 / 23.5¢ H2 2026), but moving mileage deductions are generally restricted to active-duty Armed Forces members relocating under military orders (and certain eligible intelligence community members). This calculator does not determine individual tax eligibility.</p>
         </div>
       </div>
     </section>

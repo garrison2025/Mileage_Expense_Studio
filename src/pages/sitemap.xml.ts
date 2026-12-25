@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
+import { SITE_ORIGIN } from '../config/site';
 
-const BASE = 'https://mileageexpensestudio.com';
+const BASE = SITE_ORIGIN;
 const INDEXABLE_ROUTES = [
   '/',
   '/irs-mileage-log-template/',

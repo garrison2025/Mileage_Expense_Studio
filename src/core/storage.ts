@@ -1,4 +1,5 @@
 import { getRemainingSourceQuota, type ClaimRecord, type ReimbursementEvent } from './claims';
+import type { IncomeExpenseCsvRow } from './exporters/csv';
 import type { ExpenseTransferRecord, TripRecord } from './ledger';
 import type { Cents } from './money';
 
@@ -17,6 +18,31 @@ export const STORE_NAMES = [
   'snapshots',
 ] as const;
 
+export interface BackupVehicle {
+  vehicleId: string;
+  alias: string;
+  defaultMpg: number;
+  companyRate: number;
+  lastOdometer100?: number;
+}
+
+export interface BackupRoute {
+  routeId: string;
+  name: string;
+  origin: string;
+  destination: string;
+  oneWayMiles100: number;
+  client?: string;
+  purpose: TripRecord['purpose'];
+}
+
+export interface BackupSettings {
+  autoSave: boolean;
+  companyRate: number;
+  mpg: number;
+  gasPrice: number;
+}
+
 export interface WorkspaceBackup {
   productId: string;
   schemaVersion: number;
@@ -25,6 +51,10 @@ export interface WorkspaceBackup {
   expenses: ExpenseTransferRecord[];
   claims: ClaimRecord[];
   reimbursements: ReimbursementEvent[];
+  vehicles?: BackupVehicle[];
+  routes?: BackupRoute[];
+  bookEntries?: IncomeExpenseCsvRow[];
+  settings?: BackupSettings;
   /** Optional explicit references from claims to expenses for integrity verification (M21). */
   claimExpenseRefs?: Array<{ claimId: string; expenseId: string }>;
 }

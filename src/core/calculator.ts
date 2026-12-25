@@ -30,6 +30,8 @@ export interface TripCalculationInput {
   mpg?: number | string | null;
   gasPriceDollarsPerGallon?: number | string | null;
   isEmployeeReimbursement?: boolean;
+  /** When true, Employer Reimbursement calculates using the IRS rate (subject to the 2026 mid-year paidDate rule). */
+  employerUsesIrsRate?: boolean;
   paidDate?: string | null;
   /** Optional frozen rate snapshot (preserves historical trip amounts when rate table changes, M09). */
   frozenRateCents100?: RateCents100 | null;
@@ -55,6 +57,8 @@ export interface EmployerEstimateResult {
   mileageCents: Cents | null;
   parkingAllowedCents: Cents;
   totalCents: Cents | null;
+  provisional?: boolean;
+  rateLabel?: string | null;
 }
 
 export interface TripCalculationResult {
@@ -125,7 +129,30 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
 
   // 1. Employer Reimbursement (independent)
   let employer: EmployerEstimateResult;
-  if (input.companyRateDollarsPerMile === null || input.companyRateDollarsPerMile === undefined || input.companyRateDollarsPerMile === '') {
+  if (input.employerUsesIrsRate) {
+    if (input.purpose !== 'business') {
+      employer = { status: 'ok', mileageCents: 0, parkingAllowedCents: 0, totalCents: 0, provisional: false, rateLabel: null };
+    } else {
+      const empIrs = lookupIrsRate(input.incurredDate, 'business', {
+        isEmployeeReimbursement: true,
+        paidDate: input.paidDate,
+        table: input.rateTable,
+      });
+      if (!empIrs) {
+        employer = { status: 'unavailable', mileageCents: null, parkingAllowedCents, totalCents: null, provisional: false, rateLabel: null };
+      } else {
+        const mileageCents = roundHalfUpDiv(BigInt(effectiveMiles100) * BigInt(empIrs.rateCents100), BigInt(HALF_UP_SCALE));
+        employer = {
+          status: 'ok',
+          mileageCents,
+          parkingAllowedCents,
+          totalCents: mileageCents + parkingAllowedCents,
+          provisional: empIrs.provisional,
+          rateLabel: empIrs.label,
+        };
+      }
+    }
+  } else if (input.companyRateDollarsPerMile === null || input.companyRateDollarsPerMile === undefined || input.companyRateDollarsPerMile === '') {
     employer = { status: 'unavailable', mileageCents: null, parkingAllowedCents, totalCents: null };
   } else {
     const rateD10000 = rateDollarsToTenThousandths(input.companyRateDollarsPerMile);

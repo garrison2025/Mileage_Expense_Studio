@@ -157,12 +157,17 @@ describe('Exporters — CSV, XLSX (formulas), and PDF (US Letter / A4)', () => {
     const claimBuf = await buildClaimFormWorkbook({
       company: 'Acme Corp',
       employee: 'Jordan Lee',
+      signDate: '2026-07-06',
+      attachments: 'Parking receipt ($6.00), Mileage log export',
       trips: [edgeTrips[0]],
       companyRate: 0.5,
     });
     const claimWb = new ExcelJS.Workbook();
     await claimWb.xlsx.load(claimBuf);
-    expect(claimWb.getWorksheet('Reimbursement Claim')!.getCell('D7').value).toBe(25);
+    const claimWs = claimWb.getWorksheet('Reimbursement Claim')!;
+    expect(claimWs.getCell('B5').value).toBe('2026-07-06');
+    expect(claimWs.getCell('E5').value).toBe('Parking receipt ($6.00), Mileage log export');
+    expect(claimWs.getCell('D8').value).toBe(25);
 
     const pdfBytes = await buildMileagePdf({
       title: 'Employee Mileage Reimbursement Form',

@@ -4,6 +4,12 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+https://mileage-expense-studio.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://*.mileage-expense-studio.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
