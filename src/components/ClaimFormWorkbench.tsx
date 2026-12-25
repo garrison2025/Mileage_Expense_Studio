@@ -44,7 +44,7 @@ export default function ClaimFormWorkbench() {
   const [confirmExcluded, setConfirmExcluded] = useState(false);
 
   const [draftMode, setDraftMode] = useState(false);
-  const [draftClaimId, setDraftClaimId] = useState<string>(() => createClaimId());
+  const [draftClaimId, setDraftClaimId] = useState<string>('cl-draft');
 
   const [approvedInput, setApprovedInput] = useState('');
   const [payInput, setPayInput] = useState('20.00');
@@ -52,6 +52,7 @@ export default function ClaimFormWorkbench() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    setDraftClaimId(createClaimId());
     loadBrowserWorkspace().then((loaded) => {
       setWs(loaded);
       if (loaded.trips.length > 0) {
