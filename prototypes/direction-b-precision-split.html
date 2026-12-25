@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Version 2: Executive Roadbook — Mileage &amp; Expense Studio</title>
+  <style>
+    :root {
+      --bg: #F7F6F2;
+      --bg-card: #FFFFFF;
+      --navy: #152C44;
+      --navy-dark: #0E1F31;
+      --brass: #B8862D;
+      --brass-soft: #FBF4E4;
+      --ink: #162433;
+      --muted: #586675;
+      --border: #DCD9CE;
+      --border-strong: #C2BDAF;
+      --err: #B42318;
+      --err-bg: #FEF2F0;
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg);
+      background-image: linear-gradient(to right, rgba(21,44,68,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(21,44,68,0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+      overflow-x: hidden;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; }
+
+    /* Header */
+    .header { background: rgba(247,246,242,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(8px); }
+    .header-inner { max-width: 1380px; margin: 0 auto; padding: 10px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--navy); flex-shrink: 0; }
+    .brand-icon { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; border: 1.5px solid var(--brass); box-shadow: 0 2px 6px rgba(21,44,68,0.16); }
+    .brand-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+    .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+    .nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 8px; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .nav a svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nav a:hover { background: #ECEAE2; }
+    .nav a.active { background: var(--navy); color: #FFFFFF; box-shadow: 0 2px 8px rgba(21,44,68,0.22); }
+
+    .trust-ribbon { background: #EFECE3; border-bottom: 1px solid var(--border); }
+    .trust-ribbon-inner { max-width: 1380px; margin: 0 auto; padding: 6px 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-right: 6px; vertical-align: middle; }
+
+    /* Hero with Embedded Above-the-Fold Quick Calculator Card */
+    .hero { position: relative; border-bottom: 1px solid var(--border); overflow: hidden; background: var(--bg); }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background-image: url("assets/hero-atlas.jpg");
+      background-size: cover; background-position: center;
+      filter: saturate(0.84) contrast(1.04) hue-rotate(6deg);
+    }
+    .hero-fade {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(247,246,242,0.97) 0%, rgba(247,246,242,0.88) 42%, rgba(21,44,68,0.25) 100%);
+    }
+    .hero-inner {
+      position: relative; z-index: 2; max-width: 1380px; margin: 0 auto; padding: 38px 28px 46px;
+      display: grid; grid-template-columns: minmax(0, 1.15fr) 410px; gap: 36px; align-items: center;
+    }
+    .hero-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: 10px; }
+    .hero h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(2.25rem, 3.8vw, 3.25rem); font-weight: 700; line-height: 1.07; letter-spacing: -0.025em; color: var(--navy-dark); max-width: 14ch; }
+    .hero-copy { margin: 14px 0 22px; font-size: 16px; color: #334353; max-width: 44ch; }
+    .hero-checks { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: #2D3E50; font-weight: 600; }
+    .hero-checks span { display: inline-flex; align-items: center; gap: 6px; }
+    .ck { width: 17px; height: 17px; border-radius: 50%; border: 1.4px solid var(--navy); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+
+    /* Embedded Floating Quick-Calc Card */
+    .quick-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.5px solid var(--brass);
+      border-radius: 16px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(14, 31, 49, 0.22);
+    }
+    .qc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .qc-head strong { font-family: var(--font-serif); font-size: 18px; color: var(--navy); }
+    .qc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qf { display: flex; flex-direction: column; gap: 4px; }
+    .qf label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .qf input, .qf select { height: 36px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 7px; background: #FFFFFF; font-size: 13px; width: 100%; }
+    .qc-results {
+      margin-top: 12px; padding: 11px 12px; border-radius: 10px; background: var(--navy); color: #FFFFFF;
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center;
+    }
+    .qr-lbl { font-size: 10.5px; color: #AFC0D2; }
+    .qr-num { font-family: var(--font-serif); font-size: 17px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .qr-num.accent { color: #F0C46B; }
+    .qc-actions { margin-top: 12px; display: flex; gap: 8px; }
+    .btn-navy { flex: 1; height: 40px; border: 0; border-radius: 8px; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .btn-navy:hover { background: var(--navy-dark); }
+    .btn-brass { height: 40px; padding: 0 14px; border: 1.5px solid var(--brass); border-radius: 8px; background: var(--brass-soft); color: #6B490A; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+    /* 4 Illustrated Cards */
+    .shell { max-width: 1380px; margin: 0 auto; padding: 0 28px; }
+    .tool-cards { margin-top: 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .t-card {
+      position: relative; display: flex; align-items: center; gap: 14px; padding: 15px 15px 17px;
+      border-radius: 14px; background: #FFFFFF; border: 1.5px solid var(--border);
+      box-shadow: 0 3px 10px rgba(21,44,68,0.06); cursor: pointer;
+      transition: transform 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .t-card:hover { transform: translateY(-2px); border-color: var(--brass); }
+    .t-card.is-primary {
+      background: linear-gradient(135deg, #152C44 0%, #0E1F31 100%);
+      color: #FFFFFF; border: 2px solid #D4A459;
+      box-shadow: inset 0 0 0 2px rgba(212,164,89,0.28), 0 8px 20px rgba(14,31,49,0.2);
+    }
+    .t-icon { width: 74px; height: 74px; flex-shrink: 0; border-radius: 12px; overflow: hidden; background: #FAF6EE; }
+    .t-card.is-primary .t-icon { border: 1.5px solid rgba(212,164,89,0.65); }
+    .t-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .t-card:not(.is-primary) .t-icon img { mix-blend-mode: multiply; }
+    .t-body { flex: 1; padding-bottom: 14px; }
+    .t-body h3 { margin: 0 0 4px; font-family: var(--font-serif); font-size: 18px; font-weight: 700; }
+    .t-body p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+    .t-card.is-primary .t-body p { color: rgba(255,255,255,0.84); }
+    .t-arrow { position: absolute; right: 12px; bottom: 12px; width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--brass); color: var(--brass); font-weight: 700; }
+    .t-card.is-primary .t-arrow { background: var(--brass); color: #0E1F31; }
+
+    /* Trust Strip */
+    .trust-strip { margin: 20px 0 28px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 14px 8px; }
+    .ts-item { display: flex; align-items: center; gap: 12px; padding: 4px 18px; }
+    .ts-item + .ts-item { border-left: 1px solid var(--border); }
+    .ts-item svg { width: 24px; height: 24px; stroke: var(--navy); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+    .ts-title { font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--navy); }
+    .ts-sub { font-size: 12px; color: var(--muted); }
+
+    /* Tabbed Lower Workbench */
+    .wb-card { background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 2px 10px rgba(21,44,68,0.05); }
+    .tab-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 0 20px; background: #F5F3EC; border-bottom: 1px solid var(--border); }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { border: 0; background: transparent; padding: 13px 16px; font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+    .tabs button[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--brass); background: #FFFFFF; }
+    .sample-warn { padding: 8px 20px; background: var(--brass-soft); color: #6B490A; font-size: 12px; font-weight: 600; border-bottom: 1px solid #EBD5A5; display: flex; justify-content: space-between; align-items: center; }
+    .sample-warn button { border: 0; background: var(--navy); color: #fff; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th { text-align: left; padding: 10px 16px; font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); background: #FAF9F6; }
+    th.num { text-align: right; }
+    td { padding: 12px 16px; border-bottom: 1px solid #EFECE4; font-size: 13px; }
+    tr.has-err { background: var(--err-bg); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 5px; background: #EEF2F7; color: var(--navy); font-size: 11.5px; font-weight: 700; }
+    .err-txt { color: var(--err); font-weight: 700; font-size: 12px; }
+    .claim-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 22px; }
+    .claim-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #FAF9F6; }
+    .cb-v { font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+
+    .footer { border-top: 1px solid var(--border); background: #EFECE3; padding: 20px 28px; }
+    .footer-inner { max-width: 1380px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+    .footer a { color: var(--navy); font-weight: 700; text-decoration: none; }
+
+    @media (max-width: 1120px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .tool-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trust-strip, .claim-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .header-inner, .trust-ribbon-inner, .hero-inner, .shell, .footer { padding-left: 16px; padding-right: 16px; }
+      .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      .tool-cards, .trust-strip, .claim-grid { grid-template-columns: 1fr; }
+      .ts-item + .ts-item { border-left: 0; border-top: 1px solid var(--border); padding-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-icon" src="assets/icon-claim.jpg" alt="" />
+        <div>
+          <div class="brand-title">Mileage &amp; Expense Studio</div>
+          <div class="brand-sub">Executive Roadbook &amp; Claims</div>
+        </div>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#top" class="active"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>Home</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Mileage Log</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><path d="M3 7h18M6 3v4M18 3v4"/><rect x="3" y="7" width="18" height="13" rx="2"/></svg>Expense Tracker</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Claim Form</a>
+        <a href="#rates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>IRS Rates</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="trust-ribbon">
+    <div class="trust-ribbon-inner">
+      <span>Tailored for W-2 employees, field sales teams &amp; corporate expense claims. Browser-local only.</span>
+      <span><span class="dot"></span>No account · no ads &nbsp;&nbsp; <strong>IRS 2026: 72.5¢ H1 · 76¢ H2</strong></span>
+    </div>
+  </div>
+
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-fade" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div>
+        <div class="hero-kicker">Drive · Reconcile · Sign · Reimburse</div>
+        <h1>Turn Field Trips Into Signed Reimbursement Claims</h1>
+        <p class="hero-copy">Built for traveling reps and employees. Calculate instant trip payouts right here, verify odometer sequences, and download signed PDF forms.</p>
+        <div class="hero-checks">
+          <span><i class="ck">✓</i>Policy vs. IRS Split</span>
+          <span><i class="ck">✓</i>Approval &amp; Refund Ledger</span>
+          <span><i class="ck">✓</i>Zero Uploads</span>
+        </div>
+      </div>
+
+      <div class="quick-card" aria-label="Instant mileage calculator">
+        <div class="qc-head">
+          <strong>Instant Trip Calculator</strong>
+          <span style="font-size:11.5px; color:var(--brass); font-weight:700;">Never summed</span>
+        </div>
+        <div class="qc-grid">
+          <div class="qf"><label for="bDate">Trip Date</label><input id="bDate" type="date" value="2026-06-30" /></div>
+          <div class="qf"><label for="bMode">Entry Mode</label>
+            <select id="bMode">
+              <option value="oneway">One-Way Miles</option>
+              <option value="total">Total Miles</option>
+              <option value="odometer">Odometer</option>
+            </select>
+          </div>
+          <div class="qf" id="bMiWrap"><label for="bMiles">Miles</label><input id="bMiles" type="number" step="0.01" min="0" value="100" class="tnum" /></div>
+          <div class="qf" id="bStWrap" hidden><label for="bSt">Start Odo</label><input id="bSt" type="number" step="0.01" value="100" class="tnum" /></div>
+          <div class="qf" id="bEnWrap" hidden><label for="bEn">End Odo</label><input id="bEn" type="number" step="0.01" value="125" class="tnum" /></div>
+          <div class="qf"><label for="bRate">Company $/mi</label><input id="bRate" type="number" step="0.0001" min="0" value="0.50" class="tnum" /></div>
+          <div class="qf"><label for="bPark">Parking &amp; Tolls $</label><input id="bPark" type="number" step="0.01" min="0" value="6.00" class="tnum" /></div>
+          <div class="qf"><label for="bMpg">Vehicle MPG</label><input id="bMpg" type="number" step="0.1" min="0" value="25" class="tnum" /></div>
+          <div class="qf"><label for="bGas">Gas $/gal</label><input id="bGas" type="number" step="0.001" min="0" value="3.50" class="tnum" /></div>
+          <div class="qf" style="justify-content:flex-end;"><label style="display:inline-flex; gap:6px; align-items:center; height:36px; font-size:12.5px; color:var(--ink); cursor:pointer;"><input type="checkbox" id="bRt" style="width:15px;height:15px;accent-color:var(--navy);" /><span>Round trip ×2</span></label></div>
+          <div class="qf" style="justify-content:flex-end;"><span id="bDelta" style="display:flex;align-items:center;height:36px;font-size:12px;color:var(--muted);justify-content:flex-end;">Delta excl. park:&nbsp;<strong>$36.00</strong></span></div>
+        </div>
+        <div class="qc-results">
+          <div><div class="qr-lbl">Employer</div><div class="qr-num accent" id="bEmp">$56.00</div></div>
+          <div><div class="qr-lbl">IRS Est.</div><div class="qr-num" id="bIrs">$72.50</div></div>
+          <div><div class="qr-lbl">Fuel Est.</div><div class="qr-num" id="bFuel">$14.00</div></div>
+        </div>
+        <div class="qc-actions">
+          <button type="button" class="btn-navy" id="bAddBtn">+ Add to Claim Sheet</button>
+          <button type="button" class="btn-brass" id="bJumpBtn">View Log</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="shell">
+    <section class="tool-cards" aria-label="Core workflows">
+      <div class="t-card is-primary" data-tab-jump="claim">
+        <div class="t-icon"><img src="assets/icon-claim.jpg" alt="Claim clipboard icon" /></div>
+        <div class="t-body"><h3>Claim Form</h3><p>Submit-ready PDF with signature block &amp; balance tracking.</p></div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-tab-jump="trips">
+        <div class="t-icon"><img src="assets/icon-calculator.jpg" alt="Mileage calculator icon" /></div>
+        <div class="t-body"><h3>Rate Calculator</h3><p>Separate company policy, IRS rate, and fuel spend.</p></div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-tab-jump="audit">
+        <div class="t-icon"><img src="assets/icon-logbook.jpg" alt="Mileage logbook icon" /></div>
+        <div class="t-body"><h3>Odometer Audit</h3><p>Spot rollback errors, gaps, and duplicate parking.</p></div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-tab-jump="trips">
+        <div class="t-icon"><img src="assets/icon-expense.jpg" alt="Expense tracker icon" /></div>
+        <div class="t-body"><h3>Expense Sheet</h3><p>Export Excel workbooks with live SUM formulas.</p></div>
+        <span class="t-arrow">→</span>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="Standards">
+      <div class="ts-item"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg><div><div class="ts-title">IRS 2026 Verified</div><div class="ts-sub">72.5¢ H1 · 76¢ H2 split</div></div></div>
+      <div class="ts-item"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg><div><div class="ts-title">Instant Math</div><div class="ts-sub">Zero login or cloud sync</div></div></div>
+      <div class="ts-item"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg><div><div class="ts-title">A / B / N Ledger</div><div class="ts-sub">Claimed, approved, net paid</div></div></div>
+      <div class="ts-item"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg><div><div class="ts-title">Free &amp; Local</div><div class="ts-sub">Private memory mode ready</div></div></div>
+    </section>
+
+    <section class="wb-card" id="workbench">
+      <div class="tab-bar">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-tab="trips">Trips Log</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="audit">Audit Flags</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="claim">Claim Summary</button>
+        </div>
+        <select id="bSampleSel" style="height:34px; border:1px solid var(--border-strong); border-radius:7px; padding:0 10px; background:#FFFFFF;">
+          <option value="sales">Sample: Weekly Sales Visits</option>
+          <option value="gig">Sample: 1099 Gig Driver</option>
+          <option value="roundtrip">Sample: Client Site Round Trip</option>
+        </select>
+      </div>
+      <div id="bWarn" class="sample-warn" hidden>
+        <span>Viewing sample dataset copy. Personal draft preserved.</span>
+        <button type="button" id="bRestoreBtn">Restore Draft</button>
+      </div>
+      <div id="tabTrips">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Route &amp; Vehicle</th><th>Purpose</th><th class="num">Miles</th><th class="num">IRS Est.</th><th class="num">Employer</th><th>Period</th></tr></thead>
+            <tbody id="bBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tabAudit" hidden style="padding:20px;"><div id="bAudit"></div></div>
+      <div id="tabClaim" hidden>
+        <div class="claim-grid">
+          <div class="claim-box"><div style="font-size:12px;color:var(--muted);">Claimed (A)</div><div class="cb-v" id="cA">$106.00</div></div>
+          <div class="claim-box"><div style="font-size:12px;color:var(--muted);">Approved (B)</div><div class="cb-v" style="font-size:18px;color:var(--muted);padding-top:6px;">Pending review</div></div>
+          <div class="claim-box"><div style="font-size:12px;color:var(--muted);">Net Paid (N)</div><div class="cb-v">$0.00</div></div>
+          <div class="claim-box"><div style="font-size:12px;color:var(--muted);">Estimated Due</div><div class="cb-v" id="cDue">$106.00</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Local browser recordkeeping · IRS 2026: 72.5¢ H1 · 76¢ H2</span>
+      <span>
+        <a href="direction-a-ledger-workbench.html">Version 1: Highway Atlas</a> ·
+        <strong>Version 2: Executive Roadbook</strong> ·
+        <a href="direction-c-document-sheet.html">Version 3: Sunlit Freelancer</a> ·
+        <a href="index.html">Compare All</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const IRS = [
+        { from: "2025-01-01", to: "2025-12-31", business: 7000, medical: 2100, charity: 1400, label: "2025" },
+        { from: "2026-01-01", to: "2026-06-30", business: 7250, medical: 2050, charity: 1400, label: "2026 H1" },
+        { from: "2026-07-01", to: "2026-12-31", business: 7600, medical: 2350, charity: 1400, label: "2026 H2" }
+      ];
+      const SAMPLES = {
+        sales: [
+          { id: 1, date: "2026-06-30", vehicle: "Camry Hybrid", route: "Downtown Office → Regional Client A", purpose: "business", inputMode: "total", miles: 100, parking: 6 },
+          { id: 2, date: "2026-07-01", vehicle: "Camry Hybrid", route: "Regional Client A → Warehouse B", purpose: "business", inputMode: "total", miles: 100, parking: 0 },
+          { id: 3, date: "2026-07-02", vehicle: "Outback Work", route: "Medical Clinic Follow-up", purpose: "medical", inputMode: "total", miles: 100, parking: 4.5 },
+          { id: 4, date: "2026-07-03", vehicle: "Outback Work", route: "Food Bank Supply Run", purpose: "charity", inputMode: "total", miles: 100, parking: 0 },
+          { id: 5, date: "2026-07-05", vehicle: "Camry Hybrid", route: "Odometer Rollback Check (M12)", purpose: "business", inputMode: "odometer", odoStart: 120, odoEnd: 110, parking: 0 }
+        ],
+        gig: [
+          { id: 11, date: "2026-06-12", vehicle: "Camry Hybrid", route: "Short Delivery #1 (M04)", purpose: "business", inputMode: "total", miles: 1, parking: 0 },
+          { id: 12, date: "2026-06-12", vehicle: "Camry Hybrid", route: "Short Delivery #2 (M04)", purpose: "business", inputMode: "total", miles: 1, parking: 0 },
+          { id: 13, date: "2026-07-08", vehicle: "Camry Hybrid", route: "Evening Airport Shift", purpose: "business", inputMode: "total", miles: 84.5, parking: 5 }
+        ],
+        roundtrip: [
+          { id: 21, date: "2026-07-10", vehicle: "Outback Work", route: "Client Site Round Trip (12.5×2)", purpose: "business", inputMode: "oneway", roundTrip: true, miles: 12.5, parking: 6 },
+          { id: 22, date: "2026-07-11", vehicle: "Outback Work", route: "Odometer Check (100–125)", purpose: "business", inputMode: "odometer", odoStart: 100, odoEnd: 125, parking: 0 }
+        ]
+      };
+      const el = id => document.getElementById(id);
+      const rHalf = (n, d) => (n < 0 ? -1 : 1) * Math.floor((Math.abs(n) + d / 2) / d);
+      const c100 = v => Math.round((Number(v) || 0) * 100);
+      const fmt = c => c === null ? "MPG=0" : (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toFixed(2);
+      const rateFor = (d, p) => (p === "commute" || p === "personal") ? { c: 0, label: "Non-ded." } : (() => { const b = IRS.find(x => d >= x.from && d <= x.to); return b ? { c: b[p], label: b.label } : null; })();
+      const fuelCents = (mi100, mpg, gas) => { const m = Number(mpg), g = Number(gas); return (!isFinite(m) || m <= 0 || !isFinite(g) || g < 0) ? null : rHalf((mi100 / 100) * (g * 100) / m * 100, 100); };
+
+      const state = { trips: JSON.parse(JSON.stringify(SAMPLES.sales)), draft: JSON.parse(JSON.stringify(SAMPLES.sales)), sample: false, nextId: 200 };
+
+      function render() {
+        const im = el("bMode").value;
+        el("bMiWrap").hidden = im === "odometer";
+        el("bStWrap").hidden = im !== "odometer";
+        el("bEnWrap").hidden = im !== "odometer";
+        if (im !== "oneway") { el("bRt").checked = false; el("bRt").disabled = true; } else el("bRt").disabled = false;
+        let mi = 0, err = null;
+        if (im === "odometer") {
+          const s = Number(el("bSt").value), e = Number(el("bEn").value);
+          if (e < s) err = "End < Start"; else mi = c100(e - s);
+        } else mi = c100(el("bRt").checked ? Number(el("bMiles").value || 0) * 2 : Number(el("bMiles").value || 0));
+        const rate = Math.round((Number(el("bRate").value) || 0) * 10000);
+        const park = c100(el("bPark").value), mpg = el("bMpg").value, gas = el("bGas").value;
+        const ri = rateFor(el("bDate").value, "business");
+        const empBase = rHalf(mi * rate, 10000), fc = fuelCents(mi, mpg, gas);
+        el("bEmp").textContent = err ? "Err" : fmt(empBase + park);
+        el("bIrs").textContent = err ? "Err" : (ri ? fmt(rHalf(mi * ri.c, 10000)) : "N/A");
+        el("bFuel").textContent = err ? "Err" : fmt(fc);
+        el("bDelta").innerHTML = (err || fc === null) ? (err || "Enter MPG &gt; 0") : `Delta excl. park: <strong>${fmt(empBase - fc)}</strong>`;
+
+        const tb = el("bBody"); tb.innerHTML = "";
+        let totalEmp = 0; const flags = [];
+        state.trips.forEach(t => {
+          let tMi = 0, tErr = null;
+          if (t.inputMode === "odometer") { if (Number(t.odoEnd) < Number(t.odoStart)) tErr = "Odometer rollback"; else tMi = c100(Number(t.odoEnd) - Number(t.odoStart)); }
+          else tMi = c100(t.roundTrip ? t.miles * 2 : t.miles);
+          const tRi = rateFor(t.date, t.purpose);
+          const tEmp = (!tErr && t.purpose === "business") ? rHalf(tMi * rate, 10000) + c100(t.parking) : 0;
+          const tIrs = (!tErr && tRi) ? rHalf(tMi * tRi.c, 10000) : 0;
+          if (tErr) flags.push(`${t.date} · ${t.vehicle}: ${tErr} (${t.route})`); else totalEmp += tEmp;
+          const tr = document.createElement("tr"); if (tErr) tr.className = "has-err";
+          tr.innerHTML = `<td class="tnum">${t.date}</td><td><strong>${t.route}</strong><div style="font-size:11.5px;color:var(--muted);">${t.vehicle}</div></td><td style="text-transform:capitalize;">${t.purpose}</td><td class="num">${tErr ? "-" : (tMi/100).toFixed(2)}</td><td class="num">${tErr ? "-" : fmt(tIrs)}</td><td class="num" style="font-weight:700;">${tErr ? "-" : fmt(tEmp)}</td><td>${tErr ? `<span class="err-txt">✕ ${tErr}</span>` : `<span class="pill">${tRi ? tRi.label : "N/A"}</span>`}</td>`;
+          tb.appendChild(tr);
+        });
+        el("cA").textContent = fmt(totalEmp); el("cDue").textContent = fmt(totalEmp);
+        el("bAudit").innerHTML = flags.length ? flags.map(f => `<div style="padding:10px 12px;border-left:4px solid var(--err);background:var(--err-bg);border-radius:6px;margin-bottom:8px;font-weight:600;color:var(--err);">${f}</div>`).join("") : `<div>No blocking odometer or date errors found.</div>`;
+      }
+
+      function switchTab(name) {
+        document.querySelectorAll("[role='tab']").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === name)));
+        el("tabTrips").hidden = name !== "trips"; el("tabAudit").hidden = name !== "audit"; el("tabClaim").hidden = name !== "claim";
+      }
+      document.querySelectorAll("[role='tab']").forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+      document.querySelectorAll("[data-tab-jump]").forEach(c => c.addEventListener("click", () => { switchTab(c.dataset.tabJump); el("workbench").scrollIntoView({ behavior: "smooth" }); }));
+      el("bJumpBtn").addEventListener("click", () => el("workbench").scrollIntoView({ behavior: "smooth" }));
+      ["bDate","bMode","bMiles","bSt","bEn","bRate","bPark","bMpg","bGas","bRt"].forEach(id => { el(id).addEventListener("input", render); el(id).addEventListener("change", render); });
+      el("bAddBtn").addEventListener("click", () => {
+        const im = el("bMode").value;
+        state.trips.unshift({ id: state.nextId++, date: el("bDate").value || "2026-06-30", vehicle: "Camry Hybrid", route: "New Trip From Roadbook", purpose: "business", inputMode: im, roundTrip: im === "oneway" && el("bRt").checked, miles: im === "odometer" ? 0 : Number(el("bMiles").value || 0), odoStart: im === "odometer" ? el("bSt").value : "", odoEnd: im === "odometer" ? el("bEn").value : "", parking: Number(el("bPark").value || 0) });
+        render(); el("workbench").scrollIntoView({ behavior: "smooth" });
+      });
+      el("bSampleSel").addEventListener("change", e => {
+        if (!state.sample) { state.draft = JSON.parse(JSON.stringify(state.trips)); state.sample = true; el("bWarn").hidden = false; }
+        state.trips = JSON.parse(JSON.stringify(SAMPLES[e.target.value])); render();
+      });
+      el("bRestoreBtn").addEventListener("click", () => { state.trips = JSON.parse(JSON.stringify(state.draft)); state.sample = false; el("bWarn").hidden = true; render(); });
+      render();
+    })();
+  </script>
+</body>
+</html>

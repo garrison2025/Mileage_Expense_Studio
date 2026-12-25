@@ -1,0 +1,42 @@
+name: Monthly IRS Mileage Rate Monitor
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+jobs:
+  check-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate local irs-rates.json structure & coverage
+        run: |
+          node -e "
+            const fs = require('fs');
+            const t = JSON.parse(fs.readFileSync('src/data/irs-rates.json', 'utf8'));
+            if (!Array.isArray(t.periods) || t.periods.length < 2) throw new Error('Invalid rate periods');
+            const sorted = [...t.periods].sort((a,b) => a.from.localeCompare(b.from));
+            for (let i = 1; i < sorted.length; i++) {
+              if (sorted[i].from <= sorted[i-1].to) throw new Error('Overlapping bands: ' + sorted[i-1].id + ' and ' + sorted[i].id);
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            const latest = sorted[sorted.length - 1].to;
+            console.log('Verified local table v' + t.version + ', latest coverage:', latest, 'today:', today);
+            if (latest < today) console.warn('::warning::Rate table does not cover current date ' + today);
+          "
+      - name: Probe official IRS reference URLs
+        run: |
+          for url in \
+            "https://www.irs.gov/tax-professionals/standard-mileage-rates" \
+            "https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents" \
+            "https://www.irs.gov/irb/2026-29_irb"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "$url" || echo "ERR")
+            echo "$code $url"
+            if [ "$code" != "200" ]; then
+              echo "::warning::IRS source returned $code for $url — manual review required"
+            fi
+          done

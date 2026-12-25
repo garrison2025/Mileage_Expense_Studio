@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PrivateWorkbench from '../../components/PrivateWorkbench';
+---
+
+<BaseLayout
+  title="Private Session (Memory Only) | Mileage & Expense Studio"
+  description="Isolated memory-only mileage calculator and log session with zero browser persistence or tracking."
+  canonicalPath="/private/"
+  activeNav="none"
+  noindex={true}
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Private mode session</h1>
+        <p>Use this isolated workspace on shared devices. Closing or refreshing discards all in-memory entries immediately.</p>
+      </div>
+    </div>
+    <PrivateWorkbench client:load />
+  </main>
+</BaseLayout>

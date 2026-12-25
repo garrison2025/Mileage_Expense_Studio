@@ -1,0 +1,666 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { calculateTrip, summarizeTripCalculations } from '../core/calculator';
+import {
+  loadBrowserWorkspace,
+  SAMPLE_DATASETS,
+  saveBrowserWorkspace,
+  type WorkspaceState,
+} from '../core/browser-workspace';
+import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
+import type { TripRecord } from '../core/ledger';
+import {
+  formatCents,
+  formatMiles,
+  formatRateCents,
+  milesToHundredths,
+} from '../core/money';
+import type { TripPurpose } from '../core/rates';
+
+const QUICK_SAMPLES = [
+  { miles: '100', rate: '0.50', date: '2026-07-15', purpose: 'business' as TripPurpose, park: '6.00', mpg: '25', gas: '3.50', mode: 'distance' as const, rt: false },
+  { miles: '100', rate: '0.50', date: '2026-06-30', purpose: 'business' as TripPurpose, park: '6.00', mpg: '25', gas: '3.50', mode: 'distance' as const, rt: false },
+  { miles: '12.5', rate: '0.65', date: '2026-07-10', purpose: 'business' as TripPurpose, park: '4.00', mpg: '30', gas: '3.60', mode: 'distance' as const, rt: true },
+];
+
+export default function TripCalculatorWorkbench() {
+  const [inputMode, setInputMode] = useState<'distance' | 'odometer'>('distance');
+  const [miles, setMiles] = useState('100');
+  const [odoStart, setOdoStart] = useState('100');
+  const [odoEnd, setOdoEnd] = useState('125');
+  const [companyRate, setCompanyRate] = useState('0.50');
+  const [date, setDate] = useState('2026-07-15');
+  const [purpose, setPurpose] = useState<TripPurpose>('business');
+  const [parking, setParking] = useState('6.00');
+  const [mpg, setMpg] = useState('25');
+  const [gasPrice, setGasPrice] = useState('3.50');
+  const [roundTrip, setRoundTrip] = useState(false);
+  const [accOpen, setAccOpen] = useState(false);
+  const [activeMode, setActiveMode] = useState<'employer' | 'irs' | 'fuel'>('employer');
+  const [quickIdx, setQuickIdx] = useState(0);
+  const [pulseKey, setPulseKey] = useState(0);
+
+  const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
+  const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
+  const [savedDraft, setSavedDraft] = useState<TripRecord[]>([]);
+  const [viewingSample, setViewingSample] = useState(true);
+  const [sampleKey, setSampleKey] = useState<'sales' | 'gig' | 'roundtrip'>('sales');
+  const [purposeFilter, setPurposeFilter] = useState<TripPurpose | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [newestTripId, setNewestTripId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const saveTimer = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
+  };
+
+  // Honor ?period=2025 | 2026-h1 | 2026-h2 presets from /irs-mileage-rate/
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const period = params.get('period');
+    if (period === '2025') setDate('2025-06-15');
+    else if (period === '2026-h1') setDate('2026-03-15');
+    else if (period === '2026-h2') setDate('2026-07-15');
+  }, []);
+
+  // Load persisted IndexedDB workspace (keeps sample copy non-destructive if empty)
+  useEffect(() => {
+    loadBrowserWorkspace()
+      .then((ws) => {
+        setWorkspace(ws);
+        setCompanyRate(ws.companyRate.toFixed(2));
+        setMpg(String(ws.mpg));
+        setGasPrice(ws.gasPrice.toFixed(2));
+        if (ws.trips.length > 0) {
+          setTrips(ws.trips);
+          setSavedDraft(ws.trips);
+          setViewingSample(false);
+          setSaveState('saved');
+        }
+      })
+      .catch(() => setSaveState('error'));
+  }, []);
+
+  const persistTrips = (nextTrips: TripRecord[], nextRate?: number, nextMpg?: number, nextGas?: number) => {
+    if (!workspace || !workspace.autoSave) return;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    setSaveState('saving');
+    const payload: WorkspaceState = {
+      ...workspace,
+      trips: nextTrips,
+      companyRate: nextRate ?? (Number(companyRate) || 0.5),
+      mpg: nextMpg ?? (Number(mpg) || 25),
+      gasPrice: nextGas ?? (Number(gasPrice) || 3.5),
+    };
+    setWorkspace(payload);
+    saveTimer.current = window.setTimeout(() => {
+      saveBrowserWorkspace(payload)
+        .then(() => setSaveState('saved'))
+        .catch(() => setSaveState('error'));
+    }, 180);
+  };
+
+  const quickCalc = useMemo(() => {
+    const parkingCents = Math.max(0, Math.round((Number(parking) || 0) * 100));
+    return calculateTrip({
+      incurredDate: date,
+      purpose,
+      inputMode: inputMode === 'odometer' ? 'odometer' : 'oneway',
+      miles: inputMode === 'distance' ? miles : undefined,
+      roundTrip: inputMode === 'distance' && roundTrip,
+      odometerStart: inputMode === 'odometer' ? odoStart : undefined,
+      odometerEnd: inputMode === 'odometer' ? odoEnd : undefined,
+      companyRateDollarsPerMile: companyRate,
+      parkingTollsCents: parkingCents,
+      allowParkingInEmployer: true,
+      mpg,
+      gasPriceDollarsPerGallon: gasPrice,
+    });
+  }, [inputMode, miles, odoStart, odoEnd, companyRate, date, purpose, parking, mpg, gasPrice, roundTrip]);
+
+  useEffect(() => {
+    setPulseKey((k) => k + 1);
+  }, [quickCalc.employer.totalCents, quickCalc.irs.cents, quickCalc.fuel.cents]);
+
+  const ledgerEvaluated = useMemo(() => {
+    return trips.map((t) => ({
+      trip: t,
+      result: calculateTrip({
+        incurredDate: t.incurredDate,
+        purpose: t.purpose,
+        inputMode: t.inputMode,
+        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
+        roundTrip: t.roundTrip,
+        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
+        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
+        companyRateDollarsPerMile: companyRate,
+        parkingTollsCents: t.parkingTollsCents,
+        mpg,
+        gasPriceDollarsPerGallon: gasPrice,
+        frozenRateCents100: t.frozenRateCents100,
+        frozenRateLabel: t.frozenRateLabel,
+      }),
+    }));
+  }, [trips, companyRate, mpg, gasPrice]);
+
+  const summary = useMemo(
+    () => summarizeTripCalculations(ledgerEvaluated.map((e) => ({ purpose: e.trip.purpose, result: e.result }))),
+    [ledgerEvaluated]
+  );
+
+  const handleAddTrip = () => {
+    if (quickCalc.errors.length > 0) {
+      showToast(quickCalc.errors[0]);
+      return;
+    }
+    const id = `trip-${Date.now()}`;
+    const newTrip: TripRecord = {
+      tripId: id,
+      vehicleId: workspace?.vehicles[0]?.alias ?? 'Camry Hybrid',
+      incurredDate: date || '2026-07-15',
+      route: inputMode === 'odometer' ? `Trip (odometer ${odoStart} to ${odoEnd})` : `Work trip (${miles} mi${roundTrip ? ' x 2' : ''})`,
+      purpose,
+      inputMode: inputMode === 'odometer' ? 'odometer' : 'oneway',
+      miles100: inputMode === 'odometer' ? quickCalc.effectiveMiles100 : milesToHundredths(miles || 0),
+      roundTrip: inputMode === 'distance' && roundTrip,
+      odometerStart100: inputMode === 'odometer' ? milesToHundredths(odoStart || 0) : null,
+      odometerEnd100: inputMode === 'odometer' ? milesToHundredths(odoEnd || 0) : null,
+      parkingTollsCents: Math.max(0, Math.round((Number(parking) || 0) * 100)),
+      revision: 1,
+    };
+
+    const baseTrips = viewingSample ? [] : trips;
+    const next = [newTrip, ...baseTrips];
+    setTrips(next);
+    setSavedDraft(next);
+    setViewingSample(false);
+    setNewestTripId(id);
+    persistTrips(next);
+    showToast('Trip saved to your browser mileage log.');
+    document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSampleCycle = () => {
+    const nextIdx = (quickIdx + 1) % QUICK_SAMPLES.length;
+    setQuickIdx(nextIdx);
+    const s = QUICK_SAMPLES[nextIdx];
+    setMiles(s.miles);
+    setCompanyRate(s.rate);
+    setDate(s.date);
+    setPurpose(s.purpose);
+    setParking(s.park);
+    setMpg(s.mpg);
+    setGasPrice(s.gas);
+    setInputMode(s.mode);
+    setRoundTrip(s.rt);
+  };
+
+  const handleSwitchDataset = (key: 'sales' | 'gig' | 'roundtrip') => {
+    if (!viewingSample) setSavedDraft(trips);
+    setSampleKey(key);
+    setTrips(SAMPLE_DATASETS[key]);
+    setViewingSample(true);
+  };
+
+  const handleRestoreDraft = () => {
+    setTrips(savedDraft);
+    setViewingSample(false);
+  };
+
+  const handleDeleteTrip = (tripId: string) => {
+    const next = trips.filter((t) => t.tripId !== tripId);
+    setTrips(next);
+    if (!viewingSample) {
+      setSavedDraft(next);
+      persistTrips(next);
+    }
+  };
+
+  const handleQuickExportCsv = () => {
+    const csv = exportMileageLogCsv(trips, {
+      companyRate: Number(companyRate) || 0.5,
+      mpg: Number(mpg) || 25,
+      gasPrice: Number(gasPrice) || 3.5,
+    });
+    triggerTextDownload(`mileage-log-filled-${date || '2026'}.csv`, csv);
+    showToast('Downloaded filled CSV with UTF-8 BOM.');
+  };
+
+  const sameBasisText = useMemo(() => {
+    if (quickCalc.errors.length > 0) return 'Fix the distance input above to compare all three estimates.';
+    if (quickCalc.fuel.status === 'unavailable') return 'Fuel paused because MPG is 0. Employer and IRS estimates stay active.';
+    const empBase = quickCalc.employer.mileageCents ?? 0;
+    const fuel = quickCalc.fuel.cents ?? 0;
+    const diff = empBase - fuel;
+    return `Same-basis excluding parking: Employer ${formatCents(empBase)} vs. fuel ${formatCents(fuel)} (${diff >= 0 ? '+' : ''}${formatCents(diff)}).`;
+  }, [quickCalc]);
+
+  const sliderVal = inputMode === 'odometer'
+    ? Math.min(500, Math.max(0, Math.round(quickCalc.effectiveMiles100 / 100)))
+    : Math.min(500, Math.max(0, Math.round(Number(miles) || 0)));
+
+  return (
+    <>
+      <section className="mes-hero" id="top">
+        <div className="mes-hero-bg" aria-hidden="true" />
+        <div className="mes-hero-veil" aria-hidden="true" />
+        <div className="mes-hero-inner">
+          <div className="mes-hero-intro">
+            <h1>Price every work trip, three ways</h1>
+            <p className="mes-hero-copy">
+              <strong>For employees and the self-employed.</strong> Enter your miles and company rate to compare employer reimbursement, the IRS estimate, and fuel cost side by side. Pick one, never add them.
+            </p>
+          </div>
+
+          <div className="mes-hero-actions">
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <a className="btn-forest" href="#calcCard">Calculate a trip ↓</a>
+              <a className="btn-white" href="#how-it-works">How it works</a>
+            </div>
+            <div className="mes-hero-checks">
+              <span><i className="ck">✓</i>Free to use</span>
+              <span><i className="ck">✓</i>Browser only</span>
+              <span><i className="ck">✓</i>No account required</span>
+            </div>
+            <a className="mes-rate-link" href="/irs-mileage-rate/">Check IRS rates for another period</a>
+            <div className="mes-scene-note">Illustrative road scene · sample trip loaded in the calculator</div>
+          </div>
+
+          {/* Elevated Zero-Jump Trip Calculator Card */}
+          <div className="mes-calc-card" id="calcCard" aria-label="Trip calculator">
+            <div className="cc-head">
+              <div>
+                <h2>Trip calculator</h2>
+                <p className="cc-sub">Free and local to your browser. Amounts update as you type.</p>
+              </div>
+              <button type="button" className="pill-sample" onClick={handleSampleCycle}>Sample trip</button>
+            </div>
+
+            <div className="seg-sliding" data-index={inputMode === 'odometer' ? '1' : '0'} role="group" aria-label="Distance input method" style={{ marginBottom: '14px' }}>
+              <div className="seg-thumb" aria-hidden="true" />
+              <button type="button" aria-pressed={inputMode === 'distance'} onClick={() => setInputMode('distance')}>Trip distance</button>
+              <button
+                type="button"
+                aria-pressed={inputMode === 'odometer'}
+                onClick={() => {
+                  setInputMode('odometer');
+                  setRoundTrip(false);
+                }}
+              >
+                Odometer
+              </button>
+            </div>
+
+            <div className="cc-grid">
+              {inputMode === 'distance' ? (
+                <div className="cf">
+                  <label htmlFor="cMiles">Distance</label>
+                  <div className="input-unit">
+                    <input id="cMiles" type="number" step="0.01" min="0" value={miles} onChange={(e) => setMiles(e.target.value)} className="tnum" />
+                    <span className="unit-suffix">miles</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="cf">
+                  <label htmlFor="cOdoStart">Odometer readings</label>
+                  <div className="odo-pair">
+                    <div className="input-unit">
+                      <input id="cOdoStart" type="number" step="0.01" value={odoStart} onChange={(e) => setOdoStart(e.target.value)} aria-label="Start odometer" className="tnum" />
+                    </div>
+                    <span className="odo-sep">to</span>
+                    <div className="input-unit">
+                      <input id="cOdoEnd" type="number" step="0.01" value={odoEnd} onChange={(e) => setOdoEnd(e.target.value)} aria-label="End odometer" className="tnum" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="cf">
+                <label htmlFor="cEmpRate">Company rate</label>
+                <div className="input-unit">
+                  <input id="cEmpRate" type="number" step="0.0001" min="0" value={companyRate} onChange={(e) => setCompanyRate(e.target.value)} className="tnum" />
+                  <span className="unit-suffix">$/mi</span>
+                </div>
+              </div>
+
+              <div className="cf">
+                <label htmlFor="cDate">Trip date</label>
+                <div className="input-unit">
+                  <input id="cDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="cf">
+                <label htmlFor="cPurpose">Purpose</label>
+                <div className="input-unit">
+                  <select id="cPurpose" value={purpose} onChange={(e) => setPurpose(e.target.value as TripPurpose)}>
+                    <option value="business">Business</option>
+                    <option value="medical">Medical or moving</option>
+                    <option value="charity">Charity</option>
+                    <option value="commute">Commute (non-deductible)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="slider-row">
+              <span>{inputMode === 'odometer' ? 'Odometer span' : 'Distance slider'}</span>
+              <input
+                type="range"
+                min={0}
+                max={500}
+                step={1}
+                value={sliderVal}
+                disabled={inputMode === 'odometer'}
+                onChange={(e) => setMiles(e.target.value)}
+                aria-label="Distance slider"
+              />
+              <span className="slider-readout">
+                {quickCalc.errors.length > 0 ? 'Invalid' : `${formatMiles(quickCalc.effectiveMiles100)} mi`}
+              </span>
+            </div>
+
+            <div className="accordion">
+              <button type="button" className="acc-btn" aria-expanded={accOpen} onClick={() => setAccOpen((o) => !o)}>
+                <div>
+                  <strong>Parking, tolls and fuel</strong>{' '}
+                  <span style={{ color: 'var(--muted)' }}>
+                    · {formatCents(Math.max(0, Math.round((Number(parking) || 0) * 100)))} parking · {mpg || 0} MPG
+                  </span>
+                </div>
+                <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--forest)' }}>{accOpen ? '−' : '+'}</span>
+              </button>
+              <div className={`acc-collapse ${accOpen ? 'is-open' : ''}`}>
+                <div className="acc-collapse-inner">
+                  <div className="acc-body">
+                    <div className="cf">
+                      <label htmlFor="cPark">Parking and tolls</label>
+                      <div className="input-unit">
+                        <input id="cPark" type="number" step="0.01" min="0" value={parking} onChange={(e) => setParking(e.target.value)} className="tnum" />
+                        <span className="unit-suffix">$</span>
+                      </div>
+                    </div>
+                    <div className="cf">
+                      <label htmlFor="cMpg">Vehicle MPG</label>
+                      <div className="input-unit">
+                        <input id="cMpg" type="number" step="0.1" min="0" value={mpg} onChange={(e) => setMpg(e.target.value)} className="tnum" />
+                        <span className="unit-suffix">MPG</span>
+                      </div>
+                    </div>
+                    <div className="cf">
+                      <label htmlFor="cGas">Gas price</label>
+                      <div className="input-unit">
+                        <input id="cGas" type="number" step="0.001" min="0" value={gasPrice} onChange={(e) => setGasPrice(e.target.value)} className="tnum" />
+                        <span className="unit-suffix">$/gal</span>
+                      </div>
+                    </div>
+                    <div className="acc-rt">
+                      <label style={{ display: 'inline-flex', gap: '7px', alignItems: 'center', cursor: inputMode === 'odometer' ? 'not-allowed' : 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={roundTrip}
+                          disabled={inputMode === 'odometer'}
+                          onChange={(e) => setRoundTrip(e.target.checked)}
+                          style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }}
+                        />
+                        <span>One-way entry: multiply round trip (×2)</span>
+                      </label>
+                      <span style={{ color: 'var(--muted)' }}>Locked off in Odometer mode</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="answers-head">
+              <strong>Three answers</strong>
+              <span>Alternatives for one trip. Pick one, never add them.</span>
+            </div>
+            <div className="answers-grid" role="radiogroup" aria-label="Three calculation modes">
+              <button type="button" className={`ans-card ${activeMode === 'employer' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'employer'} onClick={() => setActiveMode('employer')}>
+                <div className="ans-lbl">Employer</div>
+                <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length ? 'is-err' : ''}`}>
+                  {quickCalc.errors.length ? 'Check input' : formatCents(quickCalc.employer.totalCents)}
+                </div>
+                <div className="ans-sub">{purpose === 'business' ? 'Claim from your company' : 'Business trips only'}</div>
+              </button>
+
+              <button type="button" className={`ans-card ${activeMode === 'irs' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'irs'} onClick={() => setActiveMode('irs')}>
+                <div className="ans-lbl">IRS estimate</div>
+                <div key={`i-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.irs.status !== 'ok' ? 'is-err' : ''}`}>
+                  {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(quickCalc.irs.cents)}
+                </div>
+                <div className="ans-sub">
+                  {quickCalc.irs.rate ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi` : 'Outside covered dates'}
+                </div>
+              </button>
+
+              <button type="button" className={`ans-card ${activeMode === 'fuel' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'fuel'} onClick={() => setActiveMode('fuel')}>
+                <div className="ans-lbl">Fuel cost</div>
+                <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
+                  {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(quickCalc.fuel.cents)}
+                </div>
+                <div className="ans-sub">{quickCalc.fuel.status === 'unavailable' ? 'Enter MPG above 0' : `Gasoline only · ${mpg} MPG`}</div>
+              </button>
+            </div>
+
+            <p className="basis-line">{sameBasisText}</p>
+
+            <div className="cc-actions">
+              <button type="button" className="btn-forest" onClick={handleAddTrip}>Add to mileage log</button>
+              <a className="btn-white" href="/mileage-reimbursement-form/">Create claim form</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="shell">
+        {/* 4 Bespoke 3D Illustrated Tool Cards */}
+        <section className="tool-cards" aria-label="Core studio tools">
+          <a className="t-card is-current" href="/">
+            <div className="t-icon"><img src="/assets/icon-calculator.jpg" alt="Mileage calculator 3D icon" /></div>
+            <div className="t-body"><h3>Mileage calculator</h3><p>2026 H1/H2 split and fuel comparison.</p></div>
+            <span className="t-arrow" aria-hidden="true">→</span>
+          </a>
+          <a className="t-card" href="/irs-mileage-log-template/">
+            <div className="t-icon"><img src="/assets/icon-logbook.jpg" alt="Mileage logbook 3D icon" /></div>
+            <div className="t-body"><h3>Mileage log</h3><p>Paste CSV, edit trips, and check gaps.</p></div>
+            <span className="t-arrow" aria-hidden="true">→</span>
+          </a>
+          <a className="t-card" href="/mileage-reimbursement-form/">
+            <div className="t-icon"><img src="/assets/icon-claim.jpg" alt="Claim form clipboard 3D icon" /></div>
+            <div className="t-body"><h3>Claim form</h3><p>Approvals, payouts, and signed PDF.</p></div>
+            <span className="t-arrow" aria-hidden="true">→</span>
+          </a>
+          <a className="t-card" href="/business-expense-tracker/">
+            <div className="t-icon"><img src="/assets/icon-expense.jpg" alt="Expense tracker 3D icon" /></div>
+            <div className="t-body"><h3>Expense tracker</h3><p>Schedule C labels and live XLSX.</p></div>
+            <span className="t-arrow" aria-hidden="true">→</span>
+          </a>
+        </section>
+
+        {/* V4 §3B 2/3 Trip Ledger + 1/3 Sticky Inspector */}
+        <section id="workbench">
+          <div className="wb-head">
+            <h2>Interactive mileage log and claim preview</h2>
+            <div className="wb-tools">
+              <select value={sampleKey} onChange={(e) => handleSwitchDataset(e.target.value as 'sales' | 'gig' | 'roundtrip')} aria-label="Load sample dataset">
+                <option value="sales">Sample: Weekly sales visits (M01)</option>
+                <option value="gig">Sample: 1099 gig driver (M04)</option>
+                <option value="roundtrip">Sample: Client site round trip (M03)</option>
+              </select>
+              <a className="btn-white btn-sm" href="/private/">Private mode</a>
+              <button type="button" className="btn-white btn-sm" onClick={handleQuickExportCsv}>Export CSV</button>
+            </div>
+          </div>
+
+          <div className="wb-grid">
+            <div className="panel">
+              <div className="panel-top">
+                <strong>Trip ledger</strong>
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--t-sm)' }}>
+                  {trips.length} trips · {summary.errorCount} {summary.errorCount === 1 ? 'issue' : 'issues'} ·{' '}
+                  {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved locally' : saveState === 'error' ? 'Save failed' : 'Ready'}
+                </span>
+              </div>
+              {viewingSample && (
+                <div className="banner banner-warn" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}>
+                  <span>Viewing a sample copy. Your saved draft is untouched.</span>
+                  <button type="button" className="btn-forest btn-sm" onClick={handleRestoreDraft}>Restore draft</button>
+                </div>
+              )}
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Route and vehicle</th>
+                      <th>Purpose</th>
+                      <th className="num">Miles</th>
+                      <th className="num">Parking</th>
+                      <th className="num">{activeMode === 'employer' ? 'Employer' : activeMode === 'irs' ? 'IRS estimate' : 'Fuel cost'}</th>
+                      <th>Rate or audit</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ledgerEvaluated.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: '36px 18px', color: 'var(--muted)' }}>
+                          Your mileage log is empty. Add a trip from the calculator above,{' '}
+                          <a href="/irs-mileage-log-template/" style={{ color: 'var(--copper)', fontWeight: 600 }}>paste CSV rows</a>, or load a sample.
+                        </td>
+                      </tr>
+                    ) : (
+                      ledgerEvaluated.map(({ trip, result }) => {
+                        const isErr = result.errors.length > 0;
+                        const isHl = !isErr && purposeFilter === trip.purpose;
+                        const amt = isErr
+                          ? '-'
+                          : activeMode === 'employer'
+                            ? formatCents(result.employer.totalCents)
+                            : activeMode === 'irs'
+                              ? result.irs.status === 'uncovered' ? 'No rate' : formatCents(result.irs.cents)
+                              : result.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(result.fuel.cents);
+
+                        return (
+                          <tr
+                            key={trip.tripId}
+                            className={`${isErr ? 'has-err' : ''} ${isHl ? 'is-hl' : ''} ${newestTripId === trip.tripId ? 'row-new' : ''}`}
+                          >
+                            <td className="tnum" style={{ whiteSpace: 'nowrap' }}>{trip.incurredDate}</td>
+                            <td>
+                              <strong>{trip.route}</strong>
+                              <div className="sub-line">{trip.vehicleId}</div>
+                            </td>
+                            <td style={{ textTransform: 'capitalize' }}>{trip.purpose}</td>
+                            <td className="num">{isErr ? '-' : formatMiles(result.effectiveMiles100)}</td>
+                            <td className="num">{trip.parkingTollsCents > 0 ? formatCents(trip.parkingTollsCents) : '-'}</td>
+                            <td className="num" style={{ fontWeight: 700 }}>{amt}</td>
+                            <td style={{ fontSize: 'var(--t-sm)', whiteSpace: 'nowrap' }}>
+                              {isErr ? (
+                                <span style={{ color: 'var(--err)', fontWeight: 600 }}>Odometer rollback</span>
+                              ) : result.irs.rate ? (
+                                <span style={{ color: 'var(--forest)', fontWeight: 600 }}>
+                                  {result.irs.rate.label} · {formatRateCents(result.irs.rate.rateCents100)}
+                                </span>
+                              ) : (
+                                <span style={{ color: 'var(--warn)' }}>Uncovered date</span>
+                              )}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                aria-label="Remove trip"
+                                onClick={() => handleDeleteTrip(trip.tripId)}
+                                style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--muted)', fontSize: '18px' }}
+                              >
+                                ×
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <aside className="panel" id="claim">
+              <div className="panel-top">
+                <strong>Summary and claim control</strong>
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--t-sm)' }}>Draft</span>
+              </div>
+              <div className="insp">
+                <div className={`insp-row ${activeMode === 'employer' ? 'active' : ''}`}>
+                  <div><strong>Employer reimbursement</strong><small>Business plus {formatCents(summary.employerParkingCents)} parking</small></div>
+                  <span className="insp-num">{formatCents(summary.employerTotalCents)}</span>
+                </div>
+                <div className={`insp-row ${activeMode === 'irs' ? 'active' : ''}`}>
+                  <div><strong>IRS mileage estimate</strong><small>Grouped by date and use</small></div>
+                  <span className="insp-num">{formatCents(summary.irsTotalCents)}</span>
+                </div>
+                <div className={`insp-row ${activeMode === 'fuel' ? 'active' : ''}`}>
+                  <div><strong>Fuel cost estimate</strong><small>All valid miles, excl. parking</small></div>
+                  <span className="insp-num">{summary.fuelTotalCents === null ? 'MPG req.' : formatCents(summary.fuelTotalCents)}</span>
+                </div>
+                <div className="note-box">
+                  {summary.sameBasisBusinessDeltaCents === null
+                    ? 'Fuel paused because MPG is 0. Employer and IRS totals remain valid.'
+                    : `Same-basis business miles excluding parking: Employer (${formatCents(summary.employerTotalCents - summary.employerParkingCents)}) minus fuel (${formatCents(summary.businessFuelCents)}) = ${formatCents(summary.sameBasisBusinessDeltaCents)}. Never summed.`}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '4px' }}>
+                  <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, color: 'var(--forest)' }}>By purpose</span>
+                  {purposeFilter && (
+                    <button type="button" onClick={() => setPurposeFilter(null)} style={{ border: 0, background: 'transparent', color: 'var(--copper)', fontWeight: 600, fontSize: 'var(--t-sm)', cursor: 'pointer' }}>
+                      Show all
+                    </button>
+                  )}
+                </div>
+                {(['business', 'medical', 'charity', 'commute'] as TripPurpose[]).map((p) => {
+                  const mi = p === 'business' ? summary.businessMiles100 : p === 'medical' ? summary.medicalMiles100 : p === 'charity' ? summary.charityMiles100 : summary.commuteMiles100;
+                  if (mi === 0) return null;
+                  const val = p === 'business' ? summary.irsBusinessCents : p === 'medical' ? summary.irsMedicalCents : p === 'charity' ? summary.irsCharityCents : 0;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`p-btn ${purposeFilter === p ? 'active' : ''}`}
+                      onClick={() => setPurposeFilter((cur) => (cur === p ? null : p))}
+                    >
+                      <span>
+                        {p === 'medical' ? 'Medical or moving' : p === 'business' ? 'Business' : p === 'charity' ? 'Charity' : 'Commute'}{' '}
+                        <span className="tnum" style={{ color: 'var(--muted)' }}>({formatMiles(mi)} mi)</span>
+                      </span>
+                      <strong className="tnum">{formatCents(val)}</strong>
+                    </button>
+                  );
+                })}
+                <div className="note-box">
+                  {summary.roundingDifferences.length > 0
+                    ? `Per-trip rounding: ${summary.roundingDifferences[0].label} sums to ${formatCents(summary.roundingDifferences[0].perTripSumCents)} (vs ${formatCents(summary.roundingDifferences[0].postSumRoundedCents)} rounded after sum).`
+                    : 'Per-trip rounding applies half-up to $0.01 before summing.'}
+                </div>
+                <a className="btn-forest" href="/irs-mileage-log-template/" style={{ width: '100%' }}>Open full log and import CSV</a>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <div className="mobile-save-bar">
+        <div>
+          <div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Selected estimate</div>
+          <strong className="tnum" style={{ fontSize: '1.15rem', color: 'var(--forest)' }}>
+            {activeMode === 'employer' ? formatCents(quickCalc.employer.totalCents) : activeMode === 'irs' ? formatCents(quickCalc.irs.cents) : formatCents(quickCalc.fuel.cents)}
+          </strong>
+        </div>
+        <button type="button" className="btn-forest" onClick={handleAddTrip}>Save and next trip</button>
+      </div>
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </>
+  );
+}

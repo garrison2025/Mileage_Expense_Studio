@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UI Direction Review — Mileage &amp; Expense Studio</title>
+  <style>
+    :root {
+      --bg: #FAF6EE; --surface: #FFFFFF; --ink: #1C2B22; --muted: #5C6559;
+      --border: #E0D7C5; --forest: #1B4332; --navy: #152C44; --teal: #134E4A;
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 40px 28px 64px; }
+    h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(2rem, 3.2vw, 2.75rem); color: var(--forest); }
+    .lead { margin: 10px 0 30px; color: var(--muted); max-width: 68ch; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 3px 12px rgba(28,43,34,0.06); }
+    .thumb { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid var(--border); }
+    .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .swatch { display: flex; gap: 6px; }
+    .swatch span { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.12); }
+    .card h2 { margin: 0; font-family: var(--font-serif); font-size: 20px; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .btn { margin-top: auto; display: inline-flex; justify-content: center; align-items: center; height: 40px; border-radius: 8px; text-decoration: none; color: #FFFFFF; font-weight: 700; font-size: 13.5px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Mileage &amp; Expense Studio — Three Illustrated Versions</h1>
+    <p class="lead">Inspired by the warmth, tactile 3D tool cards, icon-equipped navigation, and editorial atlas atmosphere of your reference — tailored for US 1099 contractors, gig drivers, field sales reps, and W-2 employees.</p>
+    <div class="grid">
+      <section class="card">
+        <img class="thumb" src="captures/direction-a-desktop.png" alt="Version 1 Highway Atlas preview" />
+        <div class="body">
+          <div class="swatch"><span style="background:#FAF6EE"></span><span style="background:#1B4332"></span><span style="background:#B8651B"></span></div>
+          <h2>Version 1: Highway Atlas</h2>
+          <p>Warm parchment with topographic contours, deep forest green, and burnished copper. Balanced entry for all US drivers with 2/3 ledger + 1/3 inspector below.</p>
+          <a class="btn" style="background:#1B4332;" href="direction-a-ledger-workbench.html">Open Version 1 →</a>
+        </div>
+      </section>
+      <section class="card">
+        <img class="thumb" src="captures/direction-b-desktop.png" alt="Version 2 Executive Roadbook preview" />
+        <div class="body">
+          <div class="swatch"><span style="background:#F7F6F2"></span><span style="background:#152C44"></span><span style="background:#B8862D"></span></div>
+          <h2>Version 2: Executive Roadbook</h2>
+          <p>Tailored for W-2 employees and field sales. Features an embedded above-the-fold Instant Trip Calculator card right in the hero with maritime navy &amp; brass accents.</p>
+          <a class="btn" style="background:#152C44;" href="direction-b-precision-split.html">Open Version 2 →</a>
+        </div>
+      </section>
+      <section class="card">
+        <img class="thumb" src="captures/direction-c-desktop.png" alt="Version 3 Sunlit Freelancer Studio preview" />
+        <div class="body">
+          <div class="swatch"><span style="background:#FDFBF7"></span><span style="background:#134E4A"></span><span style="background:#D95D39"></span></div>
+          <h2>Version 3: Sunlit Freelancer</h2>
+          <p>Built for 1099 gig drivers &amp; solo contractors. Pacific teal &amp; terracotta palette, built-in Private Mode switch, and crisp printable spreadsheet ledger below.</p>
+          <a class="btn" style="background:#134E4A;" href="direction-c-document-sheet.html">Open Version 3 →</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

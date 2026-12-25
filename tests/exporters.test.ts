@@ -1,0 +1,120 @@
+import ExcelJS from 'exceljs';
+import { PDFDocument } from 'pdf-lib';
+import { describe, expect, it } from 'vitest';
+import { exportExpenseTrackerCsv, exportMileageLogCsv, UTF8_BOM } from '../src/core/exporters/csv';
+import { buildExpensePdf, buildMileagePdf } from '../src/core/exporters/pdf';
+import { buildClaimFormWorkbook, buildExpenseWorkbook, buildMileageLogWorkbook } from '../src/core/exporters/xlsx';
+import type { TripRecord } from '../src/core/ledger';
+
+const SAMPLE_TRIPS: TripRecord[] = [
+  {
+    tripId: 't1',
+    vehicleId: 'Camry Hybrid',
+    incurredDate: '2026-06-30',
+    route: 'Downtown Office to Client A',
+    purpose: 'business',
+    inputMode: 'total',
+    miles100: 10000,
+    parkingTollsCents: 600,
+    revision: 1,
+  },
+  {
+    tripId: 't2',
+    vehicleId: 'Camry Hybrid',
+    incurredDate: '2026-07-01',
+    route: '=SUM(A1:A2) evil formula',
+    purpose: 'business',
+    inputMode: 'total',
+    miles100: 10000,
+    parkingTollsCents: 0,
+    revision: 1,
+  },
+];
+
+describe('Exporters — CSV, XLSX (formulas), and PDF (US Letter / A4)', () => {
+  it('CSV includes UTF-8 BOM, neutralizes formula injection, and preserves negative numbers', () => {
+    const csv = exportMileageLogCsv(SAMPLE_TRIPS, { companyRate: 0.5, mpg: 25, gasPrice: 3.5 });
+    expect(csv.startsWith(UTF8_BOM)).toBe(true);
+    expect(csv).toContain("'=SUM(A1:A2) evil formula");
+    expect(csv).toContain('72.50');
+    expect(csv).toContain('76.00');
+
+    const expCsv = exportExpenseTrackerCsv([
+      { date: '2026-07-01', type: 'income', category: 'Other', description: 'Client payment', amountCents: 90000 },
+      { date: '2026-07-02', type: 'expense', category: 'Supplies', description: '  +1+1 attack', amountCents: 25000 },
+    ], 7600);
+    expect(expCsv.startsWith(UTF8_BOM)).toBe(true);
+    expect(expCsv).toContain("'\u0020\u0020+1+1 attack");
+    expect(expCsv).toContain('-250.00'); // numeric negative preserved
+    expect(expCsv).toContain('$650.00');
+  });
+
+  it('XLSX builds live formulas, neutralizes text formulas, and reads back cleanly', async () => {
+    const buf = await buildMileageLogWorkbook(SAMPLE_TRIPS, { companyRate: 0.5 });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    expect(wb.worksheets.map((s) => s.name)).toEqual(['Mileage Log', 'Summary', 'IRS Rates', 'Notes']);
+
+    const ws = wb.getWorksheet('Mileage Log')!;
+    expect(ws.getCell('C3').value).toBe("'=SUM(A1:A2) evil formula");
+    expect((ws.getCell('H2').value as { formula?: string }).formula).toContain('ROUND');
+    expect((ws.getCell('E4').value as { formula?: string }).formula).toBe('SUM(E2:E3)');
+    expect(ws.getCell('I2').value).toBe(0.725);
+    expect(ws.getCell('I3').value).toBe(0.76);
+
+    const expBuf = await buildExpenseWorkbook([
+      { date: '2026-07-01', type: 'income', category: 'Other', description: 'Consulting', amountCents: 90000 },
+      { date: '2026-07-02', type: 'expense', category: 'Travel', description: 'Hotel', amountCents: 25000 },
+    ]);
+    const expWb = new ExcelJS.Workbook();
+    await expWb.xlsx.load(expBuf);
+    const sumWs = expWb.getWorksheet('Summary')!;
+    expect((sumWs.getCell('B4').value as { formula?: string }).formula).toBe('B2-B3');
+
+    const claimBuf = await buildClaimFormWorkbook({
+      company: 'Acme Corp',
+      employee: 'Jordan Lee',
+      trips: SAMPLE_TRIPS,
+      companyRate: 0.5,
+      approvedCents: 10600,
+      netPaidCents: 5000,
+    });
+    const claimWb = new ExcelJS.Workbook();
+    await claimWb.xlsx.load(claimBuf);
+    expect(claimWb.getWorksheet('Reimbursement Claim')).toBeDefined();
+  });
+
+  it('PDF generates multi-page US Letter and A4 documents with repeating headers', async () => {
+    const manyTrips: TripRecord[] = Array.from({ length: 55 }, (_, i) => ({
+      tripId: `p-${i}`,
+      vehicleId: 'Camry',
+      incurredDate: '2026-07-01',
+      route: `Client Stop #${i + 1}`,
+      purpose: 'business',
+      inputMode: 'total',
+      miles100: 1000,
+      parkingTollsCents: 100,
+      revision: 1,
+    }));
+
+    const letterBytes = await buildMileagePdf({
+      title: 'Mileage Log',
+      paper: 'LETTER',
+      trips: manyTrips,
+      includeSignature: true,
+    });
+    const letterPdf = await PDFDocument.load(letterBytes);
+    expect(letterPdf.getPageCount()).toBeGreaterThanOrEqual(2);
+    expect(Math.round(letterPdf.getPage(0).getWidth())).toBe(612);
+    expect(Math.round(letterPdf.getPage(0).getHeight())).toBe(792);
+
+    const a4Bytes = await buildExpensePdf({
+      title: 'Income and Expense Sheet',
+      paper: 'A4',
+      rows: [{ date: '2026-07-01', type: 'income', category: 'Other', description: 'Client', amountCents: 50000 }],
+    });
+    const a4Pdf = await PDFDocument.load(a4Bytes);
+    expect(Math.round(a4Pdf.getPage(0).getWidth())).toBe(595);
+    expect(Math.round(a4Pdf.getPage(0).getHeight())).toBe(842);
+  });
+});

@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import rates from '../../data/irs-rates.json';
+---
+
+<BaseLayout
+  title="2026 IRS Standard Mileage Rate (H1 72.5¢ / H2 76¢) & History | Mileage & Expense Studio"
+  description="Official 2025 and 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2026 mid-year adjustment rule and calculate any period."
+  canonicalPath="/irs-mileage-rate/"
+  activeNav="rates"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>IRS standard mileage rates (2025 and 2026)</h1>
+        <p>Verified benchmark table shared directly by the calculator, templates, and exports. Last checked: <strong>{rates.verifiedDate}</strong> (table v{rates.version}).</p>
+      </div>
+      <a class="btn-forest" href="/?period=2026-h2">Open calculator (Jul to Dec 2026) →</a>
+    </div>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <div class="panel-top"><strong>Rates table (cents per mile)</strong></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Effective dates</th>
+              <th class="num">Business</th>
+              <th class="num">Medical or qualified moving</th>
+              <th class="num">Charity</th>
+              <th>Preset</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rates.periods.map((p) => {
+              const preset = p.id === '2025-full' ? '2025' : p.id === '2026-h1' ? '2026-h1' : '2026-h2';
+              return (
+                <tr>
+                  <td><strong>{p.label}</strong></td>
+                  <td class="tnum">{p.from} to {p.to}</td>
+                  <td class="num" style="font-weight:700;">{p.ratesCentsPerMile.business}¢/mi</td>
+                  <td class="num">{p.ratesCentsPerMile.medical}¢/mi</td>
+                  <td class="num">{p.ratesCentsPerMile.charity}¢/mi</td>
+                  <td><a class="btn-white btn-sm" href={`/?period=${preset}`}>Calculate</a></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '20px' }}>
+      <section class="panel">
+        <div class="panel-top"><strong>2026 mid-year employee reimbursement rule</strong></div>
+        <div class="panel-body">
+          <p style="margin-top:0; color:var(--muted);">
+            When an employer reimburses employees referencing the IRS standard rate across the 2026 mid-year adjustment, <strong>both the expense incurred date and the payment date</strong> must be on or after <strong>2026-07-01</strong> to apply 76¢/mi. A June 2026 trip paid in July 2026 still uses 72.5¢/mi.
+          </p>
+          <p style="margin-bottom:0; color:var(--muted);">
+            Fixed company rates agreed by policy do not automatically change when IRS rates change.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-top"><strong>Official IRS primary sources</strong></div>
+        <div class="panel-body">
+          <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
+            {rates.sources.map((src) => (
+              <li><a href={src} target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600; word-break:break-word;">{src}</a></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:24px;">
+      <div class="panel-top"><strong>Grounded questions (official guidance only)</strong></div>
+      <div class="panel-body" style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">Is mileage reimbursement taxable?</h3>
+          <p style="margin:0; color:var(--muted);">Under IRS accountable plan rules, business mileage reimbursements at or below the applicable standard rate with proper substantiation are generally not treated as taxable wages. Consult your payroll team or CPA for specific facts; this tool does not provide tax advice.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">Do medical and moving share the same rate?</h3>
+          <p style="margin:0; color:var(--muted);">Yes, they share the same numerical cents-per-mile rate, though legal eligibility differs. This tool does not automatically determine moving-expense qualification.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "selected_direction": "Final Master Design (Warm Archival Parchment + Deep Forest + Elevated Trip Calculator + 4 3D Tool Cards)",
+  "designer": "antigravity-agent",
+  "reviewer": "owner",
+  "date": "2026-12-25",
+  "artifacts": [
+    {
+      "role": "design",
+      "path": "DESIGN.md",
+      "sha256": "46bb8d12a0d9f35c124fb5eec8d9a20f5ac31a4c2229c03ef62aaf2d22d22c43",
+      "bytes": 6064
+    },
+    {
+      "role": "art-direction",
+      "path": "docs/ART-DIRECTION.json",
+      "sha256": "369a46f99e13f0f62fa976bd2caaa3aa1bd0e9268bee5339e040aa90690ea86e",
+      "bytes": 4727
+    },
+    {
+      "role": "prototype",
+      "path": "prototypes/final-master-design.html",
+      "sha256": "540fdb14f9f1ecdc6e9734e5bfa2454a903354e7d8e505611ff44d20075db24b",
+      "bytes": 51571
+    },
+    {
+      "role": "desktop",
+      "path": "prototypes/captures/final-master-desktop.png",
+      "sha256": "35eba63fba0a6dd36b51f925f693be14ea98348b26469a3251711296ba2b148a",
+      "bytes": 576311
+    },
+    {
+      "role": "full-page",
+      "path": "prototypes/captures/final-master-full.png",
+      "sha256": "9d87b14db03b4ba7e881a779ab6f7c43a701f3415fb4991a53fdb597265dcf6a",
+      "bytes": 682790
+    },
+    {
+      "role": "asset",
+      "path": "prototypes/assets/hero-atlas.jpg",
+      "sha256": "b47b20e08e4209048c22357e860b778a5e2838095340bf64c93f96381bf064c8",
+      "bytes": 637441
+    },
+    {
+      "role": "asset",
+      "path": "prototypes/assets/icon-calculator.jpg",
+      "sha256": "91e84949166e39bc346b39ad15e4e9ee320e594ccbb3d06dbe8f7cac0df92ed0",
+      "bytes": 474790
+    },
+    {
+      "role": "asset",
+      "path": "prototypes/assets/icon-logbook.jpg",
+      "sha256": "2f85719f567b6283072a94b7388d6e16f515eeee7a32a405b6ca5c08238ebd9a",
+      "bytes": 475226
+    },
+    {
+      "role": "asset",
+      "path": "prototypes/assets/icon-claim.jpg",
+      "sha256": "be42d6c1f3f0a91a5efb23f8598727b43cc4e7f0529585fc96f29b71c9749400",
+      "bytes": 478015
+    },
+    {
+      "role": "asset",
+      "path": "prototypes/assets/icon-expense.jpg",
+      "sha256": "f858dfbd4722d6b9cb4364143e51ec429b461132e60833a66801b5f15552b927",
+      "bytes": 535704
+    }
+  ]
+}

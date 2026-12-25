@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MyLogsManager from '../../components/MyLogsManager';
+---
+
+<BaseLayout
+  title="My Local Logs | Mileage & Expense Studio"
+  description="Manage locally stored mileage logs, JSON backups, and integrity-checked restores in this browser."
+  canonicalPath="/my-logs/"
+  activeNav="logs"
+  noindex={true}
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>My logs (browser local only)</h1>
+        <p>Stored exclusively in your browser IndexedDB. This page is excluded from search indexing and sitemaps.</p>
+      </div>
+    </div>
+    <MyLogsManager client:load />
+  </main>
+</BaseLayout>

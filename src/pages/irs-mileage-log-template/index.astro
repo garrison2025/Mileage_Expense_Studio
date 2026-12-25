@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MileageLogWorkbench from '../../components/MileageLogWorkbench';
+---
+
+<BaseLayout
+  title="Free IRS Mileage Log Template (Excel, PDF & CSV) | Mileage & Expense Studio"
+  description="Edit trips online, paste CSV or Excel rows, catch odometer gaps, and download blank or filled IRS mileage log templates in XLSX, PDF, and CSV formats."
+  canonicalPath="/irs-mileage-log-template/"
+  activeNav="log"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Free IRS mileage log template</h1>
+        <p>Edit trips, paste spreadsheet rows, audit odometer continuity by vehicle, and export filled XLSX, CSV, or printable PDF files. Template supports recordkeeping only and does not guarantee audit outcomes.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn-forest" href="/downloads/irs-mileage-log-template.xlsx" download>Download blank XLSX</a>
+        <a class="btn-white" href="/downloads/irs-mileage-log-printable-blank.pdf" download>Download blank PDF</a>
+      </div>
+    </div>
+
+    <MileageLogWorkbench client:load />
+
+    <section class="panel" style="margin-top:28px;">
+      <div class="panel-top"><strong>Common odometer gap example and how to handle it</strong></div>
+      <div class="panel-body">
+        <p style="margin-top:0; color:var(--muted);">
+          If Vehicle A finishes Trip 1 at odometer reading <strong>1,240</strong> and starts Trip 2 at <strong>1,265</strong>, there is a <strong>25-mile gap</strong>. Those miles may represent personal or commuting driving. The audit check flags the gap without inventing a trip or mixing Vehicle A with Vehicle B readings.
+        </p>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

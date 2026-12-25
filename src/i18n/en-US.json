@@ -1,0 +1,51 @@
+{
+  "brand": {
+    "name": "Mileage & Expense Studio",
+    "tagline": "Trip ledger and claims"
+  },
+  "utility": {
+    "disclaimer": "Estimates for your records. Employer policy and IRS rules stay separate, and the three amounts are never added.",
+    "status": "Free, no account",
+    "rateBadge": "IRS Jul to Dec 2026: 76¢/mi"
+  },
+  "nav": {
+    "calculator": "Calculator",
+    "mileageLog": "Mileage log",
+    "expenses": "Expenses",
+    "claimForm": "Claim form",
+    "irsRates": "IRS rates",
+    "myLogs": "My logs"
+  },
+  "home": {
+    "heroTitle": "Price every work trip, three ways",
+    "heroStrong": "For employees and the self-employed.",
+    "heroCopy": "Enter your miles and company rate to compare employer reimbursement, the IRS estimate, and fuel cost side by side. Pick one, never add them.",
+    "ctaPrimary": "Calculate a trip",
+    "ctaSecondary": "How it works",
+    "checks": [
+      "Free to use",
+      "Browser only",
+      "No account required"
+    ],
+    "ratesLink": "Check IRS rates for another period",
+    "sceneNote": "Illustrative road scene · sample trip loaded in the calculator",
+    "calcTitle": "Trip calculator",
+    "calcSub": "Free and local to your browser. Amounts update as you type.",
+    "sampleButton": "Sample trip",
+    "segDistance": "Trip distance",
+    "segOdometer": "Odometer",
+    "assumptionsTitle": "Parking, tolls and fuel",
+    "answersTitle": "Three answers",
+    "answersNote": "Alternatives for one trip. Pick one, never add them.",
+    "addTrip": "Add to mileage log",
+    "createClaim": "Create claim form",
+    "saveNext": "Save and next trip",
+    "privateMode": "Private mode",
+    "privateBanner": "Private mode active: memory only. No IndexedDB, localStorage, URL parameters, or analytics are written.",
+    "wipeMemory": "Wipe memory",
+    "sampleBanner": "Viewing a sample copy. Your saved draft is untouched.",
+    "restoreDraft": "Restore draft",
+    "roundingDisclosure": "Per-trip rounding applies half-up to $0.01 before summing.",
+    "recordkeepingNote": "Helper records only. Not tax advice, guaranteed refunds, audit protection, or live online employer approval."
+  }
+}

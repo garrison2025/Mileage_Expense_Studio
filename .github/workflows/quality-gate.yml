@@ -1,0 +1,50 @@
+name: Quality Gate (Tests + Build)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'astro.config.mjs'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'public/**'
+      - 'package.json'
+  workflow_dispatch:
+
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify required static downloads exist
+        run: |
+          for f in \
+            dist/downloads/irs-mileage-log-template.xlsx \
+            dist/downloads/irs-mileage-log-printable-blank.pdf \
+            dist/downloads/small-business-income-expense-tracker.xlsx \
+            dist/downloads/small-business-income-expense-printable.pdf \
+            dist/downloads/trip-expense-report-template.xlsx \
+            dist/downloads/employee-mileage-reimbursement-form.pdf \
+            dist/downloads/employee-mileage-reimbursement-form.xlsx; do
+            test -s "$f" || (echo "Missing or empty: $f" && exit 1)
+          done

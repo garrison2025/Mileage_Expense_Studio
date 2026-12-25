@@ -1,0 +1,127 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+import copy from '../i18n/en-US.json';
+import { Calculator, TrendingUp, ReceiptText, ClipboardCheck, Flag, FolderOpen } from 'lucide-react';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  activeNav?: 'calculator' | 'log' | 'expenses' | 'claim' | 'rates' | 'logs' | 'none';
+  noindex?: boolean;
+  hideFooterLinks?: boolean;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  activeNav = 'none',
+  noindex = false,
+  hideFooterLinks = false,
+  jsonLd,
+} = Astro.props;
+
+const siteBase = 'https://mileageexpensestudio.com';
+const canonicalUrl = `${siteBase}${canonicalPath}`;
+---
+
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M5 17C8 14 10 10 13 9C15.5 8 17 7 19 6" stroke="#F2CE8C" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3" />
+              <circle cx="5" cy="17" r="2.2" fill="#FFFFFF" />
+              <circle cx="19" cy="6" r="2.2" fill="#F2CE8C" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand-title">{copy.brand.name}</div>
+            <div class="brand-sub">{copy.brand.tagline}</div>
+          </div>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/" class={activeNav === 'calculator' ? 'active' : ''}>
+            <Calculator size={16} aria-hidden="true" />
+            <span>{copy.nav.calculator}</span>
+          </a>
+          <a href="/irs-mileage-log-template/" class={activeNav === 'log' ? 'active' : ''}>
+            <TrendingUp size={16} aria-hidden="true" />
+            <span>{copy.nav.mileageLog}</span>
+          </a>
+          <a href="/business-expense-tracker/" class={activeNav === 'expenses' ? 'active' : ''}>
+            <ReceiptText size={16} aria-hidden="true" />
+            <span>{copy.nav.expenses}</span>
+          </a>
+          <a href="/mileage-reimbursement-form/" class={activeNav === 'claim' ? 'active' : ''}>
+            <ClipboardCheck size={16} aria-hidden="true" />
+            <span>{copy.nav.claimForm}</span>
+          </a>
+          <a href="/irs-mileage-rate/" class={activeNav === 'rates' ? 'active' : ''}>
+            <Flag size={16} aria-hidden="true" />
+            <span>{copy.nav.irsRates}</span>
+          </a>
+          <a href="/my-logs/" class={activeNav === 'logs' ? 'active' : ''}>
+            <FolderOpen size={16} aria-hidden="true" />
+            <span>{copy.nav.myLogs}</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="utility-bar">
+      <div class="utility-inner">
+        <span>{copy.utility.disclaimer}</span>
+        <span>
+          <span class="rate-dot" aria-hidden="true"></span>
+          {copy.utility.status} · <strong>{copy.utility.rateBadge}</strong>
+        </span>
+      </div>
+    </div>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <strong style="color:var(--forest);">{copy.brand.name}</strong>
+          <div style="margin-top:4px;">{copy.home.recordkeepingNote}</div>
+          <div style="margin-top:4px;">IRS benchmark rates: 2025 70¢ · Jan to Jun 2026 72.5¢ · Jul to Dec 2026 76¢</div>
+        </div>
+        {!hideFooterLinks && (
+          <div class="footer-links">
+            <a href="/private/">Private mode</a>
+            <a href="/methodology/">Methodology</a>
+            <a href="/about/">About</a>
+            <a href="/privacy/">Privacy</a>
+            <a href="/terms/">Terms</a>
+            <a href="/changelog/">Changelog</a>
+            <a href="/contact/">Contact</a>
+          </div>
+        )}
+      </div>
+    </footer>
+  </body>
+</html>

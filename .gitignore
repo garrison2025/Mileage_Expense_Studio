@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example

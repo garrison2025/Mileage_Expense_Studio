@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
+---
+
+<BaseLayout
+  title="Small Business Income & Expense Spreadsheet | Mileage & Expense Studio"
+  description="Track business income, actual expenses, and trip costs with Schedule C organizing labels. Export Excel workbooks with live SUMIFS formulas or printable PDFs."
+  canonicalPath="/business-expense-tracker/"
+  activeNav="expenses"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Business expense tracker</h1>
+        <p>Switch between Income &amp; Expense and Trip Expense modes. Income minus actual recorded expenses displays book cashflow difference, not taxable profit.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn-forest" href="/downloads/small-business-income-expense-tracker.xlsx" download>Blank Income &amp; Expense XLSX</a>
+        <a class="btn-white" href="/downloads/trip-expense-report-template.xlsx" download>Blank Trip Expense XLSX</a>
+        <a class="btn-white" href="/downloads/small-business-income-expense-printable.pdf" download>Blank Printable PDF</a>
+      </div>
+    </div>
+
+    <ExpenseTrackerWorkbench client:load />
+
+    <section class="panel" style="margin-top:28px;">
+      <div class="panel-top"><strong>How to use in Google Sheets</strong></div>
+      <div class="panel-body">
+        <p style="margin:0; color:var(--muted);">
+          Download the <code>.xlsx</code> workbook above, open Google Sheets, and select <strong>File → Import → Upload</strong>. Note: uploading to Google Sheets transfers a copy from your local device to your Google Drive. All formulas recalculate automatically after upload.
+        </p>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

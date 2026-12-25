@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ClaimFormWorkbench from '../../components/ClaimFormWorkbench';
+---
+
+<BaseLayout
+  title="Mileage Reimbursement Form (PDF & Excel Template) | Mileage & Expense Studio"
+  description="Turn logged business trips into a printable signed mileage reimbursement form. Track claimed, approved, net paid, refunds, and balance due locally."
+  canonicalPath="/mileage-reimbursement-form/"
+  activeNav="claim"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Mileage reimbursement form</h1>
+        <p>Self-recorded claim tracker and multi-page printable PDF generator with signature block. User confirmation here does not execute online employer approval.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn-forest" href="/downloads/employee-mileage-reimbursement-form.pdf" download>Blank PDF form</a>
+        <a class="btn-white" href="/downloads/employee-mileage-reimbursement-form.xlsx" download>Blank XLSX form</a>
+      </div>
+    </div>
+    <ClaimFormWorkbench client:load />
+  </main>
+</BaseLayout>

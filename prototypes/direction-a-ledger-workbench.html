@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Version 1: Highway Atlas — Mileage &amp; Expense Studio</title>
+  <style>
+    :root {
+      --bg: #FAF6EE;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3EDE0;
+      --ink: #1C2B22;
+      --muted: #5C6559;
+      --forest: #1B4332;
+      --forest-dark: #133124;
+      --copper: #B8651B;
+      --copper-soft: #FBF0E4;
+      --border: #E0D7C5;
+      --border-strong: #C6B99E;
+      --err: #B42318;
+      --err-bg: #FEF2F0;
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%23E6DEC8' stroke-width='1'%3E%3Cpath d='M-50 120 C 120 40, 260 220, 440 130 C 520 90, 580 140, 650 110'/%3E%3Cpath d='M-50 175 C 140 95, 250 275, 450 185 C 530 150, 585 190, 650 165'/%3E%3Cpath d='M-50 380 C 160 290, 310 470, 500 360 C 560 325, 600 365, 650 345'/%3E%3Cpath d='M-50 435 C 150 350, 300 520, 495 415 C 555 380, 605 420, 650 400'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 600px 600px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; }
+
+    /* Top Header */
+    .header {
+      background: rgba(250, 246, 238, 0.94);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      max-width: 1380px; margin: 0 auto; padding: 10px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 9px; object-fit: cover;
+      border: 1px solid var(--border-strong); box-shadow: 0 2px 6px rgba(27, 67, 50, 0.14);
+      background: var(--bg);
+    }
+    .brand-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--forest); }
+    .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+    .nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 8px; text-decoration: none;
+      color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap;
+      transition: background 160ms var(--ease), color 160ms var(--ease);
+    }
+    .nav a svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+    .nav a:hover { background: var(--bg-soft); }
+    .nav a.active { background: var(--forest); color: #FFFFFF; box-shadow: 0 2px 8px rgba(27, 67, 50, 0.24); }
+    .nav a.active svg { opacity: 1; }
+
+    /* Thin Utility Notice Strip */
+    .trust-ribbon {
+      background: #F4EEE2; border-bottom: 1px solid var(--border);
+    }
+    .trust-ribbon-inner {
+      max-width: 1380px; margin: 0 auto; padding: 6px 28px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 12px; color: var(--muted);
+    }
+    .rate-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--copper); margin-right: 6px; vertical-align: middle; }
+
+    /* Full-Bleed Illustrated Hero */
+    .hero {
+      position: relative;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background-image: url("assets/hero-atlas.jpg");
+      background-size: cover;
+      background-position: right center;
+      background-repeat: no-repeat;
+    }
+    .hero-fade {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(250,246,238,0.98) 0%, rgba(250,246,238,0.92) 32%, rgba(250,246,238,0.35) 56%, rgba(250,246,238,0.0) 76%);
+    }
+    .hero-inner {
+      position: relative; z-index: 2;
+      max-width: 1380px; margin: 0 auto; padding: 48px 28px 54px;
+      min-height: 360px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .hero-kicker {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--copper); margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0; font-family: var(--font-serif);
+      font-size: clamp(2.4rem, 4.3vw, 3.6rem);
+      font-weight: 700; line-height: 1.05; letter-spacing: -0.025em;
+      color: var(--forest-dark); max-width: 14ch;
+    }
+    .hero-copy {
+      margin: 14px 0 22px; font-size: 16px; line-height: 1.5;
+      color: #36453C; max-width: 44ch;
+    }
+    .hero-ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn-forest {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 44px; padding: 0 22px; border-radius: 9px; border: 0;
+      background: var(--forest); color: #FFFFFF; font-size: 14px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      box-shadow: 0 3px 10px rgba(27, 67, 50, 0.28);
+      transition: background 160ms var(--ease), transform 140ms var(--ease);
+    }
+    .btn-forest:hover { background: var(--forest-dark); transform: translateY(-1px); }
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 44px; padding: 0 20px; border-radius: 9px;
+      border: 1.5px solid var(--border-strong); background: rgba(255, 255, 255, 0.85);
+      color: var(--forest-dark); font-size: 14px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
+    }
+    .btn-outline:hover { border-color: var(--forest); background: #FFFFFF; }
+    .hero-checks {
+      margin-top: 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      font-size: 13px; color: #36453C; font-weight: 500;
+    }
+    .hero-checks span { display: inline-flex; align-items: center; gap: 6px; }
+    .check-circle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; border-radius: 50%; border: 1.2px solid var(--forest);
+      color: var(--forest); font-size: 10px; font-weight: 800;
+    }
+    .scene-caption {
+      position: absolute; right: 20px; bottom: 14px; z-index: 3;
+      background: rgba(250, 246, 238, 0.88); border: 1px solid var(--border);
+      padding: 3px 10px; border-radius: 5px; font-size: 11px; color: #4A5449;
+    }
+
+    /* 4 Bespoke 3D Illustrated Tool Cards */
+    .shell { max-width: 1380px; margin: 0 auto; padding: 0 28px; }
+    .tool-cards {
+      margin-top: -18px; position: relative; z-index: 5;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+    }
+    .t-card {
+      position: relative;
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 16px 18px; border-radius: 14px;
+      background: #FCF9F2; border: 1.5px solid var(--border);
+      box-shadow: 0 3px 10px rgba(28, 43, 34, 0.06);
+      text-decoration: none; color: var(--ink); cursor: pointer;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .t-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: 0 6px 16px rgba(28, 43, 34, 0.1); }
+    .t-card.is-primary {
+      background: linear-gradient(135deg, #1B4332 0%, #143627 100%);
+      color: #FFFFFF;
+      border: 2px solid #D4A459;
+      box-shadow: inset 0 0 0 2px rgba(212, 164, 89, 0.3), 0 8px 20px rgba(27, 67, 50, 0.25);
+    }
+    .t-icon-wrap {
+      width: 78px; height: 78px; flex-shrink: 0; border-radius: 12px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: #FAF6EE;
+    }
+    .t-card.is-primary .t-icon-wrap {
+      background: #FAF6EE; border: 1.5px solid rgba(212, 164, 89, 0.65);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+    }
+    .t-icon-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .t-card:not(.is-primary) .t-icon-wrap img { mix-blend-mode: multiply; }
+    .t-body { flex: 1; min-width: 0; padding-bottom: 14px; }
+    .t-body h3 { margin: 0 0 4px; font-family: var(--font-serif); font-size: 19px; font-weight: 700; line-height: 1.15; }
+    .t-body p { margin: 0; font-size: 12.5px; line-height: 1.38; color: var(--muted); }
+    .t-card.is-primary .t-body p { color: rgba(255, 255, 255, 0.85); }
+    .t-arrow {
+      position: absolute; right: 12px; bottom: 12px;
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid var(--copper); color: var(--copper);
+      font-size: 14px; font-weight: 700;
+    }
+    .t-card.is-primary .t-arrow { background: var(--copper); color: #FFFFFF; border-color: #E7B872; }
+
+    /* 4-Column Trust Strip */
+    .trust-strip {
+      margin: 22px 0 32px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid var(--border); border-radius: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 14px 8px;
+    }
+    .ts-item {
+      display: flex; align-items: center; gap: 12px; padding: 4px 18px;
+    }
+    .ts-item + .ts-item { border-left: 1px solid var(--border); }
+    .ts-item svg { width: 26px; height: 26px; stroke: var(--forest); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+    .ts-item.amber svg { stroke: var(--copper); }
+    .ts-title { font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--forest-dark); line-height: 1.15; }
+    .ts-sub { font-size: 12px; color: var(--muted); }
+
+    /* Interactive Workbench Below */
+    .wb-section { padding-bottom: 52px; }
+    .wb-heading {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .wb-heading h2 { margin: 0; font-family: var(--font-serif); font-size: 26px; font-weight: 700; color: var(--forest-dark); display: flex; align-items: center; gap: 10px; }
+    .wb-grid {
+      display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.78fr); gap: 20px; align-items: start;
+    }
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(28, 43, 34, 0.05); overflow: hidden;
+    }
+    .panel-head {
+      padding: 14px 20px; background: #F8F3E8; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .panel-head strong { font-family: var(--font-serif); font-size: 16px; color: var(--forest-dark); }
+    .mode-pills { display: inline-flex; background: #EAE1CE; border-radius: 8px; padding: 3px; gap: 2px; }
+    .mode-pills button {
+      border: 0; background: transparent; padding: 6px 12px; border-radius: 6px;
+      font-size: 12.5px; font-weight: 700; color: #4A5449; cursor: pointer;
+      transition: background 150ms var(--ease), color 150ms var(--ease);
+    }
+    .mode-pills button[aria-pressed="true"] { background: var(--forest); color: #FFFFFF; }
+
+    .calc-bar {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 10px; align-items: end;
+      background: #FFFEFC;
+    }
+    .cf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .cf label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .cf input, .cf select {
+      height: 36px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 7px;
+      background: #FFFFFF; font-size: 13px; width: 100%;
+    }
+    .btn-add {
+      height: 36px; padding: 0 14px; border: 0; border-radius: 7px;
+      background: var(--copper); color: #FFFFFF; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-add:hover { background: #9E5515; }
+    .calc-strip-foot {
+      padding: 10px 20px; border-bottom: 1px solid var(--border); background: #FAF6EE;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .live-amt { font-family: var(--font-serif); font-size: 22px; font-weight: 700; color: var(--forest); }
+    .sample-warn {
+      padding: 8px 20px; background: var(--copper-soft); color: #7C3D0C; font-size: 12px; font-weight: 600;
+      border-bottom: 1px solid #EBD0B3; display: flex; justify-content: space-between; align-items: center;
+    }
+    .sample-warn button { border: 0; background: var(--forest); color: #fff; border-radius: 5px; padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 11.5px; font-weight: 700;
+      color: var(--muted); border-bottom: 1px solid var(--border); background: #FCF9F2;
+    }
+    th.num { text-align: right; }
+    td { padding: 11px 14px; border-bottom: 1px solid #EFE8DA; font-size: 13px; vertical-align: middle; }
+    tr.has-error { background: var(--err-bg); }
+    tr.is-hl { background: var(--copper-soft); }
+    .err-msg { color: var(--err); font-weight: 700; font-size: 12px; }
+    .rate-chip { display: inline-block; padding: 2px 7px; border-radius: 5px; background: #EFF3EE; color: var(--forest); font-size: 11.5px; font-weight: 700; }
+
+    /* Inspector */
+    .insp-body { padding: 16px 20px; }
+    .insp-mode {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: #FCF9F2; margin-bottom: 8px; cursor: pointer;
+    }
+    .insp-mode.active { border-color: var(--forest); background: #EDF3EE; }
+    .insp-mode strong { font-size: 13px; display: block; color: var(--forest-dark); }
+    .insp-mode small { font-size: 11.5px; color: var(--muted); }
+    .insp-val { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: var(--forest); font-variant-numeric: tabular-nums; }
+    .note-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg-soft); font-size: 12px; color: var(--muted); }
+    .p-btn {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border: 0; border-bottom: 1px dashed var(--border); background: transparent;
+      cursor: pointer; font-size: 13px;
+    }
+    .p-btn:hover { color: var(--copper); }
+    .p-btn.active { color: var(--copper); font-weight: 700; }
+
+    .footer {
+      border-top: 1px solid var(--border); background: #F4EEE2; padding: 20px 28px;
+    }
+    .footer-inner {
+      max-width: 1380px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .footer a { color: var(--forest); font-weight: 700; text-decoration: none; }
+
+    @media (max-width: 1120px) {
+      .tool-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .ts-item:nth-child(3) { border-left: 0; }
+      .wb-grid { grid-template-columns: 1fr; }
+      .calc-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .header-inner, .trust-ribbon-inner, .hero-inner, .shell, .footer { padding-left: 16px; padding-right: 16px; }
+      .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      .tool-cards { grid-template-columns: 1fr; margin-top: 14px; }
+      .trust-strip { grid-template-columns: 1fr; }
+      .ts-item + .ts-item { border-left: 0; border-top: 1px solid var(--border); padding-top: 10px; }
+      .calc-bar { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-icon" src="assets/icon-calculator.jpg" alt="" />
+        <div>
+          <div class="brand-title">Mileage &amp; Expense Studio</div>
+          <div class="brand-sub">US Mileage &amp; Expense Tools</div>
+        </div>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#top" class="active"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>Home</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/></svg>Calculator</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Mileage Log</a>
+        <a href="#workbench"><svg viewBox="0 0 24 24"><path d="M3 7h18M6 3v4M18 3v4"/><rect x="3" y="7" width="18" height="13" rx="2"/></svg>Expense Tracker</a>
+        <a href="#claim"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Claim Form</a>
+        <a href="#rates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>IRS Rates</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="trust-ribbon">
+    <div class="trust-ribbon-inner">
+      <span>Browser-local recordkeeping tool. Not tax advice or affiliated with the IRS.</span>
+      <span><span class="rate-dot"></span>Free local tools · no ads &nbsp;&nbsp; <strong>IRS 2026: 72.5¢ H1 · 76¢ H2</strong></span>
+    </div>
+  </div>
+
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-fade" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-kicker">Calculate · Log · Verify · Claim</div>
+      <h1>Mileage &amp; Expense Tools for Every US Drive</h1>
+      <p class="hero-copy">Track 1099 business miles, compare IRS vs. company reimbursement, audit odometer gaps, and export signed PDF claims right in your browser.</p>
+      <div class="hero-ctas">
+        <a class="btn-forest" href="#workbench">Start Calculating →</a>
+        <button type="button" class="btn-outline" id="heroSampleBtn">Load Sample Log</button>
+      </div>
+      <div class="hero-checks">
+        <span><i class="check-circle">✓</i>2026 H1/H2 Split</span>
+        <span><i class="check-circle">✓</i>Integer-Cent Math</span>
+        <span><i class="check-circle">✓</i>Browser Only</span>
+      </div>
+    </div>
+    <div class="scene-caption">Illustrative scene · sample mileage figures</div>
+  </section>
+
+  <div class="shell">
+    <section class="tool-cards" aria-label="Core tools">
+      <div class="t-card is-primary" data-jump-mode="employer">
+        <div class="t-icon-wrap"><img src="assets/icon-calculator.jpg" alt="3D isometric mileage calculator" /></div>
+        <div class="t-body">
+          <h3>Mileage Calculator</h3>
+          <p>Compare employer, IRS, and fuel estimates side by side.</p>
+        </div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-jump-mode="irs">
+        <div class="t-icon-wrap"><img src="assets/icon-logbook.jpg" alt="3D stitched leather mileage logbook" /></div>
+        <div class="t-body">
+          <h3>Mileage Log</h3>
+          <p>Edit trips, paste CSV rows, and catch odometer gaps.</p>
+        </div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-jump-claim="1">
+        <div class="t-icon-wrap"><img src="assets/icon-claim.jpg" alt="3D walnut clipboard reimbursement claim form" /></div>
+        <div class="t-body">
+          <h3>Claim Form</h3>
+          <p>Track approvals, payouts, and print signed PDF sheets.</p>
+        </div>
+        <span class="t-arrow">→</span>
+      </div>
+      <div class="t-card" data-jump-mode="fuel">
+        <div class="t-icon-wrap"><img src="assets/icon-expense.jpg" alt="3D business expense organizer with coins" /></div>
+        <div class="t-body">
+          <h3>Expense Tracker</h3>
+          <p>Organize income, trip costs, and Schedule C workbooks.</p>
+        </div>
+        <span class="t-arrow">→</span>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="Platform guarantees">
+      <div class="ts-item">
+        <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+        <div><div class="ts-title">IRS 2026 Verified</div><div class="ts-sub">72.5¢ H1 · 76¢ H2 · 2025 history</div></div>
+      </div>
+      <div class="ts-item amber">
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <div><div class="ts-title">Fast &amp; Browser-Local</div><div class="ts-sub">Zero server lag or uploads</div></div>
+      </div>
+      <div class="ts-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <div><div class="ts-title">XLSX · CSV · PDF</div><div class="ts-sub">Formulas &amp; signed printouts</div></div>
+      </div>
+      <div class="ts-item">
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        <div><div class="ts-title">Free &amp; Private Mode</div><div class="ts-sub">No account required</div></div>
+      </div>
+    </section>
+
+    <section class="wb-section" id="workbench">
+      <div class="wb-heading">
+        <h2>Interactive Mileage Workbench</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <select id="sampleSel" style="height:36px; border:1px solid var(--border-strong); border-radius:7px; padding:0 10px; background:#FFFFFF;">
+            <option value="sales">Sample: Weekly Sales Visits (M01)</option>
+            <option value="gig">Sample: 1099 Gig Driver (M04)</option>
+            <option value="roundtrip">Sample: Client Site Round Trip (M03)</option>
+          </select>
+          <button type="button" class="btn-outline" style="height:36px; padding:0 14px; font-size:12.5px;" id="clearBtn">Clear Sheet</button>
+        </div>
+      </div>
+
+      <div class="wb-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Quick Calculator &amp; Trip Ledger</strong>
+            <div class="mode-pills" role="group" aria-label="Active mode">
+              <button type="button" data-mode="employer" aria-pressed="true">Employer</button>
+              <button type="button" data-mode="irs" aria-pressed="false">IRS Estimate</button>
+              <button type="button" data-mode="fuel" aria-pressed="false">Fuel Cost</button>
+            </div>
+          </div>
+          <div id="sampleWarn" class="sample-warn" hidden>
+            <span>Viewing a sample copy. Your saved draft is untouched.</span>
+            <button type="button" id="restoreBtn">Restore Draft</button>
+          </div>
+          <div class="calc-bar">
+            <div class="cf"><label for="qDate">Date</label><input id="qDate" type="date" value="2026-07-01" /></div>
+            <div class="cf"><label for="qMode">Entry</label>
+              <select id="qMode">
+                <option value="oneway">One-Way</option>
+                <option value="total">Total Mi</option>
+                <option value="odometer">Odometer</option>
+              </select>
+            </div>
+            <div class="cf" id="qMiWrap"><label for="qMiles">Miles</label><input id="qMiles" type="number" step="0.01" min="0" value="100" class="tnum" /></div>
+            <div class="cf" id="qStWrap" hidden><label for="qSt">Start</label><input id="qSt" type="number" step="0.01" value="100" class="tnum" /></div>
+            <div class="cf" id="qEnWrap" hidden><label for="qEn">End</label><input id="qEn" type="number" step="0.01" value="125" class="tnum" /></div>
+            <div class="cf"><label for="qRate">Co. $/mi</label><input id="qRate" type="number" step="0.0001" min="0" value="0.50" class="tnum" /></div>
+            <div class="cf"><label for="qPark">Parking $</label><input id="qPark" type="number" step="0.01" min="0" value="6.00" class="tnum" /></div>
+            <div class="cf"><label for="qMpg">MPG</label><input id="qMpg" type="number" step="0.1" min="0" value="25" class="tnum" /></div>
+            <button type="button" class="btn-add" id="qAddBtn">+ Add Trip</button>
+          </div>
+          <div class="calc-strip-foot">
+            <div><span class="live-amt" id="qAmt">$56.00</span> <span id="qDetail" style="color:var(--muted); margin-left:8px;">100.00 mi × $0.5000 + $6.00 parking</span></div>
+            <div style="display:flex; gap:14px; align-items:center;">
+              <label style="display:inline-flex; gap:6px; align-items:center; font-size:12.5px;"><input type="checkbox" id="qRt" /><span>Round trip ×2</span></label>
+              <label style="display:inline-flex; gap:6px; align-items:center; font-size:12.5px;">Gas $/gal <input id="qGas" type="number" step="0.001" min="0" value="3.50" class="tnum" style="width:68px; height:28px; border:1px solid var(--border-strong); border-radius:5px; padding:0 6px;" /></label>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Route &amp; Vehicle</th>
+                  <th>Purpose</th>
+                  <th class="num">Miles</th>
+                  <th class="num">Parking</th>
+                  <th class="num" id="colHead">Employer</th>
+                  <th>Rate / Audit</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="panel" id="claim">
+          <div class="panel-head"><strong>3-Mode Summary (Never Summed)</strong></div>
+          <div class="insp-body">
+            <div class="insp-mode active" data-select-mode="employer">
+              <div><strong>Employer Reimbursement</strong><small id="subEmp">Business + $6.00 parking</small></div>
+              <span class="insp-val" id="totEmp">$106.00</span>
+            </div>
+            <div class="insp-mode" data-select-mode="irs">
+              <div><strong>IRS Mileage Estimate</strong><small>Grouped by date &amp; use</small></div>
+              <span class="insp-val" id="totIrs">$186.00</span>
+            </div>
+            <div class="insp-mode" data-select-mode="fuel">
+              <div><strong>Fuel Cost Estimate</strong><small id="subFuel">All valid miles (excl. parking)</small></div>
+              <span class="insp-val" id="totFuel">$56.00</span>
+            </div>
+            <div class="note-box" id="deltaNote">Same-basis business miles (excl. parking): Employer ($100.00) − Fuel ($28.00) = $72.00.</div>
+
+            <div style="margin-top:16px; font-family:var(--font-serif); font-weight:700; font-size:15px; color:var(--forest-dark); margin-bottom:6px;">By Purpose (Click to highlight)</div>
+            <div id="purposeList"></div>
+            <div class="note-box" id="roundNote">Per-trip rounding applies half-up to $0.01 before summing.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Local browser recordkeeping · IRS 2026: 72.5¢ H1 · 76¢ H2 · Zero ads, zero uploads</span>
+      <span>
+        <strong>Version 1: Highway Atlas</strong> ·
+        <a href="direction-b-precision-split.html">Version 2: Executive Roadbook</a> ·
+        <a href="direction-c-document-sheet.html">Version 3: Sunlit Freelancer</a> ·
+        <a href="index.html">Compare All</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const IRS = [
+        { from: "2025-01-01", to: "2025-12-31", business: 7000, medical: 2100, charity: 1400, label: "2025" },
+        { from: "2026-01-01", to: "2026-06-30", business: 7250, medical: 2050, charity: 1400, label: "2026 H1" },
+        { from: "2026-07-01", to: "2026-12-31", business: 7600, medical: 2350, charity: 1400, label: "2026 H2" }
+      ];
+      const SAMPLES = {
+        sales: [
+          { id: 1, date: "2026-06-30", vehicle: "Camry Hybrid", route: "Downtown Office → Regional Client A", purpose: "business", inputMode: "total", miles: 100, parking: 6 },
+          { id: 2, date: "2026-07-01", vehicle: "Camry Hybrid", route: "Regional Client A → Warehouse B", purpose: "business", inputMode: "total", miles: 100, parking: 0 },
+          { id: 3, date: "2026-07-02", vehicle: "Outback Work", route: "Medical Clinic Follow-up", purpose: "medical", inputMode: "total", miles: 100, parking: 4.5 },
+          { id: 4, date: "2026-07-03", vehicle: "Outback Work", route: "Food Bank Supply Run", purpose: "charity", inputMode: "total", miles: 100, parking: 0 },
+          { id: 5, date: "2026-07-05", vehicle: "Camry Hybrid", route: "Odometer Rollback Check (M12)", purpose: "business", inputMode: "odometer", odoStart: 120, odoEnd: 110, parking: 0 }
+        ],
+        gig: [
+          { id: 11, date: "2026-06-12", vehicle: "Camry Hybrid", route: "Short Delivery #1 (M04)", purpose: "business", inputMode: "total", miles: 1, parking: 0 },
+          { id: 12, date: "2026-06-12", vehicle: "Camry Hybrid", route: "Short Delivery #2 (M04)", purpose: "business", inputMode: "total", miles: 1, parking: 0 },
+          { id: 13, date: "2026-07-08", vehicle: "Camry Hybrid", route: "Evening Airport Shift", purpose: "business", inputMode: "total", miles: 84.5, parking: 5 },
+          { id: 14, date: "2026-07-09", vehicle: "Camry Hybrid", route: "Home to Staging Lot (Commute)", purpose: "commute", inputMode: "total", miles: 12, parking: 0 }
+        ],
+        roundtrip: [
+          { id: 21, date: "2026-07-10", vehicle: "Outback Work", route: "Client Site Round Trip (12.5×2)", purpose: "business", inputMode: "oneway", roundTrip: true, miles: 12.5, parking: 6 },
+          { id: 22, date: "2026-07-11", vehicle: "Outback Work", route: "Odometer Check (100–125)", purpose: "business", inputMode: "odometer", odoStart: 100, odoEnd: 125, parking: 0 }
+        ]
+      };
+      const el = id => document.getElementById(id);
+      const rHalf = (n, d) => (n < 0 ? -1 : 1) * Math.floor((Math.abs(n) + d / 2) / d);
+      const c100 = v => Math.round((Number(v) || 0) * 100);
+      const fmt = c => c === null ? "MPG = 0" : (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toFixed(2);
+      const fmtR = r => (r / 100).toFixed(r % 100 === 0 ? 0 : (r % 10 === 0 ? 1 : 2)) + "¢";
+      const rateFor = (d, p) => (p === "commute" || p === "personal") ? { c: 0, label: "Non-ded." } : (() => { const b = IRS.find(x => d >= x.from && d <= x.to); return b ? { c: b[p], label: b.label } : null; })();
+      const fuelCents = (mi100, mpg, gas) => { const m = Number(mpg), g = Number(gas); return (!isFinite(m) || m <= 0 || !isFinite(g) || g < 0) ? null : rHalf((mi100 / 100) * (g * 100) / m * 100, 100); };
+
+      const state = { mode: "employer", filter: null, trips: JSON.parse(JSON.stringify(SAMPLES.sales)), draft: JSON.parse(JSON.stringify(SAMPLES.sales)), sample: false, nextId: 100 };
+
+      function render() {
+        const im = el("qMode").value;
+        el("qMiWrap").hidden = im === "odometer";
+        el("qStWrap").hidden = im !== "odometer";
+        el("qEnWrap").hidden = im !== "odometer";
+        if (im !== "oneway") { el("qRt").checked = false; el("qRt").disabled = true; } else el("qRt").disabled = false;
+
+        let qMi = 0, qErr = null;
+        if (im === "odometer") {
+          const s = Number(el("qSt").value), e = Number(el("qEn").value);
+          if (e < s) qErr = "End reading < start reading"; else qMi = c100(e - s);
+        } else { qMi = c100(el("qRt").checked ? Number(el("qMiles").value || 0) * 2 : Number(el("qMiles").value || 0)); }
+
+        const empRate = Math.round((Number(el("qRate").value) || 0) * 10000);
+        const qPark = c100(el("qPark").value), mpg = el("qMpg").value, gas = el("qGas").value, qDate = el("qDate").value;
+        const qRi = rateFor(qDate, "business");
+        const qFc = fuelCents(qMi, mpg, gas);
+
+        if (qErr) { el("qAmt").textContent = "Check input"; el("qDetail").textContent = qErr; }
+        else if (state.mode === "employer") { el("qAmt").textContent = fmt(rHalf(qMi * empRate, 10000) + qPark); el("qDetail").textContent = `${(qMi/100).toFixed(2)} mi × $${(empRate/10000).toFixed(4)} + ${fmt(qPark)} parking`; }
+        else if (state.mode === "irs") { el("qAmt").textContent = qRi ? fmt(rHalf(qMi * qRi.c, 10000)) : "Uncovered"; el("qDetail").textContent = qRi ? `${(qMi/100).toFixed(2)} mi × ${fmtR(qRi.c)} (${qRi.label})` : "Outside IRS table"; }
+        else { el("qAmt").textContent = fmt(qFc); el("qDetail").textContent = qFc === null ? "Enter MPG > 0 (Employer & IRS stay active)" : `${(qMi/100).toFixed(2)} mi ÷ ${mpg} MPG × $${Number(gas).toFixed(3)}`; }
+
+        el("colHead").textContent = state.mode === "employer" ? "Employer" : (state.mode === "irs" ? "IRS Est." : "Fuel Est.");
+        let empSum = 0, empPark = 0, irsSum = 0, fuelSum = 0, bizFuel = 0, fMiss = false, h1Mi = 0, h1Pt = 0, h1N = 0;
+        const byP = { business: [0,0], medical: [0,0], charity: [0,0], commute: [0,0] };
+        const tb = el("ledgerBody"); tb.innerHTML = "";
+
+        state.trips.forEach(t => {
+          let mi = 0, err = null;
+          if (t.inputMode === "odometer") {
+            if (Number(t.odoEnd) < Number(t.odoStart)) err = "Odometer rollback"; else mi = c100(Number(t.odoEnd) - Number(t.odoStart));
+          } else mi = c100(t.roundTrip ? t.miles * 2 : t.miles);
+          const park = c100(t.parking), ri = rateFor(t.date, t.purpose), isBiz = t.purpose === "business";
+          const emp = (!err && isBiz) ? rHalf(mi * empRate, 10000) + park : 0;
+          const irs = (!err && ri) ? rHalf(mi * ri.c, 10000) : 0;
+          const fc = err ? 0 : fuelCents(mi, mpg, gas);
+          if (!err) {
+            if (isBiz) { empSum += emp; empPark += park; if (ri && ri.label === "2026 H1") { h1Mi += mi; h1Pt += irs; h1N++; } }
+            irsSum += irs;
+            if (fc === null) fMiss = true; else { fuelSum += fc; if (isBiz) bizFuel += fc; }
+            if (byP[t.purpose]) { byP[t.purpose][0] += mi; byP[t.purpose][1] += state.mode === "employer" ? emp : (state.mode === "irs" ? irs : (fc || 0)); }
+          }
+          const tr = document.createElement("tr");
+          if (err) tr.className = "has-error"; else if (state.filter === t.purpose) tr.className = "is-hl";
+          const val = err ? "-" : (state.mode === "employer" ? fmt(emp) : (state.mode === "irs" ? (ri ? fmt(irs) : "N/A") : fmt(fc)));
+          tr.innerHTML = `<td class="tnum">${t.date}</td><td><strong>${t.route}</strong><div style="font-size:11.5px;color:var(--muted);">${t.vehicle}</div></td><td style="text-transform:capitalize;">${t.purpose}</td><td class="num">${err ? "-" : (mi/100).toFixed(2)}</td><td class="num">${park ? fmt(park) : "-"}</td><td class="num" style="font-weight:700;">${val}</td><td>${err ? `<span class="err-msg">✕ ${err}</span>` : `<span class="rate-chip">${ri ? ri.label : "N/A"}${ri && ri.c ? " · " + fmtR(ri.c) : ""}</span>`}</td>`;
+          tb.appendChild(tr);
+        });
+
+        el("totEmp").textContent = fmt(empSum);
+        el("subEmp").textContent = `Business + ${fmt(empPark)} parking`;
+        el("totIrs").textContent = fmt(irsSum);
+        el("totFuel").textContent = fMiss ? "MPG = 0" : fmt(fuelSum);
+        el("deltaNote").textContent = fMiss ? "Fuel paused (MPG = 0). Employer & IRS stay valid." : `Same-basis business miles (excl. parking): Employer (${fmt(empSum - empPark)}) − Fuel (${fmt(bizFuel)}) = ${fmt(empSum - empPark - bizFuel)}.`;
+        el("roundNote").textContent = (h1N > 1 && h1Pt !== rHalf(h1Mi * 7250, 10000)) ? `Per-trip rounding: ${h1N} H1 trips sum to ${fmt(h1Pt)} (vs ${fmt(rHalf(h1Mi * 7250, 10000))} rounded after sum).` : "Per-trip rounding applies half-up to $0.01 before summing.";
+
+        const pl = el("purposeList"); pl.innerHTML = "";
+        [["business","Business"],["medical","Medical / Moving"],["charity","Charity"],["commute","Commute"]].forEach(([k, lbl]) => {
+          if (!byP[k][0]) return;
+          const b = document.createElement("button"); b.type = "button"; b.className = "p-btn" + (state.filter === k ? " active" : "");
+          b.innerHTML = `<span>${lbl} <small class="tnum" style="color:var(--muted);">(${(byP[k][0]/100).toFixed(1)} mi)</small></span><strong class="tnum">${fmt(byP[k][1])}</strong>`;
+          b.addEventListener("click", () => { state.filter = state.filter === k ? null : k; render(); });
+          pl.appendChild(b);
+        });
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.querySelectorAll(".mode-pills button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === m)));
+        document.querySelectorAll(".insp-mode").forEach(x => x.classList.toggle("active", x.dataset.selectMode === m));
+        render();
+      }
+      document.querySelectorAll(".mode-pills button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+      document.querySelectorAll(".insp-mode").forEach(r => r.addEventListener("click", () => setMode(r.dataset.selectMode)));
+      document.querySelectorAll("[data-jump-mode]").forEach(c => c.addEventListener("click", () => { setMode(c.dataset.jumpMode); el("workbench").scrollIntoView({ behavior: "smooth" }); }));
+      document.querySelectorAll("[data-jump-claim]").forEach(c => c.addEventListener("click", () => el("claim").scrollIntoView({ behavior: "smooth" })));
+      ["qDate","qMode","qMiles","qSt","qEn","qRate","qPark","qMpg","qGas","qRt"].forEach(id => { el(id).addEventListener("input", render); el(id).addEventListener("change", render); });
+      el("qAddBtn").addEventListener("click", () => {
+        const im = el("qMode").value;
+        state.trips.unshift({ id: state.nextId++, date: el("qDate").value || "2026-07-01", vehicle: "Camry Hybrid", route: "New Quick-Calc Trip", purpose: "business", inputMode: im, roundTrip: im === "oneway" && el("qRt").checked, miles: im === "odometer" ? 0 : Number(el("qMiles").value || 0), odoStart: im === "odometer" ? el("qSt").value : "", odoEnd: im === "odometer" ? el("qEn").value : "", parking: Number(el("qPark").value || 0) });
+        render();
+      });
+      el("sampleSel").addEventListener("change", e => {
+        if (!state.sample) { state.draft = JSON.parse(JSON.stringify(state.trips)); state.sample = true; el("sampleWarn").hidden = false; }
+        state.trips = JSON.parse(JSON.stringify(SAMPLES[e.target.value])); render();
+      });
+      el("heroSampleBtn").addEventListener("click", () => { el("sampleSel").value = "gig"; el("sampleSel").dispatchEvent(new Event("change")); el("workbench").scrollIntoView({ behavior: "smooth" }); });
+      el("restoreBtn").addEventListener("click", () => { state.trips = JSON.parse(JSON.stringify(state.draft)); state.sample = false; el("sampleWarn").hidden = true; render(); });
+      el("clearBtn").addEventListener("click", () => { state.draft = JSON.parse(JSON.stringify(state.trips)); state.trips = []; render(); });
+      render();
+    })();
+  </script>
+</body>
+</html>

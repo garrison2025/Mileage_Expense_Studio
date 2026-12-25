@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import rates from '../data/irs-rates.json';
+---
+<BaseLayout title="Calculation Methodology | Mileage & Expense Studio" description="Exact fixed-point arithmetic, rounding rules, and 2026 IRS rate transition methodology." canonicalPath="/methodology/">
+  <main class="shell">
+    <div class="page-head"><h1>Calculation methodology</h1></div>
+    <div class="panel"><div class="panel-body" style="max-width:74ch;">
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">Fixed-point precision</h2>
+      <p>All currency values are calculated as integer USD cents, distances as integer hundredths of a mile (0.01 mi), and company rates up to four decimals ($0.0001/mi). Dates use strict local <code>YYYY-MM-DD</code> calendar strings to prevent UTC timezone shifts.</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">Default rounding</h2>
+      <p>Each trip is calculated and rounded half-up to the nearest cent before summing. When per-trip rounding differs from post-sum rounding (for example, two 1-mile trips at 72.5¢/mi = $0.73 + $0.73 = $1.46 vs. $1.45), the UI discloses the exact difference.</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">Three independent modes</h2>
+      <p>Employer reimbursement, IRS standard mileage estimate, and fuel cost estimate are never added together. Rate table v{rates.version} (verified {rates.verifiedDate}).</p>
+    </div></div>
+  </main>
+</BaseLayout>

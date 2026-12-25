@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "project": "Mileage & Expense Studio",
+  "task": "Calculate employer mileage reimbursement, IRS mileage estimates, and fuel cost, audit multi-trip logs, and prepare signed reimbursement claims and business expense sheets locally in the browser.",
+  "audience": "US 1099 independent contractors, gig drivers, field sales reps, and W-2 employees submitting mileage reimbursement claims.",
+  "identity_thesis": "An approachable, trustworthy American mileage ledger built on warm archival parchment, deep pine forest, burnished copper accents, an elevated live trip calculator card, and four original 3D isometric tool icons.",
+  "signature_graphic": {
+    "description": "Rounded pine-forest route mark and four original 3D isometric tool icons (calculator, logbook, claim clipboard, expense folio) paired with a softened golden-hour highway panorama.",
+    "purpose": "Connect vehicle distance measurement directly to disciplined accounting records at navigation, hero, and tool-card scales.",
+    "source_path": "prototypes/assets/hero-atlas.jpg",
+    "author": "Project original",
+    "rights": "Owned by project (original generated illustrations, zero watermarks or third-party brands)"
+  },
+  "typography": {
+    "display": "Georgia, Cambria, 'Times New Roman', serif",
+    "body": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "data": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif with font-variant-numeric: tabular-nums",
+    "labels": "Sentence-case sans-serif 13px (0.8125rem) weight 600, zero uppercase kickers",
+    "long_content_fixture": "Downtown Medical Center East Wing to Client Regional Distribution Warehouse 14 (North Loop) for Q2 equipment calibration"
+  },
+  "semantic_colors": {
+    "page": "#FBF7EE",
+    "surface": "#FFFFFF",
+    "text": "#1B2921",
+    "muted": "#4B554D",
+    "action": "#163A2B",
+    "on_action": "#FFFFFF",
+    "border": "#DFD5C0",
+    "focus": "#A05414",
+    "error": "#B42318"
+  },
+  "composition": {
+    "first_action": "Enter trip distance (or odometer readings), company rate, date, and purpose in the elevated Trip calculator card in the opening viewport.",
+    "primary_result": "Three equal, side-by-side non-summed answer cards (Employer, IRS estimate, Fuel cost) plus live same-basis comparison excluding parking.",
+    "secondary_controls": "Collapsible parking/tolls/fuel assumptions, non-destructive sample trip switcher, Private mode memory toggle, and 4 route tool cards.",
+    "mobile_order": [
+      "Header and compact navigation",
+      "Compact hero headline and intro",
+      "Elevated Trip calculator card",
+      "Hero secondary actions and links",
+      "Four tool cards",
+      "Trip ledger and summary with sticky Save and next trip bar"
+    ]
+  },
+  "motion": {
+    "trigger": "Switching Trip distance/Odometer toggle, expanding assumptions accordion, updating computed figures, selecting mode card, or adding a trip row.",
+    "purpose": "Clarify state change and spatial cause-and-effect without delaying repeated entry.",
+    "duration_ms": 180,
+    "reduced_motion": "All transitions and keyframe pulses collapse cleanly under @media (prefers-reduced-motion: reduce).",
+    "cancellation": "CSS transform/opacity/grid-template-rows transitions only; rapid clicks override immediately."
+  },
+  "portfolio_comparisons": [
+    {
+      "project": "Ramp Mileage Calculator",
+      "difference": "Expands single-trip quick math into a zero-account local multi-trip ledger with split-year 2026 H1/H2 auditing and printable signed claim forms."
+    },
+    {
+      "project": "Driversnote Template Library",
+      "difference": "Eliminates account signup gates before editing or exporting; delivers live interactive calculation directly in the opening viewport."
+    }
+  ],
+  "source_evidence": [
+    {
+      "url": "https://github.com/google-gemini/demolab",
+      "observed": "gemini-frontend-design enforces max 2 font families, tabular-nums instead of 3rd monospace font, 3 body sizes, >=13px above fold, sentence case, and zero em-dashes.",
+      "limitation": "Design craft rubric only; product workflows remain governed by V4 spec."
+    },
+    {
+      "url": "https://linear.app/now/behind-the-latest-design-refresh",
+      "observed": "Published essay emphasizes clear separation of controls from data layers.",
+      "limitation": "Written essay only; no external tokens or code copied."
+    }
+  ],
+  "review": {
+    "status": "APPROVED",
+    "reviewer": "owner",
+    "date": "2026-12-25",
+    "evidence": [
+      "prototypes/captures/final-master-desktop.png",
+      "prototypes/captures/final-master-full.png"
+    ]
+  }
+}

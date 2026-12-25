@@ -1,0 +1,170 @@
+import type { TripRecord, ExpenseTransferRecord } from './ledger';
+import type { ClaimRecord, ReimbursementEvent } from './claims';
+import { openWorkspaceDb, PRODUCT_ID, SCHEMA_VERSION, type WorkspaceBackup } from './storage';
+
+export interface VehicleProfile {
+  vehicleId: string;
+  alias: string;
+  defaultMpg: number;
+  companyRate: number;
+  lastOdometer100?: number;
+}
+
+export interface SavedRoute {
+  routeId: string;
+  name: string;
+  origin: string;
+  destination: string;
+  oneWayMiles100: number;
+  client?: string;
+  purpose: TripRecord['purpose'];
+}
+
+export interface WorkspaceState {
+  trips: TripRecord[];
+  expenses: ExpenseTransferRecord[];
+  claims: ClaimRecord[];
+  reimbursements: ReimbursementEvent[];
+  vehicles: VehicleProfile[];
+  routes: SavedRoute[];
+  autoSave: boolean;
+  companyRate: number;
+  mpg: number;
+  gasPrice: number;
+}
+
+export const DEFAULT_VEHICLES: VehicleProfile[] = [
+  { vehicleId: 'Camry Hybrid', alias: 'Camry Hybrid', defaultMpg: 42, companyRate: 0.5 },
+  { vehicleId: 'Outback Work', alias: 'Outback Work', defaultMpg: 25, companyRate: 0.5 },
+];
+
+export const DEFAULT_ROUTES: SavedRoute[] = [
+  { routeId: 'rt-1', name: 'Office to Regional Client A', origin: 'Downtown Office', destination: 'Regional Client A', oneWayMiles100: 1250, client: 'Client A', purpose: 'business' },
+  { routeId: 'rt-2', name: 'Airport Terminal Loop', origin: 'Office', destination: 'Regional Airport', oneWayMiles100: 2150, client: 'General', purpose: 'business' },
+];
+
+export const SAMPLE_DATASETS: Record<'sales' | 'gig' | 'roundtrip', TripRecord[]> = {
+  sales: [
+    { tripId: 'smp-s1', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-30', route: 'Downtown office to Regional Client A', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 600, revision: 1 },
+    { tripId: 'smp-s2', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-01', route: 'Regional Client A to Warehouse B', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-s3', vehicleId: 'Outback Work', incurredDate: '2026-07-02', route: 'Medical clinic follow-up', purpose: 'medical', inputMode: 'total', miles100: 10000, parkingTollsCents: 450, revision: 1 },
+    { tripId: 'smp-s4', vehicleId: 'Outback Work', incurredDate: '2026-07-03', route: 'Food bank supply delivery', purpose: 'charity', inputMode: 'total', miles100: 10000, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-s5', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-05', route: 'Odometer rollback check (M12)', purpose: 'business', inputMode: 'odometer', miles100: 0, odometerStart100: 12000, odometerEnd100: 11000, parkingTollsCents: 0, revision: 1 },
+  ],
+  gig: [
+    { tripId: 'smp-g1', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-12', route: 'Short delivery 1 (rounding M04)', purpose: 'business', inputMode: 'total', miles100: 100, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-g2', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-12', route: 'Short delivery 2 (rounding M04)', purpose: 'business', inputMode: 'total', miles100: 100, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-g3', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-08', route: 'Evening airport shift', purpose: 'business', inputMode: 'total', miles100: 8450, parkingTollsCents: 500, revision: 1 },
+    { tripId: 'smp-g4', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-09', route: 'Home to staging lot (commute)', purpose: 'commute', inputMode: 'total', miles100: 1200, parkingTollsCents: 0, revision: 1 },
+  ],
+  roundtrip: [
+    { tripId: 'smp-r1', vehicleId: 'Outback Work', incurredDate: '2026-07-10', route: 'Client site round trip (12.5 x 2)', purpose: 'business', inputMode: 'oneway', miles100: 1250, roundTrip: true, parkingTollsCents: 600, revision: 1 },
+    { tripId: 'smp-r2', vehicleId: 'Outback Work', incurredDate: '2026-07-11', route: 'Odometer log (100 to 125)', purpose: 'business', inputMode: 'odometer', miles100: 2500, odometerStart100: 10000, odometerEnd100: 12500, parkingTollsCents: 0, revision: 1 },
+  ],
+};
+
+function readAll<T>(store: IDBObjectStore): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result as T[]);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
+  if (typeof indexedDB === 'undefined') {
+    return {
+      trips: [],
+      expenses: [],
+      claims: [],
+      reimbursements: [],
+      vehicles: DEFAULT_VEHICLES,
+      routes: DEFAULT_ROUTES,
+      autoSave: true,
+      companyRate: 0.5,
+      mpg: 25,
+      gasPrice: 3.5,
+    };
+  }
+  const db = await openWorkspaceDb();
+  const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readonly');
+  const [trips, expenses, claims, reimbursements, vehicles, routes, profiles] = await Promise.all([
+    readAll<TripRecord>(tx.objectStore('trips')),
+    readAll<ExpenseTransferRecord>(tx.objectStore('expenses')),
+    readAll<ClaimRecord>(tx.objectStore('claims')),
+    readAll<ReimbursementEvent>(tx.objectStore('reimbursements')),
+    readAll<VehicleProfile>(tx.objectStore('vehicles')),
+    readAll<SavedRoute>(tx.objectStore('routes')),
+    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number }>(tx.objectStore('profiles')),
+  ]);
+  db.close();
+  const settings = profiles.find((p) => p.profileId === 'default');
+  return {
+    trips,
+    expenses,
+    claims,
+    reimbursements,
+    vehicles: vehicles.length ? vehicles : DEFAULT_VEHICLES,
+    routes: routes.length ? routes : DEFAULT_ROUTES,
+    autoSave: settings?.autoSave ?? true,
+    companyRate: settings?.companyRate ?? 0.5,
+    mpg: settings?.mpg ?? 25,
+    gasPrice: settings?.gasPrice ?? 3.5,
+  };
+}
+
+export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const db = await openWorkspaceDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readwrite');
+    const clearAndPut = <T>(name: string, items: T[]) => {
+      const st = tx.objectStore(name);
+      st.clear();
+      for (const item of items) st.put(item);
+    };
+    clearAndPut('trips', state.trips);
+    clearAndPut('expenses', state.expenses);
+    clearAndPut('claims', state.claims);
+    clearAndPut('reimbursements', state.reimbursements);
+    clearAndPut('vehicles', state.vehicles);
+    clearAndPut('routes', state.routes);
+    tx.objectStore('profiles').put({
+      profileId: 'default',
+      autoSave: state.autoSave,
+      companyRate: state.companyRate,
+      mpg: state.mpg,
+      gasPrice: state.gasPrice,
+      updatedAt: new Date().toISOString(),
+    });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
+export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
+  return {
+    productId: PRODUCT_ID,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    trips: state.trips,
+    expenses: state.expenses,
+    claims: state.claims,
+    reimbursements: state.reimbursements,
+  };
+}
+
+export async function wipeBrowserWorkspace(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const db = await openWorkspaceDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readwrite');
+    for (const s of ['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles']) {
+      tx.objectStore(s).clear();
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
