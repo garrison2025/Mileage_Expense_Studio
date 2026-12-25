@@ -6,6 +6,7 @@ import {
   SAMPLE_DATASETS,
   saveBrowserWorkspace,
   type SavedRoute,
+  type VehicleProfile,
   type WorkspaceState,
 } from '../core/browser-workspace';
 import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
@@ -23,53 +24,131 @@ import {
 import { formatCents, formatMiles, milesToHundredths } from '../core/money';
 import type { TripPurpose } from '../core/rates';
 
-function parsePastedText(text: string): RawImportRow[] {
+type ColField = 'date' | 'vehicleId' | 'route' | 'purpose' | 'miles' | 'parking' | 'odometerStart' | 'odometerEnd';
+
+const DEFAULT_MAPPING: Record<ColField, number> = {
+  date: 0,
+  vehicleId: 1,
+  route: 2,
+  purpose: 3,
+  miles: 4,
+  parking: 5,
+  odometerStart: -1,
+  odometerEnd: -1,
+};
+
+function splitDelimitedLine(line: string, delim: string): string[] {
+  if (delim === '\t') return line.split('\t').map((c) => c.trim().replace(/^"|"$/g, ''));
+  const cells: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function parseTable(text: string): { headers: string[]; hasHeader: boolean; dataRows: string[][] } {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length === 0) return [];
+  if (lines.length === 0) return { headers: [], hasHeader: false, dataRows: [] };
   const delim = lines[0].includes('\t') ? '\t' : ',';
-  const rows = lines.map((line) => line.split(delim).map((cell) => cell.trim().replace(/^"|"$/g, '')));
-  // Skip header if first cell looks like "date"
-  const startIdx = rows[0][0]?.toLowerCase().includes('date') ? 1 : 0;
-  return rows.slice(startIdx).map((cols) => ({
-    date: cols[0] ?? '',
-    vehicleId: cols[1] || 'Camry Hybrid',
-    route: cols[2] || 'Imported trip',
-    purpose: cols[3] || 'business',
-    miles: cols[4] ?? '',
-    parking: cols[5] ?? '0',
-    odometerStart: cols[6] || undefined,
-    odometerEnd: cols[7] || undefined,
-  }));
+  const rows = lines.map((line) => splitDelimitedLine(line, delim));
+  const firstRow = rows[0];
+  const hasHeader = firstRow.some((c) => /^(date|vehicle|route|purpose|miles|parking|odo)/i.test(c));
+  const colCount = Math.max(...rows.map((r) => r.length));
+  const headers = hasHeader
+    ? Array.from({ length: colCount }, (_, i) => firstRow[i] || `Column ${i + 1}`)
+    : Array.from({ length: colCount }, (_, i) => `Column ${i + 1}`);
+  return { headers, hasHeader, dataRows: hasHeader ? rows.slice(1) : rows };
+}
+
+function autoDetectMapping(headers: string[]): Record<ColField, number> {
+  const m: Record<ColField, number> = {
+    date: -1,
+    vehicleId: -1,
+    route: -1,
+    purpose: -1,
+    miles: -1,
+    parking: -1,
+    odometerStart: -1,
+    odometerEnd: -1,
+  };
+  headers.forEach((h, idx) => {
+    const low = h.toLowerCase();
+    if (m.date === -1 && low.includes('date')) m.date = idx;
+    else if (m.vehicleId === -1 && low.includes('vehicle')) m.vehicleId = idx;
+    else if (m.route === -1 && (low.includes('route') || low.includes('dest') || low.includes('trip'))) m.route = idx;
+    else if (m.purpose === -1 && low.includes('purpose')) m.purpose = idx;
+    else if (m.odometerStart === -1 && low.includes('start')) m.odometerStart = idx;
+    else if (m.odometerEnd === -1 && low.includes('end')) m.odometerEnd = idx;
+    else if (m.miles === -1 && (low.includes('mile') || low.includes('dist'))) m.miles = idx;
+    else if (m.parking === -1 && (low.includes('park') || low.includes('toll'))) m.parking = idx;
+  });
+  return m.date === -1 && m.miles === -1 ? { ...DEFAULT_MAPPING } : m;
 }
 
 export default function MileageLogWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
+  const [vehicles, setVehicles] = useState<VehicleProfile[]>(DEFAULT_VEHICLES);
   const [routes, setRoutes] = useState<SavedRoute[]>(DEFAULT_ROUTES);
   const [pasteText, setPasteText] = useState(
     'Date,Vehicle,Route,Purpose,Miles,Parking\n2026-07-12,Camry Hybrid,North Loop Client Visit,business,42.5,4.00\n2026-07-13,Outback Work,Warehouse Supply Run,business,18.0,0'
   );
+  const [mapping, setMapping] = useState<Record<ColField, number>>(DEFAULT_MAPPING);
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [lastBatchId, setLastBatchId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+
+  // Vehicle & Route creation form state
+  const [newVehAlias, setNewVehAlias] = useState('');
+  const [newVehMpg, setNewVehMpg] = useState('30');
+  const [newVehRate, setNewVehRate] = useState('0.50');
+  const [newRouteName, setNewRouteName] = useState('');
+  const [newRouteOrigin, setNewRouteOrigin] = useState('');
+  const [newRouteDest, setNewRouteDest] = useState('');
+  const [newRouteMiles, setNewRouteMiles] = useState('15.0');
+  const [newRoutePurpose, setNewRoutePurpose] = useState<TripPurpose>('business');
 
   useEffect(() => {
     loadBrowserWorkspace()
       .then((loaded) => {
         setWs(loaded);
         if (loaded.trips.length > 0) setTrips(loaded.trips);
+        if (loaded.vehicles.length > 0) setVehicles(loaded.vehicles);
         if (loaded.routes.length > 0) setRoutes(loaded.routes);
       })
       .catch(() => setSaveStatus('error'));
   }, []);
 
-  const persist = (nextTrips: TripRecord[], nextRoutes: SavedRoute[] = routes) => {
+  const parsedTable = useMemo(() => parseTable(pasteText), [pasteText]);
+
+  const persist = (
+    nextTrips: TripRecord[],
+    nextRoutes: SavedRoute[] = routes,
+    nextVehicles: VehicleProfile[] = vehicles
+  ) => {
     setTrips(nextTrips);
     setRoutes(nextRoutes);
+    setVehicles(nextVehicles);
     if (!ws || !ws.autoSave) return;
     setSaveStatus('saving');
-    const updated = { ...ws, trips: nextTrips, routes: nextRoutes };
+    const updated: WorkspaceState = { ...ws, trips: nextTrips, routes: nextRoutes, vehicles: nextVehicles };
     setWs(updated);
     saveBrowserWorkspace(updated)
       .then(() => setSaveStatus('saved'))
@@ -78,11 +157,58 @@ export default function MileageLogWorkbench() {
 
   const odoIssues = useMemo(() => auditOdometerByVehicle(trips), [trips]);
 
+  const vehicleRollup = useMemo(() => {
+    const names = new Set<string>([...vehicles.map((v) => v.alias), ...trips.map((t) => t.vehicleId)]);
+    return [...names].map((alias) => {
+      const vTrips = trips.filter((t) => t.vehicleId === alias);
+      let business = 0;
+      let commute = 0;
+      let personal = 0;
+      let medCharity = 0;
+      for (const t of vTrips) {
+        if (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) continue;
+        const m = t.roundTrip ? t.miles100 * 2 : t.miles100;
+        if (t.purpose === 'business') business += m;
+        else if (t.purpose === 'commute') commute += m;
+        else if (t.purpose === 'personal') personal += m;
+        else medCharity += m;
+      }
+      const gapCount = odoIssues.filter((i) => i.vehicleId === alias && i.type === 'gap').length;
+      return { alias, business, commute, personal, medCharity, total: business + commute + personal + medCharity, gapCount };
+    });
+  }, [vehicles, trips, odoIssues]);
+
+  const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setPasteText(text);
+    const tbl = parseTable(text);
+    setMapping(autoDetectMapping(tbl.headers));
+    setPreview(null);
+    setStatusMsg(`Loaded "${file.name}" (${tbl.dataRows.length} data row(s)). Review column mapping and click Preview import.`);
+  };
+
+  const handleAutoDetect = () => {
+    setMapping(autoDetectMapping(parsedTable.headers));
+    setStatusMsg('Column mapping updated from detected headers.');
+  };
+
   const handlePreview = () => {
-    const parsed = parsePastedText(pasteText);
+    const col = (row: string[], idx: number) => (idx >= 0 ? row[idx] ?? '' : '');
+    const mappedRows: RawImportRow[] = parsedTable.dataRows.map((row) => ({
+      date: col(row, mapping.date),
+      vehicleId: col(row, mapping.vehicleId) || vehicles[0]?.alias || 'Camry Hybrid',
+      route: col(row, mapping.route) || 'Imported trip',
+      purpose: col(row, mapping.purpose) || 'business',
+      miles: mapping.miles >= 0 ? col(row, mapping.miles) : undefined,
+      parking: mapping.parking >= 0 ? col(row, mapping.parking) : '0',
+      odometerStart: mapping.odometerStart >= 0 ? col(row, mapping.odometerStart) || undefined : undefined,
+      odometerEnd: mapping.odometerEnd >= 0 ? col(row, mapping.odometerEnd) || undefined : undefined,
+    }));
     const batchId = `imp-${Date.now()}`;
-    setPreview(previewImportBatch(parsed, trips, batchId));
-    setStatusMsg(`Preview ready: ${parsed.length} row(s) analyzed.`);
+    setPreview(previewImportBatch(mappedRows, trips, batchId));
+    setStatusMsg(`Preview ready: ${mappedRows.length} row(s) checked against existing log.`);
   };
 
   const handleCommit = () => {
@@ -110,7 +236,7 @@ export default function MileageLogWorkbench() {
   const handleDuplicateLastMonth = () => {
     const drafts: TripRecord[] = routes.map((r, i) => ({
       tripId: `dup-${Date.now()}-${i}`,
-      vehicleId: DEFAULT_VEHICLES[0].vehicleId,
+      vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
       incurredDate: '2026-08-01',
       route: `${r.name} (draft copy)`,
       purpose: r.purpose,
@@ -122,6 +248,51 @@ export default function MileageLogWorkbench() {
     }));
     persist([...drafts, ...trips]);
     setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips (no odometer, payment, or signatures carried over).`);
+  };
+
+  const handleAddVehicle = () => {
+    const alias = newVehAlias.trim();
+    if (!alias) return;
+    if (vehicles.some((v) => v.alias.toLowerCase() === alias.toLowerCase())) {
+      setStatusMsg(`Vehicle "${alias}" already exists.`);
+      return;
+    }
+    const next: VehicleProfile = {
+      vehicleId: alias,
+      alias,
+      defaultMpg: Math.max(1, Number(newVehMpg) || 25),
+      companyRate: Math.max(0, Number(newVehRate) || 0.5),
+    };
+    persist(trips, routes, [...vehicles, next]);
+    setNewVehAlias('');
+    setStatusMsg(`Added vehicle profile "${alias}".`);
+  };
+
+  const handleAddRoute = () => {
+    const name = newRouteName.trim();
+    const miles = Number(newRouteMiles);
+    if (!name || !Number.isFinite(miles) || miles <= 0) {
+      setStatusMsg('Enter a route name and positive one-way distance.');
+      return;
+    }
+    const next: SavedRoute = {
+      routeId: `rt-${Date.now()}`,
+      name,
+      origin: newRouteOrigin.trim() || 'Origin',
+      destination: newRouteDest.trim() || 'Destination',
+      oneWayMiles100: milesToHundredths(miles),
+      purpose: newRoutePurpose,
+    };
+    persist(trips, [...routes, next], vehicles);
+    setNewRouteName('');
+    setNewRouteOrigin('');
+    setNewRouteDest('');
+    setStatusMsg(`Saved reusable route "${name}".`);
+  };
+
+  const handleDeleteRoute = (routeId: string) => {
+    persist(trips, routes.filter((r) => r.routeId !== routeId), vehicles);
+    setStatusMsg('Removed saved route (existing trips were not modified).');
   };
 
   const handleExportXlsx = async () => {
@@ -153,6 +324,17 @@ export default function MileageLogWorkbench() {
 
   const totalMiles = trips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
 
+  const mappingFields: Array<{ key: ColField; label: string }> = [
+    { key: 'date', label: 'Date' },
+    { key: 'vehicleId', label: 'Vehicle' },
+    { key: 'route', label: 'Route' },
+    { key: 'purpose', label: 'Purpose' },
+    { key: 'miles', label: 'Miles' },
+    { key: 'parking', label: 'Parking' },
+    { key: 'odometerStart', label: 'Start Odo' },
+    { key: 'odometerEnd', label: 'End Odo' },
+  ];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
@@ -179,27 +361,51 @@ export default function MileageLogWorkbench() {
         </div>
       </div>
 
-      {/* CSV / Excel Paste Importer */}
+      {/* CSV Upload / Excel Paste Importer with Column Mapping & Row-level Preview */}
       <div className="panel">
         <div className="panel-top">
-          <strong>CSV or Excel paste importer</strong>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <strong>CSV file upload or Excel paste importer</strong>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <label className="btn-white btn-sm" style={{ cursor: 'pointer' }}>
+              Upload .csv file
+              <input type="file" accept=".csv,.txt,text/csv" onChange={handleCsvFileUpload} hidden />
+            </label>
             <button type="button" className="btn-white btn-sm" onClick={handleDuplicateLastMonth}>Copy saved routes as drafts</button>
             {lastBatchId && <button type="button" className="btn-white btn-sm" onClick={handleUndo}>Undo last batch</button>}
           </div>
         </div>
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <label htmlFor="pasteArea" style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            Paste comma- or tab-separated rows: Date (YYYY-MM-DD), Vehicle, Route, Purpose, Miles, Parking, Optional Start Odo, End Odo. P0 does not parse arbitrary .xlsx imports.
+            Upload a <code>.csv</code> or paste comma-/tab-separated rows from Excel. Map columns below before previewing. P0 does not parse arbitrary <code>.xlsx</code> imports.
           </label>
           <textarea
             id="pasteArea"
             rows={4}
             value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
+            onChange={(e) => { setPasteText(e.target.value); setPreview(null); }}
             style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-input)', fontFamily: 'inherit', fontSize: 'var(--t-sm)' }}
           />
+          {parsedTable.headers.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px', background: 'var(--sand-soft)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              {mappingFields.map(({ key, label }) => (
+                <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: 'var(--t-sm)' }}>
+                  <strong>{label}</strong>
+                  <select
+                    value={mapping[key]}
+                    onChange={(e) => setMapping({ ...mapping, [key]: Number(e.target.value) })}
+                    style={{ height: '30px', borderRadius: '6px', border: '1px solid var(--border-input)', background: '#FFF' }}
+                  >
+                    <option value={-1}>(Unmapped)</option>
+                    {parsedTable.headers.map((h, i) => (
+                      <option key={`${key}-${i}`} value={i}>{`${i + 1}: ${h}`}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-white btn-sm" onClick={handleAutoDetect}>Auto-map headers</button>
             <button type="button" className="btn-forest btn-sm" onClick={handlePreview}>Preview import</button>
             {preview && (
               <button type="button" className="btn-white btn-sm" onClick={handleCommit}>
@@ -208,12 +414,91 @@ export default function MileageLogWorkbench() {
             )}
           </div>
           {preview && (
-            <div className="banner banner-warn">
-              <span>
-                Valid: <strong>{preview.validCount}</strong> · Duplicates: <strong>{preview.duplicateCount}</strong> · Errors: <strong>{preview.errorCount}</strong>
-              </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="banner banner-warn">
+                <span>
+                  Valid: <strong>{preview.validCount}</strong> · Duplicates: <strong>{preview.duplicateCount}</strong> · Errors: <strong>{preview.errorCount}</strong>
+                </span>
+              </div>
+              <div className="table-wrap" style={{ maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px' }}>
+                <table className="data-table">
+                  <thead><tr><th>Row #</th><th>Status</th><th>Details</th></tr></thead>
+                  <tbody>
+                    {preview.rows.map((r) => (
+                      <tr key={r.rowNumber} className={r.status === 'error' ? 'has-err' : ''}>
+                        <td className="tnum">{r.rowNumber}</td>
+                        <td style={{ fontWeight: 700, textTransform: 'capitalize', color: r.status === 'valid' ? 'var(--ok)' : r.status === 'duplicate' ? 'var(--warn)' : 'var(--err)' }}>{r.status}</td>
+                        <td>{r.status === 'valid' && r.trip ? `${r.trip.incurredDate} · ${r.trip.vehicleId} · ${r.trip.route} (${formatMiles(r.trip.miles100)} mi)` : r.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Per-Vehicle Mileage Rollup & Route Management */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div className="panel">
+          <div className="panel-top"><strong>Vehicles &amp; mileage rollup ({vehicles.length})</strong></div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>Vehicle</th><th className="num">Biz</th><th className="num">Commute</th><th className="num">Personal</th><th className="num">Subtotal</th><th>Gaps</th></tr></thead>
+              <tbody>
+                {vehicleRollup.map((v) => (
+                  <tr key={v.alias}>
+                    <td><strong>{v.alias}</strong></td>
+                    <td className="num">{formatMiles(v.business)}</td>
+                    <td className="num">{formatMiles(v.commute)}</td>
+                    <td className="num">{formatMiles(v.personal)}</td>
+                    <td className="num" style={{ fontWeight: 700 }}>{formatMiles(v.total)}</td>
+                    <td style={{ fontSize: 'var(--t-sm)', color: v.gapCount > 0 ? 'var(--warn)' : 'var(--muted)' }}>{v.gapCount > 0 ? `${v.gapCount} gap(s)` : 'OK'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px auto', gap: '8px', alignItems: 'end', borderTop: '1px solid var(--border)' }}>
+            <label className="cf">Alias<div className="input-unit"><input placeholder="e.g. Cargo Van" value={newVehAlias} onChange={(e) => setNewVehAlias(e.target.value)} /></div></label>
+            <label className="cf">MPG<div className="input-unit"><input type="number" min="1" value={newVehMpg} onChange={(e) => setNewVehMpg(e.target.value)} className="tnum" /></div></label>
+            <label className="cf">Rate<div className="input-unit"><input type="number" step="0.01" min="0" value={newVehRate} onChange={(e) => setNewVehRate(e.target.value)} className="tnum" /></div></label>
+            <button type="button" className="btn-forest btn-sm" onClick={handleAddVehicle} style={{ height: '38px' }}>Add</button>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-top"><strong>Saved routes ({routes.length})</strong></div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>Route</th><th className="num">1-way mi</th><th>Purpose</th><th /></tr></thead>
+              <tbody>
+                {routes.map((r) => (
+                  <tr key={r.routeId}>
+                    <td><strong>{r.name}</strong><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>{r.origin} → {r.destination}</div></td>
+                    <td className="num">{formatMiles(r.oneWayMiles100)}</td>
+                    <td style={{ textTransform: 'capitalize' }}>{r.purpose}</td>
+                    <td style={{ textAlign: 'right' }}><button type="button" className="btn-white btn-sm" onClick={() => handleDeleteRoute(r.routeId)}>Delete</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'end', borderTop: '1px solid var(--border)' }}>
+            <label className="cf" style={{ gridColumn: '1 / -1' }}>Route name<div className="input-unit"><input placeholder="Office to Warehouse C" value={newRouteName} onChange={(e) => setNewRouteName(e.target.value)} /></div></label>
+            <label className="cf">Origin<div className="input-unit"><input placeholder="Origin" value={newRouteOrigin} onChange={(e) => setNewRouteOrigin(e.target.value)} /></div></label>
+            <label className="cf">Destination<div className="input-unit"><input placeholder="Destination" value={newRouteDest} onChange={(e) => setNewRouteDest(e.target.value)} /></div></label>
+            <label className="cf">One-way mi<div className="input-unit"><input type="number" step="0.1" min="0.1" value={newRouteMiles} onChange={(e) => setNewRouteMiles(e.target.value)} className="tnum" /></div></label>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'end' }}>
+              <select value={newRoutePurpose} onChange={(e) => setNewRoutePurpose(e.target.value as TripPurpose)} style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', background: '#FFF', flex: 1 }}>
+                <option value="business">Business</option>
+                <option value="medical">Medical</option>
+                <option value="charity">Charity</option>
+              </select>
+              <button type="button" className="btn-forest btn-sm" onClick={handleAddRoute} style={{ height: '38px' }}>Save</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -238,7 +523,7 @@ export default function MileageLogWorkbench() {
               persist([
                 {
                   tripId: `manual-${Date.now()}`,
-                  vehicleId: 'Camry Hybrid',
+                  vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
                   incurredDate: '2026-07-15',
                   route: 'New client trip',
                   purpose: 'business',

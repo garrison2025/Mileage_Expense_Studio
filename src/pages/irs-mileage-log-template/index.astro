@@ -24,11 +24,36 @@ import MileageLogWorkbench from '../../components/MileageLogWorkbench';
     <MileageLogWorkbench client:load />
 
     <section class="panel" style="margin-top:28px;">
-      <div class="panel-top"><strong>Common odometer gap example and how to handle it</strong></div>
+      <div class="panel-top">
+        <strong>Blank vs. filled IRS mileage log template preview</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · No watermark</span>
+      </div>
       <div class="panel-body">
-        <p style="margin-top:0; color:var(--muted);">
-          If Vehicle A finishes Trip 1 at odometer reading <strong>1,240</strong> and starts Trip 2 at <strong>1,265</strong>, there is a <strong>25-mile gap</strong>. Those miles may represent personal or commuting driving. The audit check flags the gap without inventing a trip or mixing Vehicle A with Vehicle B readings.
+        <img
+          src="/previews/irs-mileage-log-blank-vs-filled.svg"
+          alt="Free IRS mileage log template comparison showing blank printable mileage log sheet beside a filled 2026 vehicle mileage log with odometer continuity and SUMIF estimates"
+          width="1200"
+          height="540"
+          loading="lazy"
+          style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+        />
+        <p style="margin:12px 0 0; font-size:var(--t-sm); color:var(--muted);">
+          Choose <strong>free printable mileage logs (PDF)</strong> for glovebox recordkeeping, or download the <strong>mileage tracker sheet / mileage reimbursement spreadsheet (XLSX)</strong> with live <code>SUM</code> and <code>SUMIF</code> category formulas. Filled exports always use a separate filename so you never overwrite your blank template.
         </p>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:24px;">
+      <div class="panel-top"><strong>Common odometer gap &amp; rollback example</strong></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Handling a 25-mile odometer gap</h3>
+          <p style="margin:0; color:var(--muted);">If Vehicle A finishes Trip 1 at odometer reading <strong>1,240</strong> and starts Trip 2 at <strong>1,265</strong>, there is a <strong>25-mile gap</strong>. Those miles may represent personal or commuting driving. The vehicle mileage log audit flags the gap without inventing a trip or mixing Vehicle A with Vehicle B readings.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Using this mileage tracker template safely</h3>
+          <p style="margin:0; color:var(--muted);">Paste rows from Excel or upload a <code>.csv</code> file, map columns to Date, Vehicle, Route, Purpose, and Miles or Odometer, and review duplicate or error rows by original line number before committing. All spreadsheet text cells guard against formula injection.</p>
+        </div>
       </div>
     </section>
   </main>

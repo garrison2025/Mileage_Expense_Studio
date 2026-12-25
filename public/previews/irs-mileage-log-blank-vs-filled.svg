@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Blank vs. Filled IRS Mileage Log Template Preview</title>
+  <desc id="d1">Side-by-side preview comparing a blank printable IRS mileage log sheet and a filled 2026 sample log showing odometer continuity, H1 and H2 rates, and an audit gap flag.</desc>
+  <defs>
+    <style>
+      .serif { font-family: Georgia, 'Times New Roman', serif; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: 'Segoe UI', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    </style>
+  </defs>
+  <rect width="1200" height="540" rx="16" fill="#FAF6EE"/>
+  <rect x="1" y="1" width="1198" height="538" rx="15" fill="none" stroke="#E2D7C3" stroke-width="2"/>
+
+  <!-- Left Card: Blank Printable Template -->
+  <g transform="translate(28,28)">
+    <rect width="548" height="484" rx="12" fill="#FFFFFF" stroke="#D9CEB8" stroke-width="1.5"/>
+    <rect width="548" height="68" rx="12" fill="#163A2B"/>
+    <rect y="52" width="548" height="16" fill="#163A2B"/>
+    <text x="22" y="30" class="serif" font-size="20" font-weight="700" fill="#FFFFFF">IRS Mileage Log — Blank Printable</text>
+    <text x="22" y="51" class="sans" font-size="12" fill="#D9E6DF">Vehicle: ___________________   Tax Year: 2026   Page: ____</text>
+
+    <!-- Header Row -->
+    <rect x="16" y="84" width="516" height="32" rx="4" fill="#F2EADB"/>
+    <text x="24" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Date</text>
+    <text x="92" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Route / Destination</text>
+    <text x="256" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Purpose</text>
+    <text x="330" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Odo Start</text>
+    <text x="400" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Odo End</text>
+    <text x="468" y="104" class="sans" font-size="11" font-weight="700" fill="#163A2B">Miles</text>
+
+    <!-- Blank Grid Lines -->
+    <g stroke="#E5DAC6" stroke-width="1">
+      <line x1="16" y1="152" x2="532" y2="152"/>
+      <line x1="16" y1="188" x2="532" y2="188"/>
+      <line x1="16" y1="224" x2="532" y2="224"/>
+      <line x1="16" y1="260" x2="532" y2="260"/>
+      <line x1="16" y1="296" x2="532" y2="296"/>
+      <line x1="16" y1="332" x2="532" y2="332"/>
+      <line x1="16" y1="368" x2="532" y2="368"/>
+      <line x1="16" y1="404" x2="532" y2="404"/>
+      <line x1="84" y1="84" x2="84" y2="404"/>
+      <line x1="248" y1="84" x2="248" y2="404"/>
+      <line x1="322" y1="84" x2="322" y2="404"/>
+      <line x1="392" y1="84" x2="392" y2="404"/>
+      <line x1="460" y1="84" x2="460" y2="404"/>
+    </g>
+
+    <rect x="16" y="418" width="516" height="46" rx="6" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="28" y="445" class="sans" font-size="12" font-weight="600" fill="#163A2B">Page Total Miles: ____________     Parking / Tolls: $___________</text>
+    <text x="415" y="445" class="sans" font-size="10.5" fill="#6E6557">Blank PDF / XLSX</text>
+  </g>
+
+  <!-- Center Arrow Badge -->
+  <g transform="translate(600,270)">
+    <circle r="22" fill="#A05414"/>
+    <path d="M-8 0 H7 M2 -6 L8 0 L2 6" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Right Card: Filled Sample Export -->
+  <g transform="translate(624,28)">
+    <rect width="548" height="484" rx="12" fill="#FFFFFF" stroke="#163A2B" stroke-width="1.5"/>
+    <rect width="548" height="68" rx="12" fill="#EDF3EE"/>
+    <rect y="52" width="548" height="16" fill="#EDF3EE"/>
+    <text x="22" y="30" class="serif" font-size="20" font-weight="700" fill="#163A2B">IRS Mileage Log — Filled Sample (2026)</text>
+    <text x="22" y="51" class="sans" font-size="12" fill="#465A4F">Fictitious data · H1 72.5¢/mi · H2 76¢/mi · Live SUM / SUMIF formulas</text>
+
+    <!-- Header Row -->
+    <rect x="16" y="84" width="516" height="32" rx="4" fill="#163A2B"/>
+    <text x="24" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Date</text>
+    <text x="92" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Vehicle / Route</text>
+    <text x="262" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Purpose</text>
+    <text x="334" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Odo</text>
+    <text x="410" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">Miles</text>
+    <text x="466" y="104" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">IRS Est.</text>
+
+    <!-- Row 1 -->
+    <rect x="16" y="120" width="516" height="44" fill="#FFFFFF"/>
+    <text x="24" y="146" class="mono" font-size="11" fill="#2A2620">2026-06-30</text>
+    <text x="92" y="139" class="sans" font-size="11" font-weight="600" fill="#163A2B">Camry Hybrid</text>
+    <text x="92" y="154" class="sans" font-size="10.5" fill="#6E6557">Office to Regional Client A</text>
+    <text x="262" y="146" class="sans" font-size="11" fill="#163A2B">Business</text>
+    <text x="334" y="146" class="mono" font-size="10.5" fill="#6E6557">11,200–11,300</text>
+    <text x="410" y="146" class="mono" font-size="11" font-weight="600" fill="#2A2620">100.00</text>
+    <text x="466" y="146" class="mono" font-size="11" font-weight="700" fill="#163A2B">$72.50</text>
+    <line x1="16" y1="164" x2="532" y2="164" stroke="#EBE3D3"/>
+
+    <!-- Row 2 -->
+    <rect x="16" y="165" width="516" height="44" fill="#FAF7F0"/>
+    <text x="24" y="191" class="mono" font-size="11" fill="#2A2620">2026-07-01</text>
+    <text x="92" y="184" class="sans" font-size="11" font-weight="600" fill="#163A2B">Camry Hybrid</text>
+    <text x="92" y="199" class="sans" font-size="10.5" fill="#6E6557">Client A to Warehouse B</text>
+    <text x="262" y="191" class="sans" font-size="11" fill="#163A2B">Business</text>
+    <text x="334" y="191" class="mono" font-size="10.5" fill="#6E6557">11,300–11,400</text>
+    <text x="410" y="191" class="mono" font-size="11" font-weight="600" fill="#2A2620">100.00</text>
+    <text x="466" y="191" class="mono" font-size="11" font-weight="700" fill="#163A2B">$76.00</text>
+    <line x1="16" y1="209" x2="532" y2="209" stroke="#EBE3D3"/>
+
+    <!-- Row 3 (Gap Warning) -->
+    <rect x="16" y="210" width="516" height="48" fill="#FFF7ED"/>
+    <text x="24" y="238" class="mono" font-size="11" fill="#2A2620">2026-07-03</text>
+    <text x="92" y="231" class="sans" font-size="11" font-weight="600" fill="#9A3412">Camry Hybrid · 25 mi gap</text>
+    <text x="92" y="246" class="sans" font-size="10.5" fill="#9A3412">Possible personal miles flagged</text>
+    <text x="262" y="238" class="sans" font-size="11" fill="#163A2B">Business</text>
+    <text x="334" y="238" class="mono" font-size="10.5" fill="#9A3412">11,425–11,450</text>
+    <text x="410" y="238" class="mono" font-size="11" font-weight="600" fill="#2A2620">25.00</text>
+    <text x="466" y="238" class="mono" font-size="11" font-weight="700" fill="#163A2B">$19.00</text>
+    <line x1="16" y1="258" x2="532" y2="258" stroke="#FED7AA"/>
+
+    <!-- Row 4 -->
+    <rect x="16" y="259" width="516" height="44" fill="#FFFFFF"/>
+    <text x="24" y="285" class="mono" font-size="11" fill="#2A2620">2026-07-04</text>
+    <text x="92" y="278" class="sans" font-size="11" font-weight="600" fill="#163A2B">Outback Work</text>
+    <text x="92" y="293" class="sans" font-size="10.5" fill="#6E6557">Medical clinic follow-up</text>
+    <text x="262" y="285" class="sans" font-size="11" fill="#6E6557">Medical</text>
+    <text x="334" y="285" class="mono" font-size="10.5" fill="#6E6557">0–100</text>
+    <text x="410" y="285" class="mono" font-size="11" font-weight="600" fill="#2A2620">100.00</text>
+    <text x="466" y="285" class="mono" font-size="11" font-weight="700" fill="#163A2B">$23.50</text>
+    <line x1="16" y1="303" x2="532" y2="303" stroke="#EBE3D3"/>
+
+    <!-- Row 5 -->
+    <rect x="16" y="304" width="516" height="44" fill="#FAF7F0"/>
+    <text x="24" y="330" class="mono" font-size="11" fill="#2A2620">2026-07-05</text>
+    <text x="92" y="323" class="sans" font-size="11" font-weight="600" fill="#163A2B">Outback Work</text>
+    <text x="92" y="338" class="sans" font-size="10.5" fill="#6E6557">Food bank supply delivery</text>
+    <text x="262" y="330" class="sans" font-size="11" fill="#6E6557">Charity</text>
+    <text x="334" y="330" class="mono" font-size="10.5" fill="#6E6557">100–200</text>
+    <text x="410" y="330" class="mono" font-size="11" font-weight="600" fill="#2A2620">100.00</text>
+    <text x="466" y="330" class="mono" font-size="11" font-weight="700" fill="#163A2B">$14.00</text>
+    <line x1="16" y1="348" x2="532" y2="348" stroke="#EBE3D3"/>
+
+    <!-- Summary Strip -->
+    <rect x="16" y="366" width="516" height="42" rx="6" fill="#EDF3EE" stroke="#C6D9CB"/>
+    <text x="28" y="391" class="sans" font-size="12" font-weight="700" fill="#163A2B">Business: 225.00 mi ($167.50) · Medical: 100.00 mi ($23.50) · Charity: 100.00 mi ($14.00)</text>
+
+    <rect x="16" y="418" width="516" height="46" rx="6" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="28" y="445" class="sans" font-size="11.5" fill="#465A4F">Per-trip rounding half-up to $0.01 · Recordkeeping template only (not tax advice)</text>
+  </g>
+</svg>

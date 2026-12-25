@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" role="img" aria-labelledby="t2 d2">
+  <title id="t2">Employee Mileage Reimbursement Form Preview (PDF &amp; XLSX)</title>
+  <desc id="d2">Sample printable employee mileage reimbursement form showing company metadata, itemized business trips, Claimed A, Approved B, Net Paid N, Balance Due reconciliation, and signature block.</desc>
+  <defs>
+    <style>
+      .serif { font-family: Georgia, 'Times New Roman', serif; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: 'Segoe UI', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    </style>
+  </defs>
+  <rect width="1100" height="560" rx="16" fill="#FAF6EE"/>
+  <rect x="28" y="24" width="1044" height="512" rx="12" fill="#FFFFFF" stroke="#D9CEB8" stroke-width="1.5"/>
+
+  <!-- Form Header -->
+  <rect x="28" y="24" width="1044" height="72" rx="12" fill="#163A2B"/>
+  <rect x="28" y="78" width="1044" height="18" fill="#163A2B"/>
+  <text x="56" y="58" class="serif" font-size="24" font-weight="700" fill="#FFFFFF">Employee Mileage Reimbursement Form</text>
+  <text x="56" y="80" class="sans" font-size="12.5" fill="#D9E6DF">Self-recorded claim template · US Letter / A4 printable PDF with repeating headers &amp; atomic signature block</text>
+  <rect x="880" y="42" width="164" height="32" rx="16" fill="#A05414"/>
+  <text x="962" y="62" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#FFFFFF">SAMPLE FORM</text>
+
+  <!-- Metadata Grid -->
+  <g transform="translate(56,114)">
+    <rect width="988" height="62" rx="8" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="18" y="24" class="sans" font-size="11" font-weight="700" fill="#6E6557">COMPANY</text>
+    <text x="18" y="45" class="sans" font-size="14" font-weight="600" fill="#163A2B">Acme Field Services</text>
+    <line x1="250" y1="12" x2="250" y2="50" stroke="#E2D7C3"/>
+    <text x="268" y="24" class="sans" font-size="11" font-weight="700" fill="#6E6557">EMPLOYEE / DEPT</text>
+    <text x="268" y="45" class="sans" font-size="14" font-weight="600" fill="#163A2B">Jordan Lee · Operations</text>
+    <line x1="518" y1="12" x2="518" y2="50" stroke="#E2D7C3"/>
+    <text x="536" y="24" class="sans" font-size="11" font-weight="700" fill="#6E6557">CLAIM PERIOD</text>
+    <text x="536" y="45" class="mono" font-size="14" font-weight="600" fill="#163A2B">2026-06-30 to 2026-07-01</text>
+    <line x1="772" y1="12" x2="772" y2="50" stroke="#E2D7C3"/>
+    <text x="790" y="24" class="sans" font-size="11" font-weight="700" fill="#6E6557">SIGNATURE DATE</text>
+    <text x="790" y="45" class="mono" font-size="14" font-weight="600" fill="#163A2B">2026-07-06</text>
+  </g>
+
+  <!-- A / B / N Strip -->
+  <g transform="translate(56,192)">
+    <rect width="234" height="68" rx="8" fill="#EDF3EE" stroke="#C6D9CB"/>
+    <text x="18" y="26" class="sans" font-size="11.5" font-weight="600" fill="#465A4F">Claimed Amount (A)</text>
+    <text x="18" y="54" class="mono" font-size="24" font-weight="700" fill="#163A2B">$106.00</text>
+
+    <rect x="251" y="0" width="234" height="68" rx="8" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="269" y="26" class="sans" font-size="11.5" font-weight="600" fill="#6E6557">Approved Amount (B)</text>
+    <text x="269" y="54" class="mono" font-size="24" font-weight="700" fill="#163A2B">$100.00</text>
+
+    <rect x="502" y="0" width="234" height="68" rx="8" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="520" y="26" class="sans" font-size="11.5" font-weight="600" fill="#6E6557">Net Paid (N = Pay − Refund)</text>
+    <text x="520" y="54" class="mono" font-size="24" font-weight="700" fill="#163A2B">$60.00</text>
+
+    <rect x="753" y="0" width="235" height="68" rx="8" fill="#FFF7ED" stroke="#F6C99E"/>
+    <text x="771" y="26" class="sans" font-size="11.5" font-weight="600" fill="#9A3412">Balance Due (max(B−N, 0))</text>
+    <text x="771" y="54" class="mono" font-size="24" font-weight="700" fill="#9A3412">$40.00</text>
+  </g>
+
+  <!-- Trips Table -->
+  <g transform="translate(56,278)">
+    <rect width="988" height="34" rx="5" fill="#F2EADB"/>
+    <text x="16" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Date</text>
+    <text x="130" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Business Route &amp; Purpose</text>
+    <text x="500" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Vehicle</text>
+    <text x="640" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Miles</text>
+    <text x="735" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Rate</text>
+    <text x="820" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Parking</text>
+    <text x="910" y="21" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">Claimed</text>
+
+    <text x="16" y="58" class="mono" font-size="12" fill="#2A2620">2026-06-30</text>
+    <text x="130" y="58" class="sans" font-size="12" font-weight="600" fill="#163A2B">Downtown office to Regional Client A (Site review)</text>
+    <text x="500" y="58" class="sans" font-size="12" fill="#6E6557">Camry Hybrid</text>
+    <text x="640" y="58" class="mono" font-size="12" fill="#2A2620">100.00</text>
+    <text x="735" y="58" class="mono" font-size="12" fill="#2A2620">$0.50/mi</text>
+    <text x="820" y="58" class="mono" font-size="12" fill="#2A2620">$6.00</text>
+    <text x="910" y="58" class="mono" font-size="12" font-weight="700" fill="#163A2B">$56.00</text>
+    <line x1="0" y1="74" x2="988" y2="74" stroke="#E5DAC6"/>
+
+    <text x="16" y="100" class="mono" font-size="12" fill="#2A2620">2026-07-01</text>
+    <text x="130" y="100" class="sans" font-size="12" font-weight="600" fill="#163A2B">Regional Client A to Warehouse B (Inventory audit)</text>
+    <text x="500" y="100" class="sans" font-size="12" fill="#6E6557">Camry Hybrid</text>
+    <text x="640" y="100" class="mono" font-size="12" fill="#2A2620">100.00</text>
+    <text x="735" y="100" class="mono" font-size="12" fill="#2A2620">$0.50/mi</text>
+    <text x="820" y="100" class="mono" font-size="12" fill="#2A2620">$0.00</text>
+    <text x="910" y="100" class="mono" font-size="12" font-weight="700" fill="#163A2B">$50.00</text>
+    <line x1="0" y1="116" x2="988" y2="116" stroke="#E5DAC6"/>
+
+    <text x="16" y="140" class="sans" font-size="11.5" fill="#6E6557">Attachments: [x] Parking receipt ($6.00)  [x] Mileage log export  [ ] Toll statement   ·   Unapproved diff (A−B): $6.00</text>
+  </g>
+
+  <!-- Atomic Signature Block -->
+  <g transform="translate(56,436)">
+    <rect width="988" height="78" rx="8" fill="#FAF7F0" stroke="#D9CEB8" stroke-dasharray="5 3"/>
+    <text x="20" y="24" class="sans" font-size="11" font-weight="700" fill="#163A2B">ATOMIC SIGNATURE BLOCK (kept together on page breaks)</text>
+    <line x1="20" y1="54" x2="340" y2="54" stroke="#163A2B" stroke-width="1.2"/>
+    <text x="20" y="69" class="sans" font-size="10.5" fill="#6E6557">Employee Signature</text>
+    <line x1="370" y1="54" x2="500" y2="54" stroke="#163A2B" stroke-width="1.2"/>
+    <text x="370" y="69" class="sans" font-size="10.5" fill="#6E6557">Date</text>
+    <line x1="530" y1="54" x2="820" y2="54" stroke="#163A2B" stroke-width="1.2"/>
+    <text x="530" y="69" class="sans" font-size="10.5" fill="#6E6557">Manager Approval Signature</text>
+    <line x1="850" y1="54" x2="968" y2="54" stroke="#163A2B" stroke-width="1.2"/>
+    <text x="850" y="69" class="sans" font-size="10.5" fill="#6E6557">Date</text>
+  </g>
+</svg>

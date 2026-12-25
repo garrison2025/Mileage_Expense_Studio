@@ -25,12 +25,63 @@ import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
     <ExpenseTrackerWorkbench client:load />
 
     <section class="panel" style="margin-top:28px;">
-      <div class="panel-top"><strong>How to use in Google Sheets</strong></div>
-      <div class="panel-body">
-        <p style="margin:0; color:var(--muted);">
-          Download the <code>.xlsx</code> workbook above, open Google Sheets, and select <strong>File → Import → Upload</strong>. Note: uploading to Google Sheets transfers a copy from your local device to your Google Drive. All formulas recalculate automatically after upload.
-        </p>
+      <div class="panel-top">
+        <strong>Spreadsheet previews — Income &amp; Expense vs. Trip Expense Report</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · Live SUMIFS formulas</span>
+      </div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
+        <figure style="margin:0;">
+          <img
+            src="/previews/business-income-expense-worksheet-preview.svg"
+            alt="Small business income and expense worksheet Excel spreadsheet preview with Schedule C SUMIFS category rollup and separate IRS mileage estimate"
+            width="920"
+            height="520"
+            loading="lazy"
+            style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+          />
+          <figcaption style="margin-top:8px; font-size:var(--t-sm); color:var(--muted);">Business income worksheet &amp; Excel spreadsheet for business expenses (<code>Income &amp; Expense</code> mode).</figcaption>
+        </figure>
+        <figure style="margin:0;">
+          <img
+            src="/previews/trip-expense-report-preview.svg"
+            alt="Trip expense report template spreadsheet preview tracking hotel, meals, parking, and tolls with automatic SUM totals"
+            width="920"
+            height="520"
+            loading="lazy"
+            style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+          />
+          <figcaption style="margin-top:8px; font-size:var(--t-sm); color:var(--muted);">Itemized trip expense report template (<code>Trip Expense</code> mode) with receipt notes.</figcaption>
+        </figure>
       </div>
     </section>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-top:24px;">
+      <section class="panel">
+        <div class="panel-top"><strong>Schedule C organizing labels &amp; duplicate-expense rule</strong></div>
+        <div class="panel-body">
+          <p style="margin-top:0; color:var(--muted);">
+            Designed as a <strong>free business expense tracker</strong> and <strong>1099 expense tracker</strong>, this small business expense sheet organizes income and actual costs using Schedule C labels (Vehicle, Meals, Office, Travel, Supplies, Software, Contract Labor). Income minus actual expenses reports <strong>book cashflow difference</strong> — never taxable profit.
+          </p>
+          <p style="margin-bottom:0; color:var(--muted);">
+            <strong>Common mistake:</strong> adding standard mileage estimates on top of actual fuel receipts for the same vehicle and period. Keep IRS mileage estimates separate, and verify parking or tolls were not entered in both your <a href="/irs-mileage-log-template/" style="color:var(--copper); font-weight:600;">mileage log</a> and this business expense spreadsheet.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-top"><strong>Google Sheets business income &amp; expense template import</strong></div>
+        <div class="panel-body">
+          <ol style="margin:0; padding-left:18px; color:var(--muted); display:flex; flex-direction:column; gap:8px;">
+            <li>Download the blank or filled <code>.xlsx</code> workbook from this page.</li>
+            <li>Open Google Sheets and click <strong>File → Import → Upload</strong>.</li>
+            <li>Select the downloaded <code>.xlsx</code> file and choose <em>Create new spreadsheet</em>.</li>
+            <li>All <code>SUM</code> and <code>SUMIFS</code> formulas recalculate automatically inside Sheets.</li>
+          </ol>
+          <p style="margin:12px 0 0; font-size:var(--t-sm); color:var(--muted);">
+            Privacy note: uploading to Google Sheets transfers a copy from your local browser to your Google Drive.
+          </p>
+        </div>
+      </section>
+    </div>
   </main>
 </BaseLayout>

@@ -1,4 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  loadBrowserWorkspace,
+  saveBrowserWorkspace,
+  type WorkspaceState,
+} from '../core/browser-workspace';
 import { exportExpenseTrackerCsv, triggerTextDownload, type IncomeExpenseCsvRow } from '../core/exporters/csv';
 import { buildExpensePdf } from '../core/exporters/pdf';
 import { buildExpenseWorkbook, triggerBinaryDownload } from '../core/exporters/xlsx';
@@ -14,46 +19,115 @@ const INITIAL_ROWS: IncomeExpenseCsvRow[] = [
   { date: '2026-07-04', type: 'expense', category: 'Meals', description: 'Client lunch meeting', amountCents: 4000 },
 ];
 
+function entrySignature(r: IncomeExpenseCsvRow): string {
+  return `${r.date}|${r.type}|${r.category}|${r.amountCents}|${r.description.trim().toLowerCase()}`;
+}
+
 export default function ExpenseTrackerWorkbench() {
+  const [ws, setWs] = useState<WorkspaceState | null>(null);
   const [mode, setMode] = useState<'income_expense' | 'trip_expense'>('income_expense');
   const [rows, setRows] = useState<IncomeExpenseCsvRow[]>(INITIAL_ROWS);
+  const [filterMonth, setFilterMonth] = useState('');
   const [mileageEstimateDollars, setMileageEstimateDollars] = useState('76.00');
   const [entryDate, setEntryDate] = useState('2026-07-10');
   const [entryType, setEntryType] = useState<'income' | 'expense'>('expense');
   const [entryCat, setEntryCat] = useState('Supplies');
   const [entryDesc, setEntryDesc] = useState('');
   const [entryAmt, setEntryAmt] = useState('25.00');
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [msg, setMsg] = useState<string | null>(null);
+  const [warnMsg, setWarnMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadBrowserWorkspace()
+      .then((loaded) => {
+        setWs(loaded);
+        if (Array.isArray(loaded.bookEntries) && loaded.bookEntries.length > 0) {
+          setRows(loaded.bookEntries);
+        }
+      })
+      .catch(() => setSaveStatus('error'));
+  }, []);
+
+  const persistRows = (nextRows: IncomeExpenseCsvRow[]) => {
+    setRows(nextRows);
+    if (!ws || !ws.autoSave) return;
+    setSaveStatus('saving');
+    const updated: WorkspaceState = { ...ws, bookEntries: nextRows };
+    setWs(updated);
+    saveBrowserWorkspace(updated)
+      .then(() => setSaveStatus('saved'))
+      .catch(() => setSaveStatus('error'));
+  };
+
+  const monthFilteredRows = useMemo(() => {
+    return filterMonth ? rows.filter((r) => r.date.startsWith(filterMonth)) : rows;
+  }, [rows, filterMonth]);
+
+  const visibleRows = useMemo(() => {
+    return mode === 'trip_expense'
+      ? monthFilteredRows.filter((r) => ['Travel', 'Meals', 'Vehicle'].includes(r.category))
+      : monthFilteredRows;
+  }, [monthFilteredRows, mode]);
 
   const totals = useMemo(() => {
-    const incomeCents = rows.filter((r) => r.type === 'income').reduce((s, r) => s + r.amountCents, 0);
-    const actualExpensesCents = rows.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amountCents, 0);
+    const incomeCents = monthFilteredRows.filter((r) => r.type === 'income').reduce((s, r) => s + r.amountCents, 0);
+    const actualExpensesCents = monthFilteredRows.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amountCents, 0);
     const estCents = Math.max(0, Math.round((Number(mileageEstimateDollars) || 0) * 100));
     return calculateBookCashflow({ incomeCents, actualExpensesCents, mileageEstimateCents: estCents });
-  }, [rows, mileageEstimateDollars]);
+  }, [monthFilteredRows, mileageEstimateDollars]);
+
+  const hasVehicleDoubleCountRisk = useMemo(() => {
+    const hasVehicleExpense = monthFilteredRows.some((r) => r.type === 'expense' && r.category === 'Vehicle');
+    return hasVehicleExpense && totals.mileageEstimateSeparateCents > 0;
+  }, [monthFilteredRows, totals.mileageEstimateSeparateCents]);
 
   const byLabel = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of rows) {
+    for (const r of monthFilteredRows) {
       if (r.type !== 'expense') continue;
       m.set(r.category, (m.get(r.category) ?? 0) + r.amountCents);
     }
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
-  }, [rows]);
-
-  const visibleRows = mode === 'trip_expense'
-    ? rows.filter((r) => ['Travel', 'Meals', 'Vehicle'].includes(r.category))
-    : rows;
+  }, [monthFilteredRows]);
 
   const handleAdd = () => {
+    setWarnMsg(null);
     const cents = Math.round((Number(entryAmt) || 0) * 100);
     if (cents <= 0 || !entryDesc.trim()) {
-      setMsg('Enter a description and positive dollar amount.');
+      setWarnMsg('Enter a description and positive dollar amount.');
       return;
     }
-    setRows([{ date: entryDate, type: entryType, category: entryCat, description: entryDesc.trim(), amountCents: cents }, ...rows]);
+    const candidate: IncomeExpenseCsvRow = {
+      date: entryDate,
+      type: entryType,
+      category: entryCat,
+      description: entryDesc.trim(),
+      amountCents: cents,
+    };
+    const sig = entrySignature(candidate);
+    if (rows.some((r) => entrySignature(r) === sig)) {
+      setWarnMsg(`Duplicate blocked: "${candidate.description}" (${formatCents(cents)} on ${candidate.date}) already exists in this ledger.`);
+      return;
+    }
+    persistRows([candidate, ...rows]);
     setEntryDesc('');
     setMsg(`Added ${entryType} entry for ${formatCents(cents)}.`);
+  };
+
+  const handleDelete = (rowToDelete: IncomeExpenseCsvRow) => {
+    const targetIdx = rows.indexOf(rowToDelete);
+    if (targetIdx === -1) return;
+    const next = rows.filter((_, i) => i !== targetIdx);
+    persistRows(next);
+    setMsg(`Removed "${rowToDelete.description}".`);
+  };
+
+  const handleResetSample = () => {
+    persistRows(INITIAL_ROWS);
+    setFilterMonth('');
+    setWarnMsg(null);
+    setMsg('Restored sample income and expense entries.');
   };
 
   const handleExportXlsx = async () => {
@@ -83,14 +157,36 @@ export default function ExpenseTrackerWorkbench() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
+      {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
+      {hasVehicleDoubleCountRisk && (
+        <div className="banner banner-warn" role="alert">
+          <strong>Double-count reminder:</strong> You have an actual <em>Vehicle</em> expense recorded alongside a separate IRS mileage estimate ({formatCents(totals.mileageEstimateSeparateCents)}). Do not combine standard mileage rate and actual gas receipts for the same vehicle and period.
+        </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div className="seg-sliding" data-index={mode === 'trip_expense' ? '1' : '0'} style={{ width: '340px', maxWidth: '100%' }}>
-          <div className="seg-thumb" />
-          <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
-          <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="seg-sliding" data-index={mode === 'trip_expense' ? '1' : '0'} style={{ width: '320px', maxWidth: '100%' }}>
+            <div className="seg-thumb" />
+            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
+            <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
+          </div>
+          <input
+            type="month"
+            aria-label="Filter by month"
+            value={filterMonth}
+            onChange={(e) => setFilterMonth(e.target.value)}
+            style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF' }}
+          />
+          {filterMonth && (
+            <button type="button" className="btn-white btn-sm" onClick={() => setFilterMonth('')}>All months</button>
+          )}
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
+            {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
+          </span>
+          <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>Reset sample</button>
           <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx}>Export filled XLSX</button>
           <button type="button" className="btn-white btn-sm" onClick={handleExportPdf}>Export PDF</button>
           <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export CSV</button>
@@ -107,7 +203,7 @@ export default function ExpenseTrackerWorkbench() {
 
       {/* Quick Entry */}
       <div className="panel">
-        <div className="panel-top"><strong>Add income or expense entry</strong></div>
+        <div className="panel-top"><strong>Add income or expense entry (duplicate-checked)</strong></div>
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '10px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} /></div></label>
           <label className="cf">Type<div className="input-unit"><select value={entryType} onChange={(e) => setEntryType(e.target.value as 'income' | 'expense')}><option value="expense">Expense</option><option value="income">Income</option></select></div></label>
@@ -120,22 +216,31 @@ export default function ExpenseTrackerWorkbench() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 0.7fr)', gap: '20px', alignItems: 'start' }}>
         <div className="panel">
-          <div className="panel-top"><strong>{mode === 'trip_expense' ? 'Trip expense entries' : 'Income and expense entries'}</strong></div>
+          <div className="panel-top">
+            <strong>{mode === 'trip_expense' ? 'Trip expense entries' : 'Income and expense entries'} ({visibleRows.length})</strong>
+          </div>
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>Date</th><th>Type</th><th>Label</th><th>Description</th><th className="num">Amount</th></tr></thead>
+              <thead><tr><th>Date</th><th>Type</th><th>Label</th><th>Description</th><th className="num">Amount</th><th /></tr></thead>
               <tbody>
-                {visibleRows.map((r, i) => (
-                  <tr key={`${r.date}-${i}`}>
-                    <td className="tnum">{r.date}</td>
-                    <td style={{ textTransform: 'capitalize' }}>{r.type}</td>
-                    <td>{r.category}</td>
-                    <td><strong>{r.description}</strong></td>
-                    <td className="num" style={{ fontWeight: 700, color: r.type === 'income' ? 'var(--ok)' : 'var(--ink)' }}>
-                      {r.type === 'expense' ? '-' : '+'}{formatCents(r.amountCents)}
-                    </td>
-                  </tr>
-                ))}
+                {visibleRows.length === 0 ? (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No entries match this mode/month filter.</td></tr>
+                ) : (
+                  visibleRows.map((r, i) => (
+                    <tr key={`${entrySignature(r)}-${i}`}>
+                      <td className="tnum">{r.date}</td>
+                      <td style={{ textTransform: 'capitalize' }}>{r.type}</td>
+                      <td>{r.category}</td>
+                      <td><strong>{r.description}</strong></td>
+                      <td className="num" style={{ fontWeight: 700, color: r.type === 'income' ? 'var(--ok)' : 'var(--ink)' }}>
+                        {r.type === 'expense' ? '-' : '+'}{formatCents(r.amountCents)}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button type="button" className="btn-white btn-sm" onClick={() => handleDelete(r)}>Remove</button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -144,15 +249,19 @@ export default function ExpenseTrackerWorkbench() {
         <div className="panel">
           <div className="panel-top"><strong>By Schedule C label</strong></div>
           <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {byLabel.map(([label, cents]) => (
-              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed var(--border)' }}>
-                <span>{label}</span>
-                <strong className="tnum">{formatCents(cents)}</strong>
-              </div>
-            ))}
+            {byLabel.length === 0 ? (
+              <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>No expense entries in current view.</span>
+            ) : (
+              byLabel.map(([label, cents]) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed var(--border)' }}>
+                  <span>{label}</span>
+                  <strong className="tnum">{formatCents(cents)}</strong>
+                </div>
+              ))
+            )}
             <label className="cf" style={{ marginTop: '10px' }}>
               Separate mileage estimate ($)
-              <div className="input-unit"><input type="number" step="0.01" value={mileageEstimateDollars} onChange={(e) => setMileageEstimateDollars(e.target.value)} className="tnum" /></div>
+              <div className="input-unit"><input type="number" step="0.01" min="0" value={mileageEstimateDollars} onChange={(e) => setMileageEstimateDollars(e.target.value)} className="tnum" /></div>
             </label>
             <p style={{ margin: '6px 0 0', fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
               Do not combine standard mileage rate and actual gas receipts for the same vehicle and period.

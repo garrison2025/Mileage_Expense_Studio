@@ -21,5 +21,40 @@ import ClaimFormWorkbench from '../../components/ClaimFormWorkbench';
       </div>
     </div>
     <ClaimFormWorkbench client:load />
+
+    <section class="panel" style="margin-top:28px;">
+      <div class="panel-top">
+        <strong>Printable mileage reimbursement form preview (PDF &amp; XLSX)</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">US Letter &amp; A4 · Atomic signature block</span>
+      </div>
+      <div class="panel-body">
+        <img
+          src="/previews/mileage-reimbursement-form-preview.svg"
+          alt="Printable employee mileage reimbursement form template preview with company metadata, itemized trips, Claimed Approved Net Paid reconciliation strip, and atomic signature block"
+          width="1100"
+          height="560"
+          loading="lazy"
+          style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+        />
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:24px;">
+      <div class="panel-top"><strong>Reimbursement template guide &amp; common mistake correction</strong></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Claimed (A), Approved (B), and Net Paid (N)</h3>
+          <p style="margin:0; color:var(--muted);">Use this mileage reimbursement template to separate unapproved amounts (<code>A − B</code>) from unpaid balances (<code>max(B − N, 0)</code>) and overpayments (<code>max(N − B, 0)</code>). Refunds reduce net paid without deleting original payout records or silently re-opening claimed miles.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Common mistake: treating blank approval as $0</h3>
+          <p style="margin:0; color:var(--muted);">When a manager has not yet approved your mileage report template, leave Approved (B) blank. The ledger displays <strong>Pending</strong> rather than $0.00 so you never misread a payout received before approval as an overpayment.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Multi-page PDF &amp; attachment checklist</h3>
+          <p style="margin:0; color:var(--muted);">Long claims repeat table headers automatically on each page and keep the employee and manager signature lines together as an atomic block. Record attached parking receipts, toll statements, and log exports right in the form details.</p>
+        </div>
+      </div>
+    </section>
   </main>
 </BaseLayout>

@@ -23,7 +23,7 @@ const jsonLd = {
   <TripCalculatorWorkbench client:load />
 
   <!-- Static crawlable guide & no-JS reference -->
-  <section class="shell" id="how-it-works" style="padding-top:0;">
+  <section class="shell" id="how-it-works" style="padding-top:0; display:flex; flex-direction:column; gap:24px;">
     <div class="panel">
       <div class="panel-top">
         <strong>How to calculate mileage reimbursement (three separate methods)</strong>
@@ -41,6 +41,75 @@ const jsonLd = {
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">3. Fuel cost estimate</h3>
           <p style="margin:0; color:var(--muted);">Miles driven divided by US MPG, multiplied by price per gallon. Parking and tolls are listed separately. Fuel alone does not equal total vehicle operating cost.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-top">
+        <strong>Worked 100-mile same-basis example (July 2026)</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">100 mi · $0.50/mi company rate · 25 MPG · $3.50/gal · $6.00 parking</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Comparison line</th>
+              <th>Formula</th>
+              <th class="num">Amount</th>
+              <th>Scope note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Employer reimbursement</strong></td>
+              <td class="tnum">100 × $0.50 + $6.00 parking</td>
+              <td class="num" style="font-weight:700;">$56.00</td>
+              <td>Mileage portion alone is $50.00</td>
+            </tr>
+            <tr>
+              <td><strong>IRS mileage estimate (2026 H2)</strong></td>
+              <td class="tnum">100 × $0.76</td>
+              <td class="num" style="font-weight:700;">$76.00</td>
+              <td>Separate benchmark; never added to employer pay</td>
+            </tr>
+            <tr>
+              <td><strong>Gasoline cost only</strong></td>
+              <td class="tnum">100 ÷ 25 × $3.50</td>
+              <td class="num" style="font-weight:700;">$14.00</td>
+              <td>Trip cash outlay with parking is $20.00</td>
+            </tr>
+            <tr>
+              <td><strong>Same-basis difference (excl. parking)</strong></td>
+              <td class="tnum">$50.00 − $14.00</td>
+              <td class="num" style="font-weight:700; color:var(--ok);">+$36.00</td>
+              <td>Compares equal miles and equal add-on scope</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-top">
+        <strong>Frequently asked questions — mileage reimbursement &amp; gas calculator</strong>
+      </div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">How to calculate mileage for reimbursement?</h3>
+          <p style="margin:0; color:var(--muted);">Multiply verified business miles by your employer's per-mile rate (mileage pay), then add any policy-approved parking or tolls. Never add the IRS standard rate estimate and actual fuel cost on top of the claim.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">How to calculate mileage rate vs. IRS rate?</h3>
+          <p style="margin:0; color:var(--muted);">Companies may set their own mileage rate or adopt the IRS benchmark. Using this free mileage reimbursement calculator 2026 edition, enter your company rate alongside the IRS period (72.5¢ H1 or 76¢ H2) to inspect the difference side by side.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">How does the gas and mileage reimbursement calculator work?</h3>
+          <p style="margin:0; color:var(--muted);">Expand <em>Parking, tolls &amp; fuel assumptions</em> to enter your vehicle MPG and gas price per gallon. Fuel cost uses <code>miles ÷ MPG × price</code>, while your business mileage calculator result stays independent so missing MPG never produces a false zero.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Can I save trips to a mileage log or claim form?</h3>
+          <p style="margin:0; color:var(--muted);">Yes. Add trips directly into the local ledger, switch between the three sample datasets without overwriting drafts, and carry confirmed business trips straight into your <a href="/irs-mileage-log-template/" style="color:var(--copper); font-weight:600;">IRS mileage log template</a> or <a href="/mileage-reimbursement-form/" style="color:var(--copper); font-weight:600;">mileage reimbursement form</a>.</p>
         </div>
       </div>
     </div>

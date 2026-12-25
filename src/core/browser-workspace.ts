@@ -1,5 +1,6 @@
 import type { TripRecord, ExpenseTransferRecord } from './ledger';
 import type { ClaimRecord, ReimbursementEvent } from './claims';
+import type { IncomeExpenseCsvRow } from './exporters/csv';
 import { openWorkspaceDb, PRODUCT_ID, SCHEMA_VERSION, type WorkspaceBackup } from './storage';
 
 export interface VehicleProfile {
@@ -31,6 +32,7 @@ export interface WorkspaceState {
   companyRate: number;
   mpg: number;
   gasPrice: number;
+  bookEntries?: IncomeExpenseCsvRow[];
 }
 
 export const DEFAULT_VEHICLES: VehicleProfile[] = [
@@ -95,7 +97,7 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
     readAll<ReimbursementEvent>(tx.objectStore('reimbursements')),
     readAll<VehicleProfile>(tx.objectStore('vehicles')),
     readAll<SavedRoute>(tx.objectStore('routes')),
-    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number }>(tx.objectStore('profiles')),
+    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number; bookEntries?: IncomeExpenseCsvRow[] }>(tx.objectStore('profiles')),
   ]);
   db.close();
   const settings = profiles.find((p) => p.profileId === 'default');
@@ -110,6 +112,7 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
     companyRate: settings?.companyRate ?? 0.5,
     mpg: settings?.mpg ?? 25,
     gasPrice: settings?.gasPrice ?? 3.5,
+    bookEntries: settings?.bookEntries,
   };
 }
 
@@ -135,6 +138,7 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
       companyRate: state.companyRate,
       mpg: state.mpg,
       gasPrice: state.gasPrice,
+      bookEntries: state.bookEntries,
       updatedAt: new Date().toISOString(),
     });
     tx.oncomplete = () => resolve();

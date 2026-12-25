@@ -20,15 +20,21 @@ import { formatCents, formatMiles } from '../core/money';
 
 export default function ClaimFormWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
-  const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales.slice(0, 2));
+  const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
   const [claims, setClaims] = useState<ClaimRecord[]>([]);
   const [events, setEvents] = useState<ReimbursementEvent[]>([]);
 
   const [company, setCompany] = useState('Acme Field Services');
   const [employee, setEmployee] = useState('Jordan Lee');
   const [department, setDepartment] = useState('Operations');
-  const [period, setPeriod] = useState('2026-06-30 to 2026-07-01');
+  const [fromDate, setFromDate] = useState('2026-06-01');
+  const [toDate, setToDate] = useState('2026-07-31');
+  const [signDate, setSignDate] = useState('2026-07-06');
+  const [attachments, setAttachments] = useState('Parking receipts, Mileage log export');
   const [paper, setPaper] = useState<PaperSize>('LETTER');
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [confirmExcluded, setConfirmExcluded] = useState(false);
+
   const [approvedInput, setApprovedInput] = useState('');
   const [payInput, setPayInput] = useState('20.00');
   const [refundInput, setRefundInput] = useState('5.00');
@@ -53,19 +59,32 @@ export default function ClaimFormWorkbench() {
     }
   };
 
-  const validBusinessTrips = useMemo(() => {
+  const tripsInRange = useMemo(() => {
     return trips.filter((t) => {
+      if (fromDate && t.incurredDate < fromDate) return false;
+      if (toDate && t.incurredDate > toDate) return false;
+      return true;
+    });
+  }, [trips, fromDate, toDate]);
+
+  const validBusinessTrips = useMemo(() => {
+    return tripsInRange.filter((t) => {
       if (t.purpose !== 'business') return false;
       if (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) return false;
       return true;
     });
-  }, [trips]);
+  }, [tripsInRange]);
 
-  const excludedCount = trips.length - validBusinessTrips.length;
+  const selectedBusinessTrips = useMemo(() => {
+    return validBusinessTrips.filter((t) => selectedIds[t.tripId] !== false);
+  }, [validBusinessTrips, selectedIds]);
+
+  const excludedCount = tripsInRange.length - validBusinessTrips.length;
   const companyRate = ws?.companyRate ?? 0.5;
+  const period = `${fromDate || 'Start'} to ${toDate || 'End'}`;
 
   const claimedTotalCents = useMemo(() => {
-    return validBusinessTrips.reduce((sum, t) => {
+    return selectedBusinessTrips.reduce((sum, t) => {
       const c = calculateTrip({
         incurredDate: t.incurredDate,
         purpose: t.purpose,
@@ -79,7 +98,7 @@ export default function ClaimFormWorkbench() {
       });
       return sum + (c.employer.totalCents ?? 0);
     }, 0);
-  }, [validBusinessTrips, companyRate]);
+  }, [selectedBusinessTrips, companyRate]);
 
   const activeClaim: ClaimRecord = claims[0] ?? {
     claimId: 'claim-draft-1',
@@ -93,7 +112,20 @@ export default function ClaimFormWorkbench() {
 
   const reconciliation = reconcileClaim(activeClaim, events);
 
+  const ensureExclusionConfirmed = () => {
+    if (excludedCount > 0 && !confirmExcluded) {
+      setMsg(`Please check the confirmation box below acknowledging ${excludedCount} excluded non-business or invalid trip(s) before submitting or exporting.`);
+      return false;
+    }
+    return true;
+  };
+
+  const toggleTrip = (tripId: string) => {
+    setSelectedIds((prev) => ({ ...prev, [tripId]: prev[tripId] === false ? true : false }));
+  };
+
   const handleConfirmSubmitted = () => {
+    if (!ensureExclusionConfirmed()) return;
     const submitted: ClaimRecord = {
       claimId: activeClaim.claimId === 'claim-draft-1' ? `cl-${Date.now()}` : activeClaim.claimId,
       sourceId: 'workspace-trips',
@@ -183,11 +215,12 @@ export default function ClaimFormWorkbench() {
   };
 
   const handleExportPdf = async () => {
+    if (!ensureExclusionConfirmed()) return;
     const bytes = await buildMileagePdf({
       title: 'Employee Mileage Reimbursement Form',
       subtitle: 'Self-recorded claim form with signature block. Not an online approval submission.',
       paper,
-      trips: validBusinessTrips,
+      trips: selectedBusinessTrips,
       companyRate,
       includeSignature: true,
       metaFields: [
@@ -195,6 +228,8 @@ export default function ClaimFormWorkbench() {
         ['Employee', employee],
         ['Department', department],
         ['Period', period],
+        ['Signature date', signDate],
+        ['Attachments', attachments || 'None listed'],
       ],
       summaryLines: [
         ['Claimed Amount (A)', formatCents(reconciliation.claimedCents)],
@@ -213,7 +248,7 @@ export default function ClaimFormWorkbench() {
       employee,
       department,
       period,
-      trips: validBusinessTrips,
+      trips: selectedBusinessTrips,
       companyRate,
       approvedCents: reconciliation.approvedCents,
       netPaidCents: reconciliation.netPaidCents,
@@ -226,10 +261,14 @@ export default function ClaimFormWorkbench() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {excludedCount > 0 && (
-        <div className="banner banner-warn">
+        <div className="banner banner-warn" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <span>
-            {excludedCount} non-business or invalid trip(s) are automatically excluded from this formal claim form. Resolve errors in the <a href="/irs-mileage-log-template/" style={{ color: 'var(--forest)', fontWeight: 700 }}>Mileage log</a> if needed.
+            {excludedCount} non-business or invalid trip(s) in this period are excluded from the formal claim. Resolve issues in the <a href="/irs-mileage-log-template/" style={{ color: 'var(--forest)', fontWeight: 700 }}>Mileage log</a> if needed.
           </span>
+          <label style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', fontWeight: 600, cursor: 'pointer' }}>
+            <input type="checkbox" checked={confirmExcluded} onChange={(e) => setConfirmExcluded(e.target.checked)} />
+            Confirm excluding {excludedCount} trip(s)
+          </label>
         </div>
       )}
 
@@ -254,11 +293,14 @@ export default function ClaimFormWorkbench() {
             <button type="button" className="btn-white btn-sm" onClick={handleExportXlsx}>Export XLSX</button>
           </div>
         </div>
-        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
           <label className="cf">Company<div className="input-unit"><input value={company} onChange={(e) => setCompany(e.target.value)} /></div></label>
           <label className="cf">Employee<div className="input-unit"><input value={employee} onChange={(e) => setEmployee(e.target.value)} /></div></label>
           <label className="cf">Department<div className="input-unit"><input value={department} onChange={(e) => setDepartment(e.target.value)} /></div></label>
-          <label className="cf">Period<div className="input-unit"><input value={period} onChange={(e) => setPeriod(e.target.value)} /></div></label>
+          <label className="cf">Signature date<div className="input-unit"><input type="date" value={signDate} onChange={(e) => setSignDate(e.target.value)} /></div></label>
+          <label className="cf">Period start<div className="input-unit"><input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></div></label>
+          <label className="cf">Period end<div className="input-unit"><input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></div></label>
+          <label className="cf" style={{ gridColumn: '1 / -1' }}>Attachments checklist / notes<div className="input-unit"><input value={attachments} onChange={(e) => setAttachments(e.target.value)} placeholder="e.g. Parking receipts, Toll statements, Mileage log export" /></div></label>
         </div>
       </div>
 
@@ -303,22 +345,29 @@ export default function ClaimFormWorkbench() {
         )}
       </div>
 
-      {/* Included Trips */}
+      {/* Included Trips with checkboxes */}
       <div className="panel">
-        <div className="panel-top"><strong>Included business trips ({validBusinessTrips.length})</strong></div>
+        <div className="panel-top">
+          <strong>Select business trips for this claim ({selectedBusinessTrips.length} of {validBusinessTrips.length} selected)</strong>
+        </div>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Date</th><th>Vehicle</th><th>Route</th><th className="num">Miles</th><th className="num">Parking</th></tr></thead>
+            <thead><tr><th style={{ width: '40px' }}>Incl.</th><th>Date</th><th>Vehicle</th><th>Route</th><th className="num">Miles</th><th className="num">Parking</th></tr></thead>
             <tbody>
-              {validBusinessTrips.map((t) => (
-                <tr key={t.tripId}>
-                  <td className="tnum">{t.incurredDate}</td>
-                  <td>{t.vehicleId}</td>
-                  <td><strong>{t.route}</strong></td>
-                  <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
-                  <td className="num">{formatCents(t.parkingTollsCents)}</td>
-                </tr>
-              ))}
+              {validBusinessTrips.length === 0 ? (
+                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No valid business trips in the selected date period.</td></tr>
+              ) : (
+                validBusinessTrips.map((t) => (
+                  <tr key={t.tripId}>
+                    <td><input type="checkbox" aria-label={`Include ${t.route}`} checked={selectedIds[t.tripId] !== false} onChange={() => toggleTrip(t.tripId)} /></td>
+                    <td className="tnum">{t.incurredDate}</td>
+                    <td>{t.vehicleId}</td>
+                    <td><strong>{t.route}</strong></td>
+                    <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                    <td className="num">{formatCents(t.parkingTollsCents)}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
