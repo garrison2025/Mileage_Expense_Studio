@@ -244,7 +244,10 @@ export default function ExpenseTrackerWorkbench() {
             aria-label="Tracker mode"
           >
             <div className="seg-thumb" aria-hidden="true" />
-            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
+            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>
+              <span className="lbl-full">Income &amp; Expense</span>
+              <span className="lbl-short">Income &amp; Exp</span>
+            </button>
             <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
             <button type="button" aria-pressed={mode === 'petty_cash'} onClick={() => setMode('petty_cash')}>Petty Cash</button>
           </div>

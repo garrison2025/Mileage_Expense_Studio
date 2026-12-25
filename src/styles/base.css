@@ -463,6 +463,7 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
 }
 .seg-sliding button:hover { color: var(--ink); }
 .seg-sliding button[aria-pressed="true"] { color: var(--forest); }
+.lbl-short { display: none; }
 
 /* Sculpted Range Slider */
 .range-craft {
@@ -679,6 +680,11 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   .toast { left: 16px; right: 16px; bottom: 82px; justify-content: center; }
   .seg-sliding-3 { max-width: 100%; }
   .seg-sliding-3 button { padding: 0 6px; font-size: 0.78rem; }
+}
+
+@media (max-width: 440px) {
+  .lbl-full { display: none; }
+  .lbl-short { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {
