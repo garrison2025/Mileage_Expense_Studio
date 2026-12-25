@@ -24,7 +24,7 @@ const jsonLd = {
 
   <!-- Static crawlable guide & no-JS reference -->
   <section class="shell" id="how-it-works" style="padding-top:0; display:flex; flex-direction:column; gap:24px;">
-    <div class="panel">
+    <div class="panel reveal">
       <div class="panel-top">
         <strong>How to calculate mileage reimbursement (three separate methods)</strong>
         <a href="/irs-mileage-rate/" style="color:var(--copper); font-weight:600; font-size:var(--t-sm); text-decoration:none;">View full IRS rate table →</a>
@@ -45,7 +45,7 @@ const jsonLd = {
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel reveal">
       <div class="panel-top">
         <strong>Worked 100-mile same-basis example (July 2026)</strong>
         <span style="font-size:var(--t-sm); color:var(--muted);">100 mi · $0.50/mi company rate · 25 MPG · $3.50/gal · $6.00 parking</span>
@@ -90,7 +90,7 @@ const jsonLd = {
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel reveal">
       <div class="panel-top">
         <strong>Frequently asked questions</strong>
       </div>
@@ -138,7 +138,11 @@ const jsonLd = {
   .mes-hero-actions { grid-area: actions; align-self: start; }
   .mes-calc-card {
     grid-area: card; background: var(--card); border: 1px solid #E2D7C3; border-radius: 18px;
-    padding: 24px 26px 22px; box-shadow: 0 18px 44px rgba(22,58,43,0.14), 0 2px 6px rgba(22,58,43,0.05);
+    padding: 24px 26px 22px; box-shadow: var(--shadow-lg);
+    transition: box-shadow 220ms var(--ease);
+  }
+  .mes-calc-card:focus-within {
+    box-shadow: 0 24px 56px rgba(22, 58, 43, 0.16), 0 4px 12px rgba(22, 58, 43, 0.06);
   }
   .mes-hero h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(2.35rem, 4.1vw, 3.45rem); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; color: var(--forest); max-width: 12ch; }
   .mes-hero-copy { margin: 14px 0 0; font-size: var(--t-body); line-height: 1.55; color: var(--ink); max-width: 44ch; }
@@ -175,9 +179,15 @@ const jsonLd = {
   .answers-head strong { color: var(--forest); }
   .answers-head span { color: var(--muted); }
   .answers-grid { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .ans-card { padding: 13px 13px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--sand-soft); cursor: pointer; text-align: left; transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 140ms var(--ease); }
-  .ans-card:hover { border-color: var(--copper); transform: translateY(-1px); }
-  .ans-card.active { background: var(--forest); border-color: var(--forest); color: #FFFFFF; box-shadow: 0 6px 14px rgba(22,58,43,0.22); }
+  .ans-card { padding: 13px 13px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--sand-soft); cursor: pointer; text-align: left; transition: background-color 180ms var(--ease), border-color 180ms var(--ease), transform 160ms var(--ease), box-shadow 180ms var(--ease); }
+  .ans-card:hover { border-color: var(--copper); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(22, 58, 43, 0.08); }
+  .ans-card.active {
+    background: linear-gradient(155deg, #1D4A37 0%, var(--forest) 100%);
+    border-color: var(--forest);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(22, 58, 43, 0.25), inset 0 1px 0 rgba(242, 206, 140, 0.26);
+  }
   .ans-lbl { font-size: var(--t-sm); font-weight: 600; color: var(--copper); }
   .ans-card.active .ans-lbl { color: #F2CE8C; }
   .ans-val { margin: 4px 0 3px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -189,15 +199,17 @@ const jsonLd = {
   .cc-actions { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   .tool-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
-  .t-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 14px 16px; border-radius: 14px; background: #FFFFFF; border: 1.5px solid var(--border); box-shadow: 0 3px 10px rgba(22,58,43,0.05); text-decoration: none; color: var(--ink); transition: transform 160ms var(--ease), border-color 160ms var(--ease), background-color 160ms var(--ease); }
-  .t-card:hover { transform: translateY(-2px); border-color: var(--copper); }
-  .t-card.is-current { border-color: var(--forest); background: var(--sand-soft); box-shadow: 0 4px 14px rgba(22,58,43,0.1); }
+  .t-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 14px 16px; border-radius: 14px; background: #FFFFFF; border: 1.5px solid var(--border); box-shadow: var(--shadow-sm); text-decoration: none; color: var(--ink); transition: transform 180ms var(--ease), border-color 180ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease); }
+  .t-card:hover { transform: translateY(-3px); border-color: var(--copper); box-shadow: var(--shadow-md); }
+  .t-card.is-current { border-color: var(--forest); background: var(--sand-soft); box-shadow: 0 6px 18px rgba(22,58,43,0.1); }
   .t-icon { width: 70px; height: 70px; border-radius: 11px; overflow: hidden; flex-shrink: 0; background: #FAF6EE; }
-  .t-icon img { width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; }
+  .t-icon img { width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; transition: transform 240ms var(--ease); }
+  .t-card:hover .t-icon img { transform: scale(1.07); }
   .t-body { flex: 1; padding-bottom: 16px; padding-right: 26px; }
   .t-body h3 { margin: 0 0 3px; font-family: var(--font-serif); font-size: var(--t-h); color: var(--forest); line-height: 1.18; }
   .t-body p { margin: 0; font-size: var(--t-sm); color: var(--muted); line-height: 1.35; }
-  .t-arrow { position: absolute; right: 11px; bottom: 11px; width: 26px; height: 26px; border-radius: 50%; border: 1.3px solid var(--copper); color: var(--copper); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .t-arrow { position: absolute; right: 11px; bottom: 11px; width: 26px; height: 26px; border-radius: 50%; border: 1.3px solid var(--copper); color: var(--copper); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; transition: transform 180ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease); }
+  .t-card:hover .t-arrow { transform: translateX(2px); }
   .t-card.is-current .t-arrow { background: var(--copper-fill); color: #FFFFFF; border-color: var(--copper-fill); }
 
   .wb-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -205,10 +217,11 @@ const jsonLd = {
   .wb-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .wb-tools select { height: 34px; border: 1px solid var(--border-input); border-radius: 8px; padding: 0 10px; background: #FFFFFF; font-size: var(--t-sm); }
   .wb-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.8fr); gap: 20px; align-items: start; }
+  .wb-sticky { position: sticky; top: 82px; }
   .sub-line { font-size: var(--t-sm); color: var(--muted); margin-top: 2px; }
   .insp { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-  .insp-row { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: #FAF7F0; }
-  .insp-row.active { border-color: var(--forest); background: #EDF3EE; }
+  .insp-row { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: #FAF7F0; transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 140ms var(--ease); }
+  .insp-row.active { border-color: var(--forest); background: var(--forest-tint); }
   .insp-row strong { font-size: var(--t-body); color: var(--forest); display: block; }
   .insp-row small { font-size: var(--t-sm); color: var(--muted); }
   .insp-num { font-size: 1.2rem; font-weight: 700; color: var(--forest); font-variant-numeric: tabular-nums; }
@@ -221,6 +234,7 @@ const jsonLd = {
     .mes-hero-inner { grid-template-columns: 1fr; grid-template-areas: "intro" "card" "actions"; gap: 20px; }
     .tool-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .wb-grid { grid-template-columns: 1fr; }
+    .wb-sticky { position: static; }
   }
   @media (max-width: 640px) {
     .mes-hero-inner { padding: 24px 16px 32px; }

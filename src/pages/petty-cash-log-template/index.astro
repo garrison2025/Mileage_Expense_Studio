@@ -23,7 +23,7 @@ import PettyCashWorkbench from '../../components/PettyCashWorkbench';
 
     <PettyCashWorkbench client:load />
 
-    <section class="panel" style="margin-top:28px;">
+    <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
         <strong>Petty cash log template preview</strong>
         <span style="font-size:var(--t-sm); color:var(--muted);">Imprest running balance · Fictitious sample</span>
@@ -35,12 +35,12 @@ import PettyCashWorkbench from '../../components/PettyCashWorkbench';
           width="980"
           height="500"
           loading="lazy"
-          style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+          class="preview-frame"
         />
       </div>
     </section>
 
-    <section class="panel" style="margin-top:24px;">
+    <section class="panel reveal" style="margin-top:24px;">
       <div class="panel-top"><strong>How imprest petty cash reconciliation works</strong></div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
         <div>

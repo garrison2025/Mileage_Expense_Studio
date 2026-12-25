@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { estimateBookkeepingPrice, type BookkeepingServiceTier } from '../core/bookkeeping-estimator';
 import { formatCents } from '../core/money';
+import { useAnimatedCents } from './useAnimatedCents';
 
 export default function BookkeepingCalculator() {
   const [monthlyTransactions, setMonthlyTransactions] = useState('120');
@@ -24,6 +25,10 @@ export default function BookkeepingCalculator() {
       }),
     [monthlyTransactions, bankAndCardAccounts, serviceTier, includePayroll, payrollEmployees, accrualAccounting, catchUpMonths]
   );
+
+  const animLow = useAnimatedCents(estimate.monthlyLowCents);
+  const animHigh = useAnimatedCents(estimate.monthlyHighCents);
+  const animMid = useAnimatedCents(estimate.monthlyMidCents);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -87,10 +92,10 @@ export default function BookkeepingCalculator() {
             <div>
               <div style={{ fontSize: 'var(--t-sm)', color: 'var(--copper)', fontWeight: 600 }}>Typical US monthly cost</div>
               <strong className="tnum" style={{ fontSize: '1.85rem', color: 'var(--forest)', display: 'block', lineHeight: 1.15 }}>
-                {formatCents(estimate.monthlyLowCents)} – {formatCents(estimate.monthlyHighCents)}
+                {formatCents(animLow)} – {formatCents(animHigh)}
               </strong>
               <div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)', marginTop: '4px' }}>
-                Midpoint: <strong>{formatCents(estimate.monthlyMidCents)}/mo</strong> ({formatCents(estimate.annualMidCents)}/yr)
+                Midpoint: <strong>{formatCents(animMid)}/mo</strong> ({formatCents(estimate.annualMidCents)}/yr)
               </div>
             </div>
 

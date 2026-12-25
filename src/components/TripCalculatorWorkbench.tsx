@@ -16,6 +16,7 @@ import {
   milesToHundredths,
 } from '../core/money';
 import { getLatestCoveredDate, type TripPurpose } from '../core/rates';
+import { useAnimatedCents } from './useAnimatedCents';
 
 const QUICK_SAMPLES = [
   { miles: '100', rate: '0.50', date: '2026-07-15', purpose: 'business' as TripPurpose, park: '6.00', mpg: '25', gas: '3.50', mode: 'distance' as const, rt: false },
@@ -274,6 +275,11 @@ export default function TripCalculatorWorkbench() {
   const sliderVal = inputMode === 'odometer'
     ? Math.min(500, Math.max(0, Math.round(quickCalc.effectiveMiles100 / 100)))
     : Math.min(500, Math.max(0, Math.round(Number(miles) || 0)));
+  const sliderPct = `${Math.min(100, Math.max(0, (sliderVal / 500) * 100))}%`;
+
+  const animEmployerCents = useAnimatedCents(quickCalc.errors.length ? null : quickCalc.employer.totalCents);
+  const animIrsCents = useAnimatedCents(quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? null : quickCalc.irs.cents);
+  const animFuelCents = useAnimatedCents(quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? null : quickCalc.fuel.cents);
 
   return (
     <>
@@ -281,14 +287,14 @@ export default function TripCalculatorWorkbench() {
         <div className="mes-hero-bg" aria-hidden="true" />
         <div className="mes-hero-veil" aria-hidden="true" />
         <div className="mes-hero-inner">
-          <div className="mes-hero-intro">
+          <div className="mes-hero-intro hero-enter-1">
             <h1>Price every work trip, three ways</h1>
             <p className="mes-hero-copy">
               <strong>For employees and the self-employed.</strong> Enter your miles and company rate to compare employer reimbursement, the IRS estimate, and fuel cost side by side. Pick one, never add them.
             </p>
           </div>
 
-          <div className="mes-hero-actions">
+          <div className="mes-hero-actions hero-enter-2">
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               <a className="btn-forest" href="#calcCard">Calculate a trip ↓</a>
               <a className="btn-white" href="#how-it-works">How it works</a>
@@ -303,7 +309,7 @@ export default function TripCalculatorWorkbench() {
           </div>
 
           {/* Elevated Zero-Jump Trip Calculator Card */}
-          <div className="mes-calc-card" id="calcCard" aria-label="Trip calculator">
+          <div className="mes-calc-card hero-enter-3" id="calcCard" aria-label="Trip calculator">
             <div className="cc-head">
               <div>
                 <h2>Trip calculator</h2>
@@ -383,6 +389,8 @@ export default function TripCalculatorWorkbench() {
               <span>{inputMode === 'odometer' ? 'Odometer span' : 'Distance slider'}</span>
               <input
                 type="range"
+                className="range-craft"
+                style={{ '--slider-pct': sliderPct } as React.CSSProperties}
                 min={0}
                 max={500}
                 step={1}
@@ -404,7 +412,11 @@ export default function TripCalculatorWorkbench() {
                     · {formatCents(Math.max(0, Math.round((Number(parking) || 0) * 100)))} parking · {mpg || 0} MPG
                   </span>
                 </div>
-                <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--forest)' }}>{accOpen ? '−' : '+'}</span>
+                <span className="acc-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
               </button>
               <div className={`acc-collapse ${accOpen ? 'is-open' : ''}`}>
                 <div className="acc-collapse-inner">
@@ -479,7 +491,7 @@ export default function TripCalculatorWorkbench() {
               <button type="button" className={`ans-card ${activeMode === 'employer' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'employer'} onClick={() => setActiveMode('employer')}>
                 <div className="ans-lbl">Employer</div>
                 <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length ? 'is-err' : ''}`}>
-                  {quickCalc.errors.length ? 'Check input' : formatCents(quickCalc.employer.totalCents)}
+                  {quickCalc.errors.length ? 'Check input' : formatCents(animEmployerCents)}
                 </div>
                 <div className="ans-sub">
                   {purpose !== 'business'
@@ -497,7 +509,7 @@ export default function TripCalculatorWorkbench() {
               <button type="button" className={`ans-card ${activeMode === 'irs' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'irs'} onClick={() => setActiveMode('irs')}>
                 <div className="ans-lbl">IRS estimate</div>
                 <div key={`i-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.irs.status !== 'ok' ? 'is-err' : ''}`}>
-                  {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(quickCalc.irs.cents)}
+                  {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(animIrsCents)}
                 </div>
                 <div className="ans-sub">
                   {quickCalc.irs.rate
@@ -511,7 +523,7 @@ export default function TripCalculatorWorkbench() {
               <button type="button" className={`ans-card ${activeMode === 'fuel' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'fuel'} onClick={() => setActiveMode('fuel')}>
                 <div className="ans-lbl">Fuel cost</div>
                 <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
-                  {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(quickCalc.fuel.cents)}
+                  {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(animFuelCents)}
                 </div>
                 <div className="ans-sub">{quickCalc.fuel.status === 'unavailable' ? 'Enter MPG above 0' : `Gasoline only · ${mpg} MPG`}</div>
               </button>
@@ -677,7 +689,7 @@ export default function TripCalculatorWorkbench() {
               </div>
             </div>
 
-            <aside className="panel" id="claim">
+            <aside className="panel wb-sticky" id="claim">
               <div className="panel-top">
                 <strong>Summary and claim control</strong>
                 <span style={{ color: 'var(--muted)', fontSize: 'var(--t-sm)' }}>Draft</span>
@@ -749,7 +761,14 @@ export default function TripCalculatorWorkbench() {
         <button type="button" className="btn-forest" onClick={handleAddTrip}>Save and next trip</button>
       </div>
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2CE8C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>{toast}</span>
+        </div>
+      )}
     </>
   );
 }

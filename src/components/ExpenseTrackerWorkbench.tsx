@@ -237,10 +237,17 @@ export default function ExpenseTrackerWorkbench() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '11px', background: 'var(--sand)', flexWrap: 'wrap' }} role="group" aria-label="Tracker mode">
-            <button type="button" className={mode === 'income_expense' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
-            <button type="button" className={mode === 'trip_expense' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
-            <button type="button" className={mode === 'petty_cash' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'petty_cash'} onClick={() => setMode('petty_cash')}>Petty Cash</button>
+          <div
+            className="seg-sliding seg-sliding-3"
+            data-index={mode === 'income_expense' ? '0' : mode === 'trip_expense' ? '1' : '2'}
+            style={{ width: '400px', maxWidth: '100%' }}
+            role="group"
+            aria-label="Tracker mode"
+          >
+            <div className="seg-thumb" aria-hidden="true" />
+            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
+            <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
+            <button type="button" aria-pressed={mode === 'petty_cash'} onClick={() => setMode('petty_cash')}>Petty Cash</button>
           </div>
           {mode !== 'petty_cash' && (
             <>
@@ -283,11 +290,11 @@ export default function ExpenseTrackerWorkbench() {
         <>
 
       {/* Book Cashflow Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Income recorded</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.incomeCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Actual expenses</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.actualExpensesCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Book cashflow difference</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.bookNetCents)}</strong><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Not taxable profit</div></div></div>
-        <div className="panel" style={{ background: 'var(--sand-soft)' }}><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--copper)', fontWeight: 600 }}>Mileage estimate (separate)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(totals.mileageEstimateSeparateCents)}</strong><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Not added to actual fuel</div></div></div>
+      <div className="kpi-grid">
+        <div className="kpi-card"><div className="kpi-label">Income recorded</div><strong className="kpi-value">{formatCents(totals.incomeCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Actual expenses</div><strong className="kpi-value">{formatCents(totals.actualExpensesCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Book cashflow difference</div><strong className="kpi-value">{formatCents(totals.bookNetCents)}</strong><div className="kpi-sub">Not taxable profit</div></div>
+        <div className="kpi-card is-accent"><div className="kpi-label">Mileage estimate (separate)</div><strong className="kpi-value">{formatCents(totals.mileageEstimateSeparateCents)}</strong><div className="kpi-sub">Not added to actual fuel</div></div>
       </div>
 
       {/* Quick Entry */}

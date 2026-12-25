@@ -453,21 +453,24 @@ export default function ClaimFormWorkbench() {
       )}
 
       {/* A / B / N Control Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '14px' }}>
-        <div className="panel">
-          <div className="panel-body">
-            <div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Claimed (A)</div>
-            <strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(reconciliation.claimedCents)}</strong>
-            {hasSelectionDiff && (
-              <div style={{ fontSize: 'var(--t-sm)', color: 'var(--copper)', marginTop: '2px' }}>
-                Selected trips: {formatCents(claimedTotalCents)}
-              </div>
-            )}
-          </div>
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-label">Claimed (A)</div>
+          <strong className="kpi-value">{formatCents(reconciliation.claimedCents)}</strong>
+          {hasSelectionDiff && (
+            <div className="kpi-sub" style={{ color: 'var(--copper)', fontWeight: 600 }}>
+              Selected trips: {formatCents(claimedTotalCents)}
+            </div>
+          )}
         </div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Approved (B)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{reconciliation.approvedCents === null ? 'Pending' : formatCents(reconciliation.approvedCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Net paid (N)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(reconciliation.netPaidCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Due / Overpaid</div><strong className="tnum" style={{ fontSize: '1.5rem', color: reconciliation.status === 'pending_reconciliation' ? 'var(--warn)' : 'var(--forest)' }}>{reconciliation.status === 'pending_reconciliation' ? 'Reconcile' : reconciliation.overpaidCents ? `Over ${formatCents(reconciliation.overpaidCents)}` : reconciliation.dueCents === null ? 'Pending' : formatCents(reconciliation.dueCents)}</strong></div></div>
+        <div className="kpi-card"><div className="kpi-label">Approved (B)</div><strong className="kpi-value">{reconciliation.approvedCents === null ? 'Pending' : formatCents(reconciliation.approvedCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Net paid (N)</div><strong className="kpi-value">{formatCents(reconciliation.netPaidCents)}</strong></div>
+        <div className="kpi-card is-accent">
+          <div className="kpi-label">Due / Overpaid</div>
+          <strong className="kpi-value" style={{ color: reconciliation.status === 'pending_reconciliation' ? 'var(--warn)' : 'var(--forest)' }}>
+            {reconciliation.status === 'pending_reconciliation' ? 'Reconcile' : reconciliation.overpaidCents ? `Over ${formatCents(reconciliation.overpaidCents)}` : reconciliation.dueCents === null ? 'Pending' : formatCents(reconciliation.dueCents)}
+          </strong>
+        </div>
       </div>
 
       {/* Form Metadata */}

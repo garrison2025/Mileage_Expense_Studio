@@ -23,7 +23,7 @@ import MileageLogWorkbench from '../../components/MileageLogWorkbench';
 
     <MileageLogWorkbench client:load />
 
-    <section class="panel" style="margin-top:28px;">
+    <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
         <strong>Blank vs. filled IRS mileage log template preview</strong>
         <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · No watermark</span>
@@ -35,7 +35,7 @@ import MileageLogWorkbench from '../../components/MileageLogWorkbench';
           width="1200"
           height="540"
           loading="lazy"
-          style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+          class="preview-frame"
         />
         <p style="margin:12px 0 0; font-size:var(--t-sm); color:var(--muted);">
           Choose <strong>free printable mileage logs (PDF)</strong> for glovebox recordkeeping, or download the <strong>mileage tracker sheet / mileage reimbursement spreadsheet (XLSX)</strong> with live <code>SUM</code> and <code>SUMIF</code> category formulas. Filled exports always use a separate filename so you never overwrite your blank template.
@@ -43,7 +43,7 @@ import MileageLogWorkbench from '../../components/MileageLogWorkbench';
       </div>
     </section>
 
-    <section class="panel" style="margin-top:24px;">
+    <section class="panel reveal" style="margin-top:24px;">
       <div class="panel-top"><strong>Common odometer gap &amp; rollback example</strong></div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
         <div>

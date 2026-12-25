@@ -189,11 +189,11 @@ export default function PettyCashWorkbench() {
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
 
       {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '14px' }}>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Opening imprest fund</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(summary.openingFundCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Total disbursed</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(summary.totalDisbursedCents)}</strong></div></div>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Ending cash balance</div><strong className="tnum" style={{ fontSize: '1.5rem', color: summary.isNegative ? 'var(--err)' : 'var(--forest)' }}>{formatCents(summary.endingBalanceCents)}</strong></div></div>
-        <div className="panel" style={{ background: 'var(--sand-soft)' }}><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--copper)', fontWeight: 600 }}>Replenishment needed</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(summary.replenishmentNeededCents)}</strong><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>{summary.missingReceiptCount} missing receipt(s)</div></div></div>
+      <div className="kpi-grid">
+        <div className="kpi-card"><div className="kpi-label">Opening imprest fund</div><strong className="kpi-value">{formatCents(summary.openingFundCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Total disbursed</div><strong className="kpi-value">{formatCents(summary.totalDisbursedCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Ending cash balance</div><strong className="kpi-value" style={{ color: summary.isNegative ? 'var(--err)' : 'var(--forest)' }}>{formatCents(summary.endingBalanceCents)}</strong></div>
+        <div className="kpi-card is-accent"><div className="kpi-label">Replenishment needed</div><strong className="kpi-value">{formatCents(summary.replenishmentNeededCents)}</strong><div className="kpi-sub">{summary.missingReceiptCount} missing receipt(s)</div></div>
       </div>
 
       {/* Fund Setup & Export Bar */}
