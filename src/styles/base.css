@@ -860,6 +860,18 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   .kpi-grid, .ed-metrics, .footer-cols {
     grid-template-columns: minmax(0, 1fr);
   }
+  input, select { max-width: 100%; min-width: 0; }
+  input[type="month"] { width: 170px; max-width: 100%; min-width: 0; }
+  .seg-sliding { max-width: 100%; min-width: 0; }
+  .seg-sliding button {
+    white-space: normal;
+    height: auto;
+    min-height: 36px;
+    padding: 6px 4px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 440px) {

@@ -66,7 +66,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:24px;">
       <div class="panel-top"><strong>Reimbursement template guide &amp; common mistake correction</strong></div>
-      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Claimed (A), Approved (B), and Net Paid (N)</h3>
           <p style="margin:0; color:var(--muted);">Use this mileage reimbursement template to separate unapproved amounts (<code>A − B</code>) from unpaid balances (<code>max(B − N, 0)</code>) and overpayments (<code>max(N − B, 0)</code>). Refunds reduce net paid without deleting original payout records or silently re-opening claimed miles.</p>

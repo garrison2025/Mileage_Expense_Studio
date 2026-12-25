@@ -70,7 +70,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:24px;">
       <div class="panel-top"><strong>Common odometer gap &amp; rollback example</strong></div>
-      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Handling a 25-mile odometer gap</h3>
           <p style="margin:0; color:var(--muted);">If Vehicle A finishes Trip 1 at odometer reading <strong>1,240</strong> and starts Trip 2 at <strong>1,265</strong>, there is a <strong>25-mile gap</strong>. Those miles may represent personal or commuting driving. The vehicle mileage log audit flags the gap without inventing a trip or mixing Vehicle A with Vehicle B readings.</p>

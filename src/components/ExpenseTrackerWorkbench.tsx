@@ -255,7 +255,7 @@ export default function ExpenseTrackerWorkbench() {
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 320px', minWidth: 0 }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 260px', minWidth: 0, maxWidth: '100%' }}>
           <div
             className="seg-sliding seg-sliding-3"
             style={{ '--seg-idx': mode === 'income_expense' ? 0 : mode === 'trip_expense' ? 1 : 2 } as React.CSSProperties}
@@ -272,14 +272,14 @@ export default function ExpenseTrackerWorkbench() {
           </div>
           {mode !== 'petty_cash' && (
             <>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--forest)' }}>
+              <label style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--forest)', maxWidth: '100%', minWidth: 0 }}>
                 <span>Month</span>
                 <input
                   type="month"
                   aria-label="Filter by month"
                   value={filterMonth}
                   onChange={(e) => setFilterMonth(e.target.value)}
-                  style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF', fontWeight: 500 }}
+                  style={{ height: '38px', width: '170px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF', fontWeight: 500, maxWidth: '100%', minWidth: 0 }}
                 />
               </label>
               {filterMonth && (
@@ -323,7 +323,7 @@ export default function ExpenseTrackerWorkbench() {
       {/* Quick Entry */}
       <div className="panel">
         <div className="panel-top"><strong>Add income or expense entry (duplicate-checked)</strong></div>
-        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '10px', alignItems: 'end' }}>
+        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(145px, 100%), 1fr))', gap: '10px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} /></div></label>
           <label className="cf">Type<div className="input-unit"><select value={entryType} onChange={(e) => setEntryType(e.target.value as 'income' | 'expense')}><option value="expense">Expense</option><option value="income">Income</option></select></div></label>
           <label className="cf">Category label<div className="input-unit"><select value={entryCat} onChange={(e) => setEntryCat(e.target.value)}>{SCHEDULE_C_LABELS.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
