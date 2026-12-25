@@ -14,7 +14,7 @@ html, body {
   font-size: var(--t-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -351,18 +351,19 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
 
 .seg-sliding-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 396px;
 }
 .seg-sliding-3 .seg-thumb {
   width: calc((100% - 8px) / 3);
+  transform: translateX(calc(var(--seg-idx, 0) * 100%));
 }
-.seg-sliding-3[data-index="1"] .seg-thumb { transform: translateX(100%); }
-.seg-sliding-3[data-index="2"] .seg-thumb { transform: translateX(200%); }
 
 .seg-sliding button {
   position: relative;
   z-index: 1;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   background: transparent;
   font-size: var(--t-sm);
@@ -370,6 +371,8 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color 180ms var(--ease);
 }
 .seg-sliding button:hover { color: var(--ink); }
@@ -463,22 +466,11 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   100% { opacity: 1; transform: translateY(0); background-color: transparent; }
 }
 
-.hero-enter-1 { animation: gentleRise 360ms var(--ease) 0ms both; }
-.hero-enter-2 { animation: gentleRise 380ms var(--ease) 70ms both; }
-.hero-enter-3 { animation: gentleRise 420ms var(--ease) 120ms both; }
+.hero-enter-1 { animation: gentleRise 320ms var(--ease) 0ms both; }
+.hero-enter-2 { animation: gentleRise 340ms var(--ease) 55ms both; }
+.hero-enter-3 { animation: gentleRise 360ms var(--ease) 95ms both; }
 .val-pulse { animation: valuePulse 220ms var(--ease); }
 .row-new { animation: rowReveal 380ms var(--ease); }
-
-/* Scroll-triggered below-the-fold reveal (progressive: always visible if JS off) */
-html.js-reveal .reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 420ms var(--ease), transform 420ms var(--ease);
-}
-html.js-reveal .reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
 
 /* Status & Alerts */
 .banner {
@@ -574,6 +566,8 @@ html.js-reveal .reveal.is-visible {
   .nav a { padding: 6px 10px; font-size: 0.8125rem; }
   .site-footer { padding-bottom: 92px; }
   .toast { left: 16px; right: 16px; bottom: 82px; justify-content: center; }
+  .seg-sliding-3 { max-width: 100%; }
+  .seg-sliding-3 button { padding: 0 6px; font-size: 0.78rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -582,5 +576,4 @@ html.js-reveal .reveal.is-visible {
     transition: none !important;
     animation: none !important;
   }
-  html.js-reveal .reveal { opacity: 1 !important; transform: none !important; }
 }

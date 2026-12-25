@@ -236,11 +236,10 @@ export default function ExpenseTrackerWorkbench() {
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 320px', minWidth: 0 }}>
           <div
             className="seg-sliding seg-sliding-3"
-            data-index={mode === 'income_expense' ? '0' : mode === 'trip_expense' ? '1' : '2'}
-            style={{ width: '400px', maxWidth: '100%' }}
+            style={{ '--seg-idx': mode === 'income_expense' ? 0 : mode === 'trip_expense' ? 1 : 2 } as React.CSSProperties}
             role="group"
             aria-label="Tracker mode"
           >
