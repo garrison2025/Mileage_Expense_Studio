@@ -248,19 +248,23 @@ export default function PettyCashWorkbench() {
       {/* Add Voucher */}
       <div className="panel">
         <div className="panel-top"><strong>Add petty cash voucher</strong></div>
-        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px', alignItems: 'end' }}>
-          <label className="cf">Date<div className="input-unit"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></label>
-          <label className="cf">Voucher #<div className="input-unit"><input value={voucherNo} onChange={(e) => setVoucherNo(e.target.value)} /></div></label>
-          <label className="cf">Type<div className="input-unit"><select value={type} onChange={(e) => setType(e.target.value as 'disbursement' | 'replenishment')}><option value="disbursement">Cash Out</option><option value="replenishment">Replenish (Cash In)</option></select></div></label>
-          <label className="cf">Payee<div className="input-unit"><input placeholder="Vendor or staff" value={payee} onChange={(e) => setPayee(e.target.value)} /></div></label>
-          <label className="cf">Category<div className="input-unit"><select value={category} onChange={(e) => setCategory(e.target.value)}>{PC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
-          <label className="cf">Description<div className="input-unit"><input placeholder="Purpose" value={description} onChange={(e) => setDescription(e.target.value)} /></div></label>
-          <label className="cf">Amount ($)<div className="input-unit"><input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></div></label>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '42px', fontSize: 'var(--t-sm)', fontWeight: 600 }}>
-            <input type="checkbox" checked={receiptAttached} onChange={(e) => setReceiptAttached(e.target.checked)} />
-            Receipt on file
-          </label>
-          <button type="button" className="btn-forest" onClick={handleAdd}>Add voucher</button>
+        <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', alignItems: 'end' }}>
+            <label className="cf">Date<div className="input-unit"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></label>
+            <label className="cf">Voucher #<div className="input-unit"><input value={voucherNo} onChange={(e) => setVoucherNo(e.target.value)} /></div></label>
+            <label className="cf">Type<div className="input-unit"><select value={type} onChange={(e) => setType(e.target.value as 'disbursement' | 'replenishment')}><option value="disbursement">Cash Out</option><option value="replenishment">Replenish (Cash In)</option></select></div></label>
+            <label className="cf">Payee<div className="input-unit"><input placeholder="Vendor or staff" value={payee} onChange={(e) => setPayee(e.target.value)} /></div></label>
+            <label className="cf">Category<div className="input-unit"><select value={category} onChange={(e) => setCategory(e.target.value)}>{PC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
+            <label className="cf">Description<div className="input-unit"><input placeholder="Purpose" value={description} onChange={(e) => setDescription(e.target.value)} /></div></label>
+            <label className="cf">Amount ($)<div className="input-unit"><input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></div></label>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: 'var(--t-sm)', fontWeight: 600, cursor: 'pointer' }}>
+              <input type="checkbox" checked={receiptAttached} onChange={(e) => setReceiptAttached(e.target.checked)} style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }} />
+              Receipt on file
+            </label>
+            <button type="button" className="btn-forest" onClick={handleAdd}>Add voucher</button>
+          </div>
         </div>
       </div>
 

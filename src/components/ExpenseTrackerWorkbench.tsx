@@ -8,7 +8,7 @@ import {
 import { exportExpenseTrackerCsv, triggerTextDownload, type IncomeExpenseCsvRow } from '../core/exporters/csv';
 import { triggerBinaryDownload } from '../core/exporters/download';
 import { calculateBookCashflow } from '../core/ledger';
-import { formatCents } from '../core/money';
+import { allocatePercentages, formatCents } from '../core/money';
 import PettyCashWorkbench from './PettyCashWorkbench';
 import { useAnimatedCents } from './useAnimatedCents';
 
@@ -126,13 +126,16 @@ export default function ExpenseTrackerWorkbench() {
       if (r.type !== 'expense') continue;
       m.set(r.category, (m.get(r.category) ?? 0) + r.amountCents);
     }
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    const entries = [...m.entries()].sort((a, b) => b[1] - a[1]);
+    const pcts = allocatePercentages(entries.map(([, cents]) => cents));
+    return entries.map(([label, cents], idx) => ({ label, cents, pct: pcts[idx] ?? 0 }));
   }, [monthFilteredRows]);
 
   const handleAdd = () => {
     setWarnMsg(null);
     const cents = Math.round((Number(entryAmt) || 0) * 100);
     if (cents <= 0 || !entryDesc.trim()) {
+      setMsg(null);
       setWarnMsg('Enter a description and positive dollar amount.');
       return;
     }
@@ -146,6 +149,7 @@ export default function ExpenseTrackerWorkbench() {
     const base = viewingSample ? [] : rows;
     const sig = entrySignature(candidate);
     if (base.some((r) => entrySignature(r) === sig)) {
+      setMsg(null);
       setWarnMsg(`Duplicate blocked: "${candidate.description}" (${formatCents(cents)} on ${candidate.date}) already exists in this ledger.`);
       return;
     }
@@ -155,6 +159,7 @@ export default function ExpenseTrackerWorkbench() {
     const feedback = viewingSample
       ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
       : `Added ${entryType} entry for ${formatCents(cents)}.`;
+    setWarnMsg(null);
     setMsg(feedback);
     showToast(feedback);
   };
@@ -373,23 +378,20 @@ export default function ExpenseTrackerWorkbench() {
             {byLabel.length === 0 ? (
               <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>No expense entries in current view.</span>
             ) : (
-              byLabel.map(([label, cents], idx) => {
-                const pct = totals.actualExpensesCents > 0 ? Math.round((cents / totals.actualExpensesCents) * 100) : 0;
-                return (
-                  <div key={label} className="cat-row">
-                    <div className="cat-row-head">
-                      <span>
-                        <strong>{label}</strong>
-                        <span className="cat-row-pct">{pct}%</span>
-                      </span>
-                      <strong className="tnum" style={{ color: 'var(--forest)' }}>{formatCents(cents)}</strong>
-                    </div>
-                    <div className="bar-track" aria-hidden="true">
-                      <div className={`bar-fill ${idx === 0 ? 'is-copper' : ''}`} style={{ width: `${Math.max(pct, 3)}%` }} />
-                    </div>
+              byLabel.map(({ label, cents, pct }, idx) => (
+                <div key={label} className="cat-row">
+                  <div className="cat-row-head">
+                    <span>
+                      <strong>{label}</strong>
+                      <span className="cat-row-pct">{pct}%</span>
+                    </span>
+                    <strong className="tnum" style={{ color: 'var(--forest)' }}>{formatCents(cents)}</strong>
                   </div>
-                );
-              })
+                  <div className="bar-track" aria-hidden="true">
+                    <div className={`bar-fill ${idx === 0 ? 'is-copper' : ''}`} style={{ width: `${Math.max(pct, 3)}%` }} />
+                  </div>
+                </div>
+              ))
             )}
             <label className="cf" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
               Separate mileage estimate ($)

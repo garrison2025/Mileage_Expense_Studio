@@ -177,12 +177,13 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
   let irs: IrsEstimateResult;
   if (input.frozenRateCents100 !== undefined && input.frozenRateCents100 !== null) {
     const cents = roundHalfUpDiv(BigInt(effectiveMiles100) * BigInt(input.frozenRateCents100), BigInt(HALF_UP_SCALE));
+    const snapLabel = input.frozenRateLabel ?? 'Snapshot';
     irs = {
       status: 'ok',
       cents,
       rate: {
-        bandId: 'frozen-snapshot',
-        label: input.frozenRateLabel ?? 'Snapshot',
+        bandId: `frozen:${input.frozenRateCents100}:${snapLabel}`,
+        label: snapLabel,
         rateCentsPerMile: input.frozenRateCents100 / 100,
         rateCents100: input.frozenRateCents100,
         tableVersion: 'snapshot',
@@ -323,7 +324,7 @@ export function summarizeTripCalculations(
       else if (purpose === 'charity') irsCharityCents += result.irs.cents;
 
       if (result.irs.rate.rateCents100 > 0) {
-        const key = `${result.irs.rate.bandId}:${purpose}`;
+        const key = `${result.irs.rate.bandId}:${result.irs.rate.rateCents100}:${purpose}`;
         const prev = bandAgg.get(key) ?? {
           label: `${result.irs.rate.label} ${purpose}`,
           rateCents100: result.irs.rate.rateCents100,

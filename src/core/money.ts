@@ -101,3 +101,28 @@ export function hasExcessPrecision(input: string | number, maxDecimals: number):
   const parts = raw.split('.');
   return parts.length === 2 && parts[1].length > maxDecimals;
 }
+
+/**
+ * Largest Remainder (Hamilton) apportionment so positive share percentages always sum to 100.
+ */
+export function allocatePercentages(values: number[]): number[] {
+  const safe = values.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  const total = safe.reduce((s, v) => s + v, 0);
+  if (total <= 0) return safe.map(() => 0);
+
+  const raw = safe.map((v) => (v / total) * 100);
+  const floors = raw.map((r) => Math.floor(r));
+  let remainder = 100 - floors.reduce((s, f) => s + f, 0);
+
+  const order = raw
+    .map((r, i) => ({ i, frac: r - floors[i], val: safe[i] }))
+    .sort((a, b) => (b.frac !== a.frac ? b.frac - a.frac : b.val - a.val));
+
+  for (let k = 0; k < order.length && remainder > 0; k++) {
+    if (order[k].val > 0) {
+      floors[order[k].i] += 1;
+      remainder -= 1;
+    }
+  }
+  return floors;
+}

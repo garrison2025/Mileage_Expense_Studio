@@ -1,6 +1,48 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import rates from '../../data/irs-rates.json';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'What is the IRS mileage rate for 2026?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'From January 1 to June 30, 2026, the IRS standard mileage rates are 72.5 cents per mile for business, 20.5 cents per mile for medical or qualified moving, and 14 cents per mile for charity. From July 1 to December 31, 2026, business rises to 76 cents per mile and medical or moving rises to 23.5 cents per mile while charity remains 14 cents per mile.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'What was the 2025 mileage reimbursement rate?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'For full-year 2025, the IRS standard mileage rates were 70 cents per mile for business, 21 cents per mile for medical or qualified moving, and 14 cents per mile for charity.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Is mileage reimbursement taxable?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Under IRS accountable plan rules, business mileage reimbursements at or below the applicable standard rate with proper substantiation are generally not treated as taxable wages.',
+        },
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'IRS mileage rate 2026 & 2025', item: `${SITE_ORIGIN}/irs-mileage-rate/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -8,6 +50,7 @@ import rates from '../../data/irs-rates.json';
   description="Official 2025 and 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2026 mid-year adjustment rule and calculate any period."
   canonicalPath="/irs-mileage-rate/"
   activeNav="rates"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">

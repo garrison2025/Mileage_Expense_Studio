@@ -11,8 +11,9 @@ interface Props {
   canonicalPath: string;
   activeNav?: 'calculator' | 'log' | 'expenses' | 'claim' | 'rates' | 'logs' | 'none';
   noindex?: boolean;
+  strictPrivate?: boolean;
   hideFooterLinks?: boolean;
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
@@ -21,6 +22,7 @@ const {
   canonicalPath,
   activeNav = 'none',
   noindex = false,
+  strictPrivate = false,
   hideFooterLinks = false,
   jsonLd,
 } = Astro.props;
@@ -28,6 +30,7 @@ const {
 const siteBase = SITE_ORIGIN;
 const canonicalUrl = `${siteBase}${canonicalPath}`;
 const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noindex, follow' : null;
+const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 
 <!DOCTYPE html>
@@ -50,20 +53,26 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
     <meta name="theme-color" content="#12372A" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    {!strictPrivate && (
+      <>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </>
+    )}
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
-    {jsonLd && (
-      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    )}
+    {jsonLdItems.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/">
@@ -119,7 +128,9 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
       </div>
     </div>
 
-    <slot />
+    <div id="main-content">
+      <slot />
+    </div>
 
     <footer class="site-footer">
       <div class="footer-inner">

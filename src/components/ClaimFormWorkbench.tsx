@@ -187,7 +187,7 @@ export default function ClaimFormWorkbench() {
 
   const ensureRealDataAndExclusions = () => {
     if (viewingSample) {
-      setMsg('You are viewing sample trips. Add your own trips in the Calculator or Mileage log first — or click "Use sample trips as local draft" above to test claim persistence.');
+      setMsg('You are viewing sample trips. Add your own trips in the Calculator or Mileage log first, or click "Use sample trips as local draft" above to test claim persistence.');
       return false;
     }
     if (excludedCount > 0 && !confirmExcluded) {
@@ -520,14 +520,14 @@ export default function ClaimFormWorkbench() {
             </button>
           </div>
         </div>
-        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
+        <div className="panel-body claim-meta-grid">
           <label className="cf">Company<div className="input-unit"><input value={company} onChange={(e) => setCompany(e.target.value)} /></div></label>
           <label className="cf">Employee<div className="input-unit"><input value={employee} onChange={(e) => setEmployee(e.target.value)} /></div></label>
           <label className="cf">Department<div className="input-unit"><input value={department} onChange={(e) => setDepartment(e.target.value)} /></div></label>
           <label className="cf">Signature date<div className="input-unit"><input type="date" value={signDate} onChange={(e) => setSignDate(e.target.value)} /></div></label>
           <label className="cf">Period start<div className="input-unit"><input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></div></label>
           <label className="cf">Period end<div className="input-unit"><input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></div></label>
-          <label className="cf" style={{ gridColumn: '1 / -1' }}>Attachments checklist / notes<div className="input-unit"><input value={attachments} onChange={(e) => setAttachments(e.target.value)} placeholder="e.g. Parking receipts, Toll statements, Mileage log export" /></div></label>
+          <label className="cf span-full">Attachments checklist / notes<div className="input-unit"><input value={attachments} onChange={(e) => setAttachments(e.target.value)} placeholder="e.g. Parking receipts, Toll statements, Mileage log export" /></div></label>
         </div>
       </div>
 
@@ -539,24 +539,35 @@ export default function ClaimFormWorkbench() {
             ID: {effectiveActiveClaim.claimId} · Status: {reconciliation.status.replace('_', ' ')}
           </span>
         </div>
-        <div className="panel-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
-          <button type="button" className="btn-forest btn-sm" onClick={handleConfirmSubmitted}>Mark submitted</button>
-          {claims.length > 0 && (
-            <button type="button" className="btn-white btn-sm" onClick={handleNewDraft}>New draft claim</button>
-          )}
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <input type="number" step="0.01" placeholder="Approved $" value={approvedInput} onChange={(e) => setApprovedInput(e.target.value)} style={{ height: '34px', width: '120px', border: '1px solid var(--border-input)', borderRadius: '7px', padding: '0 8px' }} />
+        <div className="panel-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-forest btn-sm" onClick={handleConfirmSubmitted}>Mark submitted</button>
+            {claims.length > 0 && (
+              <button type="button" className="btn-white btn-sm" onClick={handleNewDraft}>New draft claim</button>
+            )}
+            <button type="button" className="btn-white btn-sm" onClick={handleVoid}>Void unpaid claim</button>
+          </div>
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '4px' }}>
+              <span>Approved ($)</span>
+              <input type="number" step="0.01" placeholder="Pending" aria-label="Approved amount in dollars" value={approvedInput} onChange={(e) => setApprovedInput(e.target.value)} style={{ height: '35px', width: '115px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
+            </label>
             <button type="button" className="btn-white btn-sm" onClick={handleRecordApproval}>Save approval</button>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <input type="number" step="0.01" value={payInput} onChange={(e) => setPayInput(e.target.value)} style={{ height: '34px', width: '100px', border: '1px solid var(--border-input)', borderRadius: '7px', padding: '0 8px' }} />
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '4px' }}>
+              <span>Payment ($)</span>
+              <input type="number" step="0.01" placeholder="0.00" aria-label="Payment amount in dollars" value={payInput} onChange={(e) => setPayInput(e.target.value)} style={{ height: '35px', width: '105px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
+            </label>
             <button type="button" className="btn-white btn-sm" onClick={handleAddPayment}>Record payment</button>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <input type="number" step="0.01" value={refundInput} onChange={(e) => setRefundInput(e.target.value)} style={{ height: '34px', width: '100px', border: '1px solid var(--border-input)', borderRadius: '7px', padding: '0 8px' }} />
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '4px' }}>
+              <span>Refund ($)</span>
+              <input type="number" step="0.01" placeholder="0.00" aria-label="Refund amount in dollars" value={refundInput} onChange={(e) => setRefundInput(e.target.value)} style={{ height: '35px', width: '105px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
+            </label>
             <button type="button" className="btn-white btn-sm" onClick={handleAddRefund}>Record refund</button>
           </div>
-          <button type="button" className="btn-white btn-sm" onClick={handleVoid}>Void unpaid claim</button>
         </div>
         {activeEvents.length > 0 && (
           <div className="table-wrap">

@@ -509,24 +509,32 @@ export default function TripCalculatorWorkbench() {
 
               <button type="button" className={`ans-card ${activeMode === 'irs' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'irs'} onClick={() => setActiveMode('irs')}>
                 <div className="ans-lbl">IRS estimate</div>
-                <div key={`i-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.irs.status !== 'ok' ? 'is-err' : ''}`}>
+                <div key={`i-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(animIrsCents)}
                 </div>
                 <div className="ans-sub">
-                  {quickCalc.irs.rate
-                    ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi`
-                    : isFutureUncoveredDate
-                      ? '2027 IRS rate pending'
-                      : 'Outside covered dates'}
+                  {quickCalc.errors.length > 0
+                    ? 'Fix distance input'
+                    : quickCalc.irs.rate
+                      ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi`
+                      : isFutureUncoveredDate
+                        ? '2027 IRS rate pending'
+                        : 'Outside covered dates'}
                 </div>
               </button>
 
               <button type="button" className={`ans-card ${activeMode === 'fuel' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'fuel'} onClick={() => setActiveMode('fuel')}>
                 <div className="ans-lbl">Fuel cost</div>
-                <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
+                <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(animFuelCents)}
                 </div>
-                <div className="ans-sub">{quickCalc.fuel.status === 'unavailable' ? 'Enter MPG above 0' : `Gasoline only · ${mpg} MPG`}</div>
+                <div className="ans-sub">
+                  {quickCalc.errors.length > 0
+                    ? 'Fix distance input'
+                    : quickCalc.fuel.status === 'unavailable'
+                      ? 'Enter MPG above 0'
+                      : `Gasoline only · ${mpg} MPG`}
+                </div>
               </button>
             </div>
 
@@ -538,10 +546,21 @@ export default function TripCalculatorWorkbench() {
               </div>
             )}
 
-            <div className="basis-callout" role="status">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+            <div
+              className={`basis-callout ${quickCalc.errors.length > 0 ? 'is-err' : quickCalc.fuel.status === 'unavailable' ? 'is-warn' : ''}`}
+              role="status"
+            >
+              {quickCalc.errors.length > 0 || quickCalc.fuel.status === 'unavailable' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
               <span>{sameBasisText}</span>
             </div>
 
@@ -587,22 +606,22 @@ export default function TripCalculatorWorkbench() {
         {/* 4 Bespoke 3D Illustrated Tool Cards */}
         <section className="tool-cards" aria-label="Core studio tools">
           <a className="t-card is-current" href="/">
-            <div className="t-icon"><img src="/assets/icon-calculator.jpg" alt="Mileage calculator 3D icon" /></div>
+            <div className="t-icon"><img src="/assets/icon-calculator.jpg" alt="Mileage calculator 3D icon" width="68" height="68" /></div>
             <div className="t-body"><h3>Mileage calculator</h3><p>2026 H1/H2 split and fuel comparison.</p></div>
             <span className="t-arrow" aria-hidden="true">→</span>
           </a>
           <a className="t-card" href="/irs-mileage-log-template/">
-            <div className="t-icon"><img src="/assets/icon-logbook.jpg" alt="Mileage logbook 3D icon" /></div>
+            <div className="t-icon"><img src="/assets/icon-logbook.jpg" alt="Mileage logbook 3D icon" width="68" height="68" /></div>
             <div className="t-body"><h3>Mileage log</h3><p>Paste CSV, edit trips, and check gaps.</p></div>
             <span className="t-arrow" aria-hidden="true">→</span>
           </a>
           <a className="t-card" href="/mileage-reimbursement-form/">
-            <div className="t-icon"><img src="/assets/icon-claim.jpg" alt="Claim form clipboard 3D icon" /></div>
+            <div className="t-icon"><img src="/assets/icon-claim.jpg" alt="Claim form clipboard 3D icon" width="68" height="68" /></div>
             <div className="t-body"><h3>Claim form</h3><p>Approvals, payouts, and signed PDF.</p></div>
             <span className="t-arrow" aria-hidden="true">→</span>
           </a>
           <a className="t-card" href="/business-expense-tracker/">
-            <div className="t-icon"><img src="/assets/icon-expense.jpg" alt="Expense tracker 3D icon" /></div>
+            <div className="t-icon"><img src="/assets/icon-expense.jpg" alt="Expense tracker 3D icon" width="68" height="68" /></div>
             <div className="t-body"><h3>Expense tracker</h3><p>Schedule C labels and live XLSX.</p></div>
             <span className="t-arrow" aria-hidden="true">→</span>
           </a>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mileage-expense-studio-v4';
+const CACHE_NAME = 'mileage-expense-studio-v5';
 const PRECACHE_URLS = [
   '/',
   '/irs-mileage-log-template/',

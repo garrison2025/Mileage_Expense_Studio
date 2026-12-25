@@ -1,13 +1,36 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PettyCashWorkbench from '../../components/PettyCashWorkbench';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Free Petty Cash Log Template & Imprest Tracker',
+    url: `${SITE_ORIGIN}/petty-cash-log-template/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Manage an imprest petty cash box with numbered vouchers, running balances, receipt checks, and printable PDF or Excel templates.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Petty cash log template', item: `${SITE_ORIGIN}/petty-cash-log-template/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
   title="Free Petty Cash Log Template (PDF, Excel & Imprest Tracker) | Mileage & Expense Studio"
   description="Track petty cash vouchers, receipt verification, running balances, and fund replenishment in your browser. Download blank or filled PDF and XLSX petty cash logs."
   canonicalPath="/petty-cash-log-template/"
-  activeNav="expenses"
+  activeNav="none"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">

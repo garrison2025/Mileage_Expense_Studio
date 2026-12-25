@@ -240,6 +240,30 @@ export default function MyLogsManager() {
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {errMsg && <div className="banner banner-err" role="alert">{errMsg}</div>}
 
+      {/* Unified Local Workspace Asset Summary */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-label">Saved trips</div>
+          <strong className="kpi-value">{ws?.trips.length ?? 0}</strong>
+          <div className="kpi-sub"><a href="/irs-mileage-log-template/" style={{ color: 'var(--copper)', fontWeight: 600, textDecoration: 'none' }}>Open mileage log →</a></div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Expense entries</div>
+          <strong className="kpi-value">{ws?.bookEntries?.length ?? 0}</strong>
+          <div className="kpi-sub"><a href="/business-expense-tracker/" style={{ color: 'var(--copper)', fontWeight: 600, textDecoration: 'none' }}>Open expense tracker →</a></div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Petty cash vouchers</div>
+          <strong className="kpi-value">{ws?.pettyCashEntries?.length ?? 0}</strong>
+          <div className="kpi-sub"><a href="/petty-cash-log-template/" style={{ color: 'var(--copper)', fontWeight: 600, textDecoration: 'none' }}>Open petty cash →</a></div>
+        </div>
+        <div className="kpi-card is-accent">
+          <div className="kpi-label">Claims &amp; vehicles</div>
+          <strong className="kpi-value">{ws?.claims.length ?? 0} / {ws?.vehicles.length ?? 0}</strong>
+          <div className="kpi-sub"><a href="/mileage-reimbursement-form/" style={{ color: 'var(--copper)', fontWeight: 600, textDecoration: 'none' }}>Open claim form →</a></div>
+        </div>
+      </div>
+
       <div className="panel">
         <div className="panel-top">
           <strong>Backup, restore, and storage settings</strong>

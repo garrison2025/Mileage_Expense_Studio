@@ -1,21 +1,61 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import rates from '../../data/irs-rates.json';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'California Mileage Reimbursement Rules (Labor Code 2802 & 2026 IRS Rate)',
+    description: 'Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims.',
+    dateModified: rates.verifiedDate,
+    mainEntityOfPage: `${SITE_ORIGIN}/california-mileage-reimbursement/`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'California mileage reimbursement', item: `${SITE_ORIGIN}/california-mileage-reimbursement/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
   title="California Mileage Reimbursement Rules (Labor Code 2802 & 2026 IRS Rate) | Mileage & Expense Studio"
   description="Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims."
   canonicalPath="/california-mileage-reimbursement/"
-  activeNav="rates"
+  activeNav="none"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">
       <div>
         <h1>California mileage reimbursement guide</h1>
-        <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2026 IRS standard mileage rate benchmark. Informational recordkeeping guide only — not legal advice.</p>
+        <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2026 IRS standard mileage rate benchmark. Informational recordkeeping guide only, not legal advice.</p>
       </div>
       <a class="btn-forest" href="/?period=2026-h2">Calculate California trip (76¢ H2) →</a>
+    </div>
+
+    <div class="ed-metrics" style="margin-bottom:24px;" aria-label="California mileage benchmark summary">
+      <div>
+        <div class="ed-metric-val">§2802</div>
+        <div class="ed-metric-lbl">California Labor Code indemnification statute</div>
+      </div>
+      <div>
+        <div class="ed-metric-val">72.5¢</div>
+        <div class="ed-metric-lbl">IRS benchmark Jan 1 to Jun 30, 2026</div>
+      </div>
+      <div>
+        <div class="ed-metric-val">76¢</div>
+        <div class="ed-metric-lbl">IRS benchmark Jul 1 to Dec 31, 2026</div>
+      </div>
+      <div>
+        <div class="ed-metric-val">Separate</div>
+        <div class="ed-metric-lbl">Parking and tolls logged with receipts</div>
+      </div>
     </div>
 
     <div class="panel" style="margin-bottom:24px;">

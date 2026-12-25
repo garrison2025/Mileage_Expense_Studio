@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildBackupJson, DEFAULT_ROUTES, DEFAULT_VEHICLES, type WorkspaceState } from '../src/core/browser-workspace';
-import { calculateTrip } from '../src/core/calculator';
+import { calculateTrip, summarizeTripCalculations } from '../src/core/calculator';
+import { allocatePercentages } from '../src/core/money';
 import { validateBackup } from '../src/core/storage';
 
 describe('Data integrity & 2026/2027 transition rules', () => {
@@ -104,5 +105,64 @@ describe('Data integrity & 2026/2027 transition rules', () => {
     expect(backup.routes).toHaveLength(2);
     expect(backup.bookEntries).toHaveLength(2);
     expect(backup.settings?.companyRate).toBe(0.55);
+  });
+
+  it('summarizeTripCalculations keeps frozen rate snapshots separated by rate period (no false rounding diff across H1 and H2)', () => {
+    const h1Frozen = calculateTrip({
+      incurredDate: '2026-06-30',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 100,
+      frozenRateCents100: 7250,
+      frozenRateLabel: 'Jan to Jun 2026',
+    });
+    const h2Frozen = calculateTrip({
+      incurredDate: '2026-07-01',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 100,
+      frozenRateCents100: 7600,
+      frozenRateLabel: 'Jul to Dec 2026',
+    });
+
+    const summary = summarizeTripCalculations([
+      { purpose: 'business', result: h1Frozen },
+      { purpose: 'business', result: h2Frozen },
+    ]);
+    expect(summary.irsBusinessCents).toBe(14850);
+    expect(summary.roundingDifferences).toHaveLength(0);
+
+    // Genuine per-trip rounding difference within the SAME frozen rate band still discloses cleanly
+    const t1 = calculateTrip({
+      incurredDate: '2026-06-15',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 1,
+      frozenRateCents100: 7250,
+      frozenRateLabel: 'Jan to Jun 2026',
+    });
+    const t2 = calculateTrip({
+      incurredDate: '2026-06-16',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 1,
+      frozenRateCents100: 7250,
+      frozenRateLabel: 'Jan to Jun 2026',
+    });
+    const sameBandSummary = summarizeTripCalculations([
+      { purpose: 'business', result: t1 },
+      { purpose: 'business', result: t2 },
+    ]);
+    expect(sameBandSummary.irsBusinessCents).toBe(146);
+    expect(sameBandSummary.roundingDifferences).toHaveLength(1);
+    expect(sameBandSummary.roundingDifferences[0].diffCents).toBe(1);
+  });
+
+  it('allocatePercentages sums strictly to 100% without 101% rounding drift', () => {
+    // Previously 54 + 17 + 15 + 15 = 101 when rounded independently
+    const pcts = allocatePercentages([16500, 5250, 4500, 4500]);
+    expect(pcts.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(pcts).toEqual([54, 17, 15, 14]);
+    expect(allocatePercentages([0, 0])).toEqual([0, 0]);
   });
 });

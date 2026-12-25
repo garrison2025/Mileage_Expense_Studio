@@ -1,16 +1,58 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TripCalculatorWorkbench from '../components/TripCalculatorWorkbench';
+import { SITE_ORIGIN } from '../config/site';
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: 'Mileage & Expense Studio',
-  applicationCategory: 'FinanceApplication',
-  operatingSystem: 'All',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  description: 'Free browser-local mileage reimbursement calculator, IRS 2026 rate estimator, mileage log, and claim form builder.',
-};
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Mileage & Expense Studio',
+    url: `${SITE_ORIGIN}/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Free browser-local mileage reimbursement calculator, IRS 2026 rate estimator, mileage log, and claim form builder.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'How do you calculate mileage reimbursement?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Multiply verified business miles by your employer per-mile rate, then add policy-approved parking or tolls. Keep employer pay, IRS mileage estimates, and actual gasoline costs separate so you never double-count the same trip.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How does a company mileage rate compare with the 2026 IRS rate?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Employers can set a fixed per-mile policy rate or follow the federal benchmark (72.5 cents per mile Jan to Jun 2026; 76 cents per mile Jul to Dec 2026). Enter your company rate above, or enable the IRS mid-year rule inside assumptions, to compare both figures side by side.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How does the fuel cost comparison work?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Open Parking, tolls and fuel to enter vehicle MPG and gas price per gallon. Fuel cost uses miles divided by MPG times price, independent of your business reimbursement rate, and pauses cleanly if MPG is zero rather than showing a false $0.00.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Can I turn calculated trips into a log or signed claim form?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Save trips directly into your local browser ledger, explore the three sample datasets without overwriting drafts, and carry confirmed business trips into the IRS mileage log template or mileage reimbursement form.',
+        },
+      },
+    ],
+  },
+];
 
 const templates = [
   {
@@ -413,7 +455,7 @@ const templates = [
   .ans-sub { font-size: var(--t-sm); line-height: 1.32; color: var(--muted); }
   .ans-card.active .ans-sub { color: rgba(255, 255, 255, 0.88); }
 
-  /* Ramp-style Policy Guardrail Callout */
+  /* Policy Guardrail Callout */
   .basis-callout {
     margin-top: 12px;
     padding: 9px 12px;
@@ -428,6 +470,18 @@ const templates = [
     line-height: 1.4;
   }
   .basis-callout svg { flex-shrink: 0; margin-top: 2px; color: var(--ok); }
+  .basis-callout.is-warn {
+    background: var(--warn-bg);
+    border-color: #F1D399;
+    color: var(--warn);
+  }
+  .basis-callout.is-warn svg { color: var(--copper-fill); }
+  .basis-callout.is-err {
+    background: var(--err-bg);
+    border-color: #F5C2BE;
+    color: var(--err);
+  }
+  .basis-callout.is-err svg { color: var(--err); }
   .cc-actions { margin-top: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   /* Supabase / Animdock Tool Deck */

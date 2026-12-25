@@ -1,6 +1,28 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Small Business Income & Expense Tracker',
+    url: `${SITE_ORIGIN}/business-expense-tracker/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Track small business income, Schedule C expense categories, trip costs, and petty cash locally with live SUMIFS Excel and printable PDF exports.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Business expense tracker', item: `${SITE_ORIGIN}/business-expense-tracker/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -8,6 +30,7 @@ import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
   description="Track business income, actual expenses, and trip costs with Schedule C organizing labels. Export Excel workbooks with live SUMIFS formulas or printable PDFs."
   canonicalPath="/business-expense-tracker/"
   activeNav="expenses"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">

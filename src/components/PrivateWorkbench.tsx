@@ -12,6 +12,7 @@ export default function PrivateWorkbench() {
   const [miles, setMiles] = useState('25');
   const [date, setDate] = useState('2026-07-15');
   const [msg, setMsg] = useState<string | null>(null);
+  const [warnMsg, setWarnMsg] = useState<string | null>(null);
 
   // Clear memory on browser back-forward cache restore (M20)
   useEffect(() => {
@@ -20,6 +21,7 @@ export default function PrivateWorkbench() {
         storeRef.current.wipe();
         setTrips([]);
         setRoute('');
+        setWarnMsg(null);
         setMsg('Private memory cleared after navigation restore.');
       }
     };
@@ -31,6 +33,12 @@ export default function PrivateWorkbench() {
   }, []);
 
   const handleAdd = () => {
+    const numMiles = Number(miles);
+    if (!Number.isFinite(numMiles) || numMiles <= 0) {
+      setMsg(null);
+      setWarnMsg('Enter a positive mileage distance above 0.');
+      return;
+    }
     const t: TripRecord = {
       tripId: `priv-${Date.now()}`,
       vehicleId: 'Private vehicle',
@@ -38,13 +46,14 @@ export default function PrivateWorkbench() {
       route: route.trim() || 'Private trip',
       purpose: 'business',
       inputMode: 'total',
-      miles100: milesToHundredths(miles || 0),
+      miles100: milesToHundredths(numMiles),
       parkingTollsCents: 0,
       revision: 1,
     };
     storeRef.current.addTrip(t);
     setTrips(storeRef.current.getSnapshot().trips);
     setRoute('');
+    setWarnMsg(null);
     setMsg('Added to RAM only. Zero browser storage or network requests.');
   };
 
@@ -52,11 +61,13 @@ export default function PrivateWorkbench() {
     storeRef.current.wipe();
     setTrips([]);
     setRoute('');
+    setWarnMsg(null);
     setMsg('Private memory wiped. Downloaded files remain your responsibility to clear.');
   };
 
   const handleExport = () => {
     triggerTextDownload('private-mileage-session.csv', exportMileageLogCsv(trips));
+    setWarnMsg(null);
     setMsg('Exported session CSV. Remember to delete downloaded files when done on a shared computer.');
   };
 
@@ -64,20 +75,40 @@ export default function PrivateWorkbench() {
     const c = calculateTrip({ incurredDate: t.incurredDate, purpose: t.purpose, inputMode: 'total', miles: t.miles100 / 100 });
     return acc + (c.irs.cents ?? 0);
   }, 0);
+  const totalMiles100 = trips.reduce((acc, t) => acc + t.miles100, 0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div className="banner banner-private">
-        <span><strong>Private mode (RAM only):</strong> Does not read normal history and never writes to IndexedDB, localStorage, URL parameters, or analytics.</span>
+        <span><strong>Private mode (RAM only):</strong> Does not read normal history and never writes to IndexedDB, localStorage, URL parameters, or third-party requests.</span>
         <button type="button" className="btn-white btn-sm" onClick={handleWipe}>Wipe memory now</button>
       </div>
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
+      {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
+
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-label">Session trips (RAM)</div>
+          <strong className="kpi-value">{trips.length}</strong>
+          <div className="kpi-sub">Cleared on refresh or close</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Session miles</div>
+          <strong className="kpi-value">{formatMiles(totalMiles100)} mi</strong>
+          <div className="kpi-sub">Isolated from normal logs</div>
+        </div>
+        <div className="kpi-card is-accent">
+          <div className="kpi-label">IRS estimate (RAM)</div>
+          <strong className="kpi-value">{formatCents(totalIrs)}</strong>
+          <div className="kpi-sub">Zero third-party fonts or SW</div>
+        </div>
+      </div>
 
       <div className="panel">
         <div className="panel-top"><strong>Add memory-only trip</strong></div>
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></label>
-          <label className="cf">Miles<div className="input-unit"><input type="number" step="0.01" min="0" value={miles} onChange={(e) => setMiles(e.target.value)} className="tnum" /></div></label>
+          <label className="cf">Miles<div className="input-unit"><input type="number" step="0.01" min="0.01" value={miles} onChange={(e) => setMiles(e.target.value)} className="tnum" /></div></label>
           <label className="cf">Label / Route<div className="input-unit"><input placeholder="Memory-only note" value={route} onChange={(e) => setRoute(e.target.value)} /></div></label>
           <button type="button" className="btn-forest" onClick={handleAdd}>Add in memory</button>
         </div>
@@ -89,14 +120,14 @@ export default function PrivateWorkbench() {
           <button type="button" className="btn-white btn-sm" onClick={handleExport} disabled={trips.length === 0}>Export CSV</button>
         </div>
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table table-compact">
             <thead><tr><th>Date</th><th>Route</th><th className="num">Miles</th></tr></thead>
             <tbody>
               {trips.length === 0 ? (
-                <tr><td colSpan={3} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>Memory is empty.</td></tr>
+                <tr><td colSpan={3} style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--muted)' }}>Memory is empty.</td></tr>
               ) : (
                 trips.map((t) => (
-                  <tr key={t.tripId}>
+                  <tr key={t.tripId} className="row-new">
                     <td className="tnum">{t.incurredDate}</td>
                     <td>{t.route}</td>
                     <td className="num">{formatMiles(t.miles100)}</td>

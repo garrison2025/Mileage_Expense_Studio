@@ -1,19 +1,42 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BookkeepingCalculator from '../../components/BookkeepingCalculator';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Bookkeeping Price Calculator',
+    url: `${SITE_ORIGIN}/bookkeeping-price-calculator/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Estimate US monthly small-business bookkeeping and catch-up costs by monthly transactions, account count, payroll, and accounting basis.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Bookkeeping price calculator', item: `${SITE_ORIGIN}/bookkeeping-price-calculator/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
   title="Bookkeeping Price Calculator (2026 Small Business Cost Estimator) | Mileage & Expense Studio"
   description="Estimate monthly bookkeeping and catch-up cleanup costs by transaction volume, bank accounts, payroll, and cash vs. accrual accounting. Free browser-local tool."
   canonicalPath="/bookkeeping-price-calculator/"
-  activeNav="expenses"
+  activeNav="none"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">
       <div>
         <h1>Bookkeeping price calculator</h1>
-        <p>Estimate typical US monthly bookkeeping and catch-up costs based on transaction volume, account count, payroll, and service tier. Planning benchmark only — not a vendor quote.</p>
+        <p>Estimate typical US monthly bookkeeping and catch-up costs based on transaction volume, account count, payroll, and service tier. Planning benchmark only, not a vendor quote.</p>
       </div>
       <a class="btn-white" href="/business-expense-tracker/">Open free expense tracker →</a>
     </div>

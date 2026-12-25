@@ -1,6 +1,28 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ClaimFormWorkbench from '../../components/ClaimFormWorkbench';
+import { SITE_ORIGIN } from '../../config/site';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Employee Mileage Reimbursement Form Builder',
+    url: `${SITE_ORIGIN}/mileage-reimbursement-form/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Create printable US Letter or A4 signed mileage reimbursement forms and track claimed, approved, net paid, and balance due locally.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Mileage reimbursement form', item: `${SITE_ORIGIN}/mileage-reimbursement-form/` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -8,6 +30,7 @@ import ClaimFormWorkbench from '../../components/ClaimFormWorkbench';
   description="Turn logged business trips into a printable signed mileage reimbursement form. Track claimed, approved, net paid, refunds, and balance due locally."
   canonicalPath="/mileage-reimbursement-form/"
   activeNav="claim"
+  jsonLd={jsonLd}
 >
   <main class="shell">
     <div class="page-head">
