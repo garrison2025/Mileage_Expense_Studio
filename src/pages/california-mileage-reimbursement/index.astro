@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import rates from '../../data/irs-rates.json';
 import { SITE_ORIGIN } from '../../config/site';
 
+const caLaborCodeLinkHtml = '<a href="https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=LAB&amp;sectionNum=2802." target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California Labor Code §2802 (Official Legislature)</a>';
+
 const jsonLd = [
   {
     '@context': 'https://schema.org',
@@ -93,7 +95,7 @@ const jsonLd = [
         <div class="panel-top"><strong>Official references</strong></div>
         <div class="panel-body">
           <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
-            <li><a href="https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=LAB&sectionNum=2802." target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California Labor Code §2802 (Official Legislature)</a></li>
+            <li set:html={caLaborCodeLinkHtml} />
             <li><a href="https://www.dir.ca.gov/dlse/faq_deductions.htm" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California DLSE Expense Reimbursement Guidance</a></li>
             <li><a href="/irs-mileage-rate/" style="color:var(--copper); font-weight:600;">Full 2025 &amp; 2026 IRS Standard Mileage Rates Table →</a></li>
           </ul>
