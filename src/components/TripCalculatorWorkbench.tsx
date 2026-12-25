@@ -290,22 +290,21 @@ export default function TripCalculatorWorkbench() {
           <div className="mes-hero-intro hero-enter-1">
             <h1>Price every work trip, three ways</h1>
             <p className="mes-hero-copy">
-              <strong>For employees and the self-employed.</strong> Enter your miles and company rate to compare employer reimbursement, the IRS estimate, and fuel cost side by side. Pick one, never add them.
+              Compare employer reimbursement, the 2026 IRS mileage estimate, and fuel cost side by side. Pick one answer and never add them.
             </p>
           </div>
 
           <div className="mes-hero-actions hero-enter-2">
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              <a className="btn-forest" href="#calcCard">Calculate a trip ↓</a>
-              <a className="btn-white" href="#how-it-works">How it works</a>
+            <div className="hero-cta-row">
+              <a className="btn-forest" href="#calcCard">Calculate a trip</a>
+              <a className="hero-text-link" href="#how-it-works">See how the three methods compare →</a>
             </div>
             <div className="mes-hero-checks">
-              <span><i className="ck">✓</i>Free to use</span>
-              <span><i className="ck">✓</i>Browser only</span>
-              <span><i className="ck">✓</i>No account required</span>
+              <span><i className="ck" aria-hidden="true">✓</i>Free to use</span>
+              <span><i className="ck" aria-hidden="true">✓</i>Runs locally in your browser</span>
+              <span><i className="ck" aria-hidden="true">✓</i>No account required</span>
             </div>
-            <a className="mes-rate-link" href="/irs-mileage-rate/">Check IRS rates for another period</a>
-            <div className="mes-scene-note">Illustrative road scene · sample trip loaded in the calculator</div>
+            <a className="mes-rate-link" href="/irs-mileage-rate/">Compare 2025 and 2026 IRS mileage rates</a>
           </div>
 
           {/* Elevated Zero-Jump Trip Calculator Card */}
@@ -537,7 +536,12 @@ export default function TripCalculatorWorkbench() {
               </div>
             )}
 
-            <p className="basis-line">{sameBasisText}</p>
+            <div className="basis-callout" role="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>{sameBasisText}</span>
+            </div>
 
             <div className="cc-actions">
               <button type="button" className="btn-forest" onClick={handleAddTrip}>Add to mileage log</button>
@@ -546,6 +550,36 @@ export default function TripCalculatorWorkbench() {
           </div>
         </div>
       </section>
+
+      {/* Ramp-Inspired Live Local Workspace Ribbon */}
+      <div className="live-strip" aria-label="Current ledger totals">
+        <div className="live-strip-inner">
+          <div className="live-strip-items">
+            <div className="live-metric">
+              <span className="live-metric-lbl">Logged trips</span>
+              <span className="live-metric-val">{trips.length}</span>
+            </div>
+            <div className="live-metric">
+              <span className="live-metric-lbl">Business miles</span>
+              <span className="live-metric-val">{formatMiles(summary.businessMiles100)} mi</span>
+            </div>
+            <div className="live-metric">
+              <span className="live-metric-lbl">Employer total</span>
+              <span className="live-metric-val">{formatCents(summary.employerTotalCents)}</span>
+            </div>
+            <div className="live-metric">
+              <span className="live-metric-lbl">IRS estimate</span>
+              <span className="live-metric-val">{formatCents(summary.irsTotalCents)}</span>
+            </div>
+          </div>
+          <div className="live-metric">
+            <span className="live-metric-lbl">Workspace</span>
+            <span className="live-metric-val">
+              {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving locally' : 'Saved on this device'}
+            </span>
+          </div>
+        </div>
+      </div>
 
       <main className="shell">
         {/* 4 Bespoke 3D Illustrated Tool Cards */}

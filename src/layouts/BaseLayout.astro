@@ -49,7 +49,13 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
-    <meta name="theme-color" content="#163A2B" />
+    <meta name="theme-color" content="#12372A" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
@@ -75,27 +81,27 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
         </a>
         <nav class="nav" aria-label="Primary">
           <a href="/" class={activeNav === 'calculator' ? 'active' : ''}>
-            <Calculator size={16} aria-hidden="true" />
+            <Calculator size={15} aria-hidden="true" />
             <span>{copy.nav.calculator}</span>
           </a>
           <a href="/irs-mileage-log-template/" class={activeNav === 'log' ? 'active' : ''}>
-            <TrendingUp size={16} aria-hidden="true" />
+            <TrendingUp size={15} aria-hidden="true" />
             <span>{copy.nav.mileageLog}</span>
           </a>
           <a href="/business-expense-tracker/" class={activeNav === 'expenses' ? 'active' : ''}>
-            <ReceiptText size={16} aria-hidden="true" />
+            <ReceiptText size={15} aria-hidden="true" />
             <span>{copy.nav.expenses}</span>
           </a>
           <a href="/mileage-reimbursement-form/" class={activeNav === 'claim' ? 'active' : ''}>
-            <ClipboardCheck size={16} aria-hidden="true" />
+            <ClipboardCheck size={15} aria-hidden="true" />
             <span>{copy.nav.claimForm}</span>
           </a>
           <a href="/irs-mileage-rate/" class={activeNav === 'rates' ? 'active' : ''}>
-            <Flag size={16} aria-hidden="true" />
+            <Flag size={15} aria-hidden="true" />
             <span>{copy.nav.irsRates}</span>
           </a>
           <a href="/my-logs/" class={activeNav === 'logs' ? 'active' : ''}>
-            <FolderOpen size={16} aria-hidden="true" />
+            <FolderOpen size={15} aria-hidden="true" />
             <span>{copy.nav.myLogs}</span>
           </a>
         </nav>
@@ -105,9 +111,10 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
     <div class="utility-bar">
       <div class="utility-inner">
         <span>{copy.utility.disclaimer}</span>
-        <span>
-          <span class="rate-dot" aria-hidden="true"></span>
-          {copy.utility.status} · <strong>{copy.utility.rateBadge}</strong>
+        <span class="utility-meta tnum">
+          <span>{copy.utility.status}</span>
+          <span class="utility-sep" aria-hidden="true">/</span>
+          <strong>{copy.utility.rateBadge}</strong>
         </span>
       </div>
     </div>
@@ -116,23 +123,37 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>
-          <strong style="color:var(--forest);">{copy.brand.name}</strong>
-          <div style="margin-top:4px;">{copy.home.recordkeepingNote}</div>
-          <div style="margin-top:4px;">IRS benchmark rates: 2025 70¢ · Jan to Jun 2026 72.5¢ · Jul to Dec 2026 76¢</div>
+        <div class="footer-brand">
+          <strong class="footer-title">{copy.brand.name}</strong>
+          <p class="footer-note">{copy.home.recordkeepingNote}</p>
+          <p class="footer-rates tnum">IRS benchmark rates: 2025 70¢/mi · Jan to Jun 2026 72.5¢/mi · Jul to Dec 2026 76¢/mi</p>
         </div>
         {!hideFooterLinks && (
-          <div class="footer-links">
-            <a href="/petty-cash-log-template/">Petty cash</a>
-            <a href="/california-mileage-reimbursement/">California guide</a>
-            <a href="/bookkeeping-price-calculator/">Bookkeeping estimator</a>
-            <a href="/private/">Private mode</a>
-            <a href="/methodology/">Methodology</a>
-            <a href="/about/">About</a>
-            <a href="/privacy/">Privacy</a>
-            <a href="/terms/">Terms</a>
-            <a href="/changelog/">Changelog</a>
-            <a href="/contact/">Contact</a>
+          <div class="footer-cols">
+            <div class="footer-col">
+              <div class="footer-col-title">Workbenches</div>
+              <a href="/">Trip calculator</a>
+              <a href="/irs-mileage-log-template/">Mileage log</a>
+              <a href="/business-expense-tracker/">Expense tracker</a>
+              <a href="/mileage-reimbursement-form/">Claim form</a>
+            </div>
+            <div class="footer-col">
+              <div class="footer-col-title">Templates and guides</div>
+              <a href="/petty-cash-log-template/">Petty cash log</a>
+              <a href="/irs-mileage-rate/">2026 IRS mileage rates</a>
+              <a href="/california-mileage-reimbursement/">California mileage guide</a>
+              <a href="/bookkeeping-price-calculator/">Bookkeeping estimator</a>
+            </div>
+            <div class="footer-col">
+              <div class="footer-col-title">Trust and privacy</div>
+              <a href="/private/">Private mode (RAM only)</a>
+              <a href="/methodology/">Methodology</a>
+              <a href="/about/">About</a>
+              <a href="/privacy/">Privacy</a>
+              <a href="/terms/">Terms</a>
+              <a href="/changelog/">Changelog</a>
+              <a href="/contact/">Contact</a>
+            </div>
           </div>
         )}
       </div>
