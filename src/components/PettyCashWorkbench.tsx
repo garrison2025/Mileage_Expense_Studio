@@ -249,7 +249,7 @@ export default function PettyCashWorkbench() {
       <div className="panel">
         <div className="panel-top"><strong>Add petty cash voucher</strong></div>
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(175px, 100%), 1fr))', gap: '12px', alignItems: 'end' }}>
             <label className="cf">Date<div className="input-unit"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></label>
             <label className="cf">Voucher #<div className="input-unit"><input value={voucherNo} onChange={(e) => setVoucherNo(e.target.value)} /></div></label>
             <label className="cf">Type<div className="input-unit"><select value={type} onChange={(e) => setType(e.target.value as 'disbursement' | 'replenishment')}><option value="disbursement">Cash Out</option><option value="replenishment">Replenish (Cash In)</option></select></div></label>

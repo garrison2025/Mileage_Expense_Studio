@@ -283,6 +283,18 @@ export default function TripCalculatorWorkbench() {
   const animLedgerEmployer = useAnimatedCents(summary.employerTotalCents);
   const animLedgerIrs = useAnimatedCents(summary.irsTotalCents);
 
+  const compareBars = useMemo(() => {
+    const emp = quickCalc.errors.length ? 0 : Math.max(0, quickCalc.employer.totalCents ?? 0);
+    const irs = quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? 0 : Math.max(0, quickCalc.irs.cents ?? 0);
+    const fuel = quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? 0 : Math.max(0, quickCalc.fuel.cents ?? 0);
+    const maxVal = Math.max(emp, irs, fuel, 1);
+    return {
+      empPct: emp > 0 ? Math.max(4, Math.round((emp / maxVal) * 100)) : 0,
+      irsPct: irs > 0 ? Math.max(4, Math.round((irs / maxVal) * 100)) : 0,
+      fuelPct: fuel > 0 ? Math.max(4, Math.round((fuel / maxVal) * 100)) : 0,
+    };
+  }, [quickCalc]);
+
   return (
     <>
       <section className="mes-hero" id="top">
@@ -316,7 +328,27 @@ export default function TripCalculatorWorkbench() {
                 <h2>Trip calculator</h2>
                 <p className="cc-sub">Free and local to your browser. Amounts update as you type.</p>
               </div>
-              <button type="button" className="pill-sample" onClick={handleSampleCycle}>Sample trip</button>
+              <button type="button" className="pill-sample" onClick={handleSampleCycle}>
+                <svg
+                  className="sample-spin-icon"
+                  style={{ transform: `rotate(${quickIdx * 180}deg)` }}
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+                <span>Sample trip</span>
+              </button>
             </div>
 
             <div className="seg-sliding" data-index={inputMode === 'odometer' ? '1' : '0'} role="group" aria-label="Distance input method" style={{ marginBottom: '14px' }}>
@@ -405,6 +437,27 @@ export default function TripCalculatorWorkbench() {
               </span>
             </div>
 
+            {inputMode === 'distance' && (
+              <div className="dist-ticks" aria-label="Quick distance presets">
+                {[25, 100, 250, 500].map((preset) => {
+                  const isCur = Math.abs((Number(miles) || 0) - preset) < 0.001;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`dist-tick ${isCur ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setMiles(String(preset));
+                        setPulseKey((k) => k + 1);
+                      }}
+                    >
+                      {preset} mi
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="accordion">
               <button type="button" className="acc-btn" aria-expanded={accOpen} onClick={() => setAccOpen((o) => !o)}>
                 <div>
@@ -490,7 +543,10 @@ export default function TripCalculatorWorkbench() {
             </div>
             <div className="answers-grid" role="radiogroup" aria-label="Three calculation modes">
               <button type="button" className={`ans-card ${activeMode === 'employer' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'employer'} onClick={() => setActiveMode('employer')}>
-                <div className="ans-lbl">Employer</div>
+                <div className="ans-lbl-row">
+                  <span className="ans-lbl">Employer</span>
+                  {activeMode === 'employer' && <span className="ans-check" aria-hidden="true">✓</span>}
+                </div>
                 <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : formatCents(animEmployerCents)}
                 </div>
@@ -508,7 +564,10 @@ export default function TripCalculatorWorkbench() {
               </button>
 
               <button type="button" className={`ans-card ${activeMode === 'irs' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'irs'} onClick={() => setActiveMode('irs')}>
-                <div className="ans-lbl">IRS estimate</div>
+                <div className="ans-lbl-row">
+                  <span className="ans-lbl">IRS estimate</span>
+                  {activeMode === 'irs' && <span className="ans-check" aria-hidden="true">✓</span>}
+                </div>
                 <div key={`i-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : quickCalc.irs.status === 'uncovered' ? 'No rate' : formatCents(animIrsCents)}
                 </div>
@@ -524,7 +583,10 @@ export default function TripCalculatorWorkbench() {
               </button>
 
               <button type="button" className={`ans-card ${activeMode === 'fuel' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'fuel'} onClick={() => setActiveMode('fuel')}>
-                <div className="ans-lbl">Fuel cost</div>
+                <div className="ans-lbl-row">
+                  <span className="ans-lbl">Fuel cost</span>
+                  {activeMode === 'fuel' && <span className="ans-check" aria-hidden="true">✓</span>}
+                </div>
                 <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(animFuelCents)}
                 </div>
@@ -537,6 +599,23 @@ export default function TripCalculatorWorkbench() {
                 </div>
               </button>
             </div>
+
+            {quickCalc.errors.length === 0 && (
+              <div className="compare-meter" aria-hidden="true">
+                <div className={`cm-row ${activeMode === 'employer' ? 'is-active' : ''}`}>
+                  <span className="cm-lbl">Employer</span>
+                  <div className="cm-track"><div className="cm-fill is-forest" style={{ width: `${compareBars.empPct}%` }} /></div>
+                </div>
+                <div className={`cm-row ${activeMode === 'irs' ? 'is-active' : ''}`}>
+                  <span className="cm-lbl">IRS</span>
+                  <div className="cm-track"><div className="cm-fill is-copper" style={{ width: `${compareBars.irsPct}%` }} /></div>
+                </div>
+                <div className={`cm-row ${activeMode === 'fuel' ? 'is-active' : ''}`}>
+                  <span className="cm-lbl">Fuel</span>
+                  <div className="cm-track"><div className="cm-fill is-muted" style={{ width: `${compareBars.fuelPct}%` }} /></div>
+                </div>
+              </div>
+            )}
 
             {isFutureUncoveredDate && (
               <div className="banner banner-warn" style={{ marginTop: '10px' }} role="status">

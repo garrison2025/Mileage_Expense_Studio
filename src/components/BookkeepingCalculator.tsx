@@ -33,45 +33,81 @@ export default function BookkeepingCalculator() {
     () => allocatePercentages(estimate.breakdown.map((b) => b.monthlyMidCents)),
     [estimate.breakdown]
   );
+  const txSliderVal = Math.min(600, Math.max(10, Math.round(Number(monthlyTransactions) || 0)));
+  const txSliderPct = `${Math.min(100, Math.max(0, ((txSliderVal - 10) / 590) * 100))}%`;
+  const tierIdx = serviceTier === 'diy_software' ? 0 : serviceTier === 'assisted_bookkeeper' ? 1 : 2;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div className="exp-grid">
         <div className="panel">
           <div className="panel-top"><strong>Business bookkeeping workload</strong></div>
-          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: '14px' }}>
-            <label className="cf">
-              Service model
-              <div className="input-unit">
-                <select value={serviceTier} onChange={(e) => setServiceTier(e.target.value as BookkeepingServiceTier)}>
-                  <option value="diy_software">DIY Accounting Software</option>
-                  <option value="assisted_bookkeeper">Assisted / Virtual Bookkeeper</option>
-                  <option value="full_service_firm">Full-Service Accounting Firm</option>
-                </select>
+          <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div>
+              <div style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>Service model</div>
+              <div
+                className="seg-sliding seg-sliding-3"
+                style={{ '--seg-idx': tierIdx, maxWidth: '100%' } as React.CSSProperties}
+                role="group"
+                aria-label="Bookkeeping service model"
+              >
+                <div className="seg-thumb" aria-hidden="true" />
+                <button type="button" aria-pressed={serviceTier === 'diy_software'} onClick={() => setServiceTier('diy_software')}>
+                  <span className="lbl-full">DIY Software</span>
+                  <span className="lbl-short">DIY</span>
+                </button>
+                <button type="button" aria-pressed={serviceTier === 'assisted_bookkeeper'} onClick={() => setServiceTier('assisted_bookkeeper')}>
+                  <span className="lbl-full">Assisted Bookkeeper</span>
+                  <span className="lbl-short">Assisted</span>
+                </button>
+                <button type="button" aria-pressed={serviceTier === 'full_service_firm'} onClick={() => setServiceTier('full_service_firm')}>
+                  <span className="lbl-full">Full-Service Firm</span>
+                  <span className="lbl-short">Full-Service</span>
+                </button>
               </div>
-            </label>
-            <label className="cf">
-              Monthly transactions
-              <div className="input-unit">
-                <input type="number" min="10" max="5000" step="10" value={monthlyTransactions} onChange={(e) => setMonthlyTransactions(e.target.value)} className="tnum" />
-                <span className="unit-suffix">/mo</span>
-              </div>
-            </label>
-            <label className="cf">
-              Bank &amp; credit accounts
-              <div className="input-unit">
-                <input type="number" min="1" max="30" value={bankAndCardAccounts} onChange={(e) => setBankAndCardAccounts(e.target.value)} className="tnum" />
-                <span className="unit-suffix">accts</span>
-              </div>
-            </label>
-            <label className="cf">
-              Catch-up / cleanup backlog
-              <div className="input-unit">
-                <input type="number" min="0" max="36" value={catchUpMonths} onChange={(e) => setCatchUpMonths(e.target.value)} className="tnum" />
-                <span className="unit-suffix">months</span>
-              </div>
-            </label>
-            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '18px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '14px' }}>
+              <label className="cf">
+                Monthly transactions
+                <div className="input-unit">
+                  <input type="number" min="10" max="5000" step="10" value={monthlyTransactions} onChange={(e) => setMonthlyTransactions(e.target.value)} className="tnum" />
+                  <span className="unit-suffix">/mo</span>
+                </div>
+              </label>
+              <label className="cf">
+                Bank &amp; credit accounts
+                <div className="input-unit">
+                  <input type="number" min="1" max="30" value={bankAndCardAccounts} onChange={(e) => setBankAndCardAccounts(e.target.value)} className="tnum" />
+                  <span className="unit-suffix">accts</span>
+                </div>
+              </label>
+              <label className="cf">
+                Catch-up / cleanup backlog
+                <div className="input-unit">
+                  <input type="number" min="0" max="36" value={catchUpMonths} onChange={(e) => setCatchUpMonths(e.target.value)} className="tnum" />
+                  <span className="unit-suffix">months</span>
+                </div>
+              </label>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: '10px', alignItems: 'center', fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
+              <span>Volume</span>
+              <input
+                type="range"
+                className="range-craft"
+                style={{ '--slider-pct': txSliderPct } as React.CSSProperties}
+                min={10}
+                max={600}
+                step={10}
+                value={txSliderVal}
+                onChange={(e) => setMonthlyTransactions(e.target.value)}
+                aria-label="Monthly transaction volume slider"
+              />
+              <span className="tnum" style={{ fontWeight: 700, color: 'var(--forest)' }}>{monthlyTransactions || 0} /mo</span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: 600, fontSize: 'var(--t-sm)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={accrualAccounting} onChange={(e) => setAccrualAccounting(e.target.checked)} style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }} />
                 Accrual accounting (AR/AP)
