@@ -604,15 +604,17 @@ export default function TripCalculatorWorkbench() {
                   {quickCalc.errors.length ? 'Check input' : formatCents(animEmployerCents)}
                 </div>
                 <div className="ans-sub">
-                  {purpose !== 'business'
-                    ? 'Business trips only'
-                    : employerUsesIrsRate
-                      ? quickCalc.employer.provisional
-                        ? 'Provisional IRS rate (enter paid date)'
-                        : quickCalc.employer.rateLabel
-                          ? `IRS ref · ${quickCalc.employer.rateLabel}`
-                          : 'IRS rate unavailable'
-                      : 'Claim from your company'}
+                  {quickCalc.errors.length > 0
+                    ? 'Fix distance input'
+                    : purpose !== 'business'
+                      ? 'Business trips only'
+                      : employerUsesIrsRate
+                        ? quickCalc.employer.provisional
+                          ? 'Provisional IRS rate (enter paid date)'
+                          : quickCalc.employer.rateLabel
+                            ? `IRS ref · ${quickCalc.employer.rateLabel}`
+                            : 'IRS rate unavailable'
+                        : 'Claim from your company'}
                 </div>
               </button>
 

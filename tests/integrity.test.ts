@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildBackupJson, DEFAULT_ROUTES, DEFAULT_VEHICLES, type WorkspaceState } from '../src/core/browser-workspace';
 import { calculateTrip, summarizeTripCalculations } from '../src/core/calculator';
+import { recordReimbursementEvent, type ReimbursementEvent } from '../src/core/claims';
 import { allocatePercentages } from '../src/core/money';
+import { getNextPettyCashVoucherNo, SAMPLE_PETTY_CASH_ENTRIES } from '../src/core/petty-cash';
 import { validateBackup } from '../src/core/storage';
 
 describe('Data integrity & 2026/2027 transition rules', () => {
@@ -164,5 +166,34 @@ describe('Data integrity & 2026/2027 transition rules', () => {
     expect(pcts.reduce((a, b) => a + b, 0)).toBe(100);
     expect(pcts).toEqual([54, 17, 15, 14]);
     expect(allocatePercentages([0, 0])).toEqual([0, 0]);
+  });
+
+  it('recordReimbursementEvent formats remaining refundable balance as USD currency (never raw cents)', () => {
+    const existing: ReimbursementEvent[] = [
+      { eventId: 'p1', claimId: 'cl-1', type: 'payment', amountCents: 15000, date: '2026-07-06', idempotencyKey: 'k1' },
+    ];
+    const res = recordReimbursementEvent(existing, {
+      eventId: 'r1',
+      claimId: 'cl-1',
+      type: 'refund',
+      amountCents: 20000,
+      date: '2026-07-07',
+      reversesEventId: 'p1',
+      idempotencyKey: 'k2',
+    });
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('$150.00 remaining');
+    expect(res.error).not.toContain('15000 cents');
+  });
+
+  it('getNextPettyCashVoucherNo increments monotonically from max existing PC-NNN without colliding or decrementing', () => {
+    expect(getNextPettyCashVoucherNo([])).toBe('PC-101');
+    expect(getNextPettyCashVoucherNo(SAMPLE_PETTY_CASH_ENTRIES)).toBe('PC-104');
+    // Even if only 2 real entries exist (PC-104, PC-105), next must be PC-106 (never PC-103)
+    const sparse = [
+      { ...SAMPLE_PETTY_CASH_ENTRIES[0], entryId: 'a', voucherNo: 'PC-104' },
+      { ...SAMPLE_PETTY_CASH_ENTRIES[1], entryId: 'b', voucherNo: 'PC-105' },
+    ];
+    expect(getNextPettyCashVoucherNo(sparse)).toBe('PC-106');
   });
 });

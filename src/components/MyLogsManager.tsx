@@ -196,14 +196,23 @@ export default function MyLogsManager() {
 
   const handleCopyAsDraft = async (trip: TripRecord) => {
     if (!ws) return;
+    const odoSpan =
+      trip.inputMode === 'odometer' && trip.odometerStart100 !== null && trip.odometerStart100 !== undefined && trip.odometerEnd100 !== null && trip.odometerEnd100 !== undefined
+        ? Math.max(0, trip.odometerEnd100 - trip.odometerStart100)
+        : trip.miles100;
     const copy: TripRecord = {
       ...trip,
       tripId: `draft-${Date.now()}`,
       route: `${trip.route} (draft copy)`,
+      inputMode: trip.inputMode === 'odometer' ? 'total' : trip.inputMode,
+      miles100: odoSpan,
+      roundTrip: trip.inputMode === 'odometer' ? false : trip.roundTrip,
       odometerStart100: null,
       odometerEnd100: null,
       linkedClaimId: null,
       sourceBatchId: null,
+      frozenRateCents100: null,
+      frozenRateLabel: null,
       revision: 1,
     };
     const saved = await updateBrowserWorkspace((latest) => ({ ...latest, trips: [copy, ...latest.trips] }));
@@ -323,7 +332,7 @@ export default function MyLogsManager() {
                     <td>{t.vehicleId}</td>
                     <td><strong>{t.route}</strong></td>
                     <td style={{ textTransform: 'capitalize' }}>{t.purpose}</td>
-                    <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                    <td className="num">{formatMiles(t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
                     <td style={{ fontSize: 'var(--t-sm)', color: t.linkedClaimId ? 'var(--forest)' : 'var(--muted)' }}>{t.linkedClaimId ?? 'Unclaimed'}</td>
                     <td style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button type="button" className="btn-white btn-sm" onClick={() => handleCopyAsDraft(t)}>Copy draft</button>

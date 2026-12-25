@@ -71,8 +71,10 @@ export default function PrivateWorkbench() {
     setMsg('Exported session CSV. Remember to delete downloaded files when done on a shared computer.');
   };
 
+  let uncoveredCount = 0;
   const totalIrs = trips.reduce((acc, t) => {
     const c = calculateTrip({ incurredDate: t.incurredDate, purpose: t.purpose, inputMode: 'total', miles: t.miles100 / 100 });
+    if (c.irs.status === 'uncovered') uncoveredCount++;
     return acc + (c.irs.cents ?? 0);
   }, 0);
   const totalMiles100 = trips.reduce((acc, t) => acc + t.miles100, 0);
@@ -85,6 +87,11 @@ export default function PrivateWorkbench() {
       </div>
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
+      {uncoveredCount > 0 && (
+        <div className="banner banner-warn" role="status">
+          <span>{uncoveredCount} session trip(s) fall outside covered IRS rate dates (2025–2026) and are excluded from the IRS estimate total until official rates are announced.</span>
+        </div>
+      )}
 
       <div className="kpi-grid">
         <div className="kpi-card">
@@ -106,7 +113,7 @@ export default function PrivateWorkbench() {
 
       <div className="panel">
         <div className="panel-top"><strong>Add memory-only trip</strong></div>
-        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', alignItems: 'end' }}>
+        <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))', gap: '12px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div></label>
           <label className="cf">Miles<div className="input-unit"><input type="number" step="0.01" min="0.01" value={miles} onChange={(e) => setMiles(e.target.value)} className="tnum" /></div></label>
           <label className="cf">Label / Route<div className="input-unit"><input placeholder="Memory-only note" value={route} onChange={(e) => setRoute(e.target.value)} /></div></label>

@@ -68,6 +68,21 @@ export const SAMPLE_PETTY_CASH_ENTRIES: PettyCashEntry[] = [
 ];
 
 /**
+ * Compute the next strictly increasing PC-NNN voucher number based on existing entries.
+ */
+export function getNextPettyCashVoucherNo(entries: PettyCashEntry[]): string {
+  let maxNum = 100;
+  for (const e of entries) {
+    const m = /^PC-(\d+)$/i.exec(e.voucherNo.trim());
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  return `PC-${maxNum + 1}`;
+}
+
+/**
  * Compute exact integer-cent imprest petty cash ledger running balances.
  */
 export function calculatePettyCashLedger(

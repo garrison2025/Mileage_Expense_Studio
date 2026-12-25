@@ -1,4 +1,4 @@
-import type { Cents } from './money';
+import { formatCents, type Cents } from './money';
 
 export type ClaimStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'voided';
 
@@ -139,7 +139,7 @@ export function recordReimbursementEvent(
       return {
         ok: false,
         events,
-        error: `Refund exceeds refundable balance (${refundableBalance} cents remaining).`,
+        error: `Refund exceeds refundable balance (${formatCents(refundableBalance)} remaining).`,
       };
     }
   }

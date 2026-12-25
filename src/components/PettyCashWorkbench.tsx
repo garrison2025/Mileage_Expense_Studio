@@ -11,6 +11,7 @@ import { formatCents } from '../core/money';
 import {
   calculatePettyCashLedger,
   exportPettyCashCsv,
+  getNextPettyCashVoucherNo,
   INITIAL_PETTY_CASH_FUND_CENTS,
   SAMPLE_PETTY_CASH_ENTRIES,
   type PettyCashEntry,
@@ -21,6 +22,7 @@ const PC_CATEGORIES = ['Office Supplies', 'Postage & Shipping', 'Parking & Couri
 
 export default function PettyCashWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
+  const [wsLoaded, setWsLoaded] = useState(false);
   const [custodian, setCustodian] = useState('Jordan Lee');
   const [openingFundDollars, setOpeningFundDollars] = useState((INITIAL_PETTY_CASH_FUND_CENTS / 100).toFixed(2));
   const [entries, setEntries] = useState<PettyCashEntry[]>(SAMPLE_PETTY_CASH_ENTRIES);
@@ -50,9 +52,16 @@ export default function PettyCashWorkbench() {
         if (Array.isArray(loaded.pettyCashEntries) && loaded.pettyCashEntries.length > 0) {
           setEntries(loaded.pettyCashEntries);
           setViewingSample(false);
+          setVoucherNo(getNextPettyCashVoucherNo(loaded.pettyCashEntries));
+        } else {
+          setVoucherNo('PC-101');
         }
+        setWsLoaded(true);
       })
-      .catch(() => setSaveStatus('error'));
+      .catch(() => {
+        setSaveStatus('error');
+        setWsLoaded(true);
+      });
 
     return subscribeWorkspaceUpdates((updatedAt) => setTabConflict(updatedAt));
   }, []);
@@ -91,6 +100,7 @@ export default function PettyCashWorkbench() {
     if (Array.isArray(loaded.pettyCashEntries) && loaded.pettyCashEntries.length > 0) {
       setEntries(loaded.pettyCashEntries);
       setViewingSample(false);
+      setVoucherNo(getNextPettyCashVoucherNo(loaded.pettyCashEntries));
     }
     setTabConflict(null);
     setMsg('Reloaded latest petty cash log from the other tab.');
@@ -103,10 +113,11 @@ export default function PettyCashWorkbench() {
       return;
     }
     const base = viewingSample ? [] : entries;
+    const resolvedVoucher = voucherNo.trim() || getNextPettyCashVoucherNo(base);
     const item: PettyCashEntry = {
       entryId: `pc-${Date.now()}`,
       date,
-      voucherNo: voucherNo.trim() || `PC-${base.length + 101}`,
+      voucherNo: resolvedVoucher,
       type,
       payee: payee.trim(),
       category: type === 'replenishment' ? 'Replenishment' : category,
@@ -114,11 +125,12 @@ export default function PettyCashWorkbench() {
       amountCents: cents,
       receiptAttached: type === 'replenishment' ? true : receiptAttached,
     };
-    persist([...base, item]);
+    const nextList = [...base, item];
+    persist(nextList);
     setNewestEntryId(item.entryId);
     setPayee('');
     setDescription('');
-    setVoucherNo(`PC-${base.length + 102}`);
+    setVoucherNo(getNextPettyCashVoucherNo(nextList));
     setMsg(
       viewingSample
         ? `Started your personal petty cash log with voucher ${item.voucherNo} (${formatCents(cents)}).`
@@ -185,7 +197,7 @@ export default function PettyCashWorkbench() {
           </div>
         </div>
       )}
-      {viewingSample && (
+      {wsLoaded && viewingSample && (
         <div className="banner banner-warn" role="status">
           <span><strong>Sample preview:</strong> Sample vouchers are not saved locally. Recording your first voucher starts your clean petty cash ledger.</span>
           <button type="button" className="btn-white btn-sm" onClick={() => persist([])}>Start blank</button>

@@ -30,6 +30,7 @@ function entrySignature(r: IncomeExpenseCsvRow): string {
 
 export default function ExpenseTrackerWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
+  const [wsLoaded, setWsLoaded] = useState(false);
   const [mode, setMode] = useState<'income_expense' | 'trip_expense' | 'petty_cash'>('income_expense');
   const [rows, setRows] = useState<IncomeExpenseCsvRow[]>(INITIAL_ROWS);
   const [viewingSample, setViewingSample] = useState(true);
@@ -61,8 +62,12 @@ export default function ExpenseTrackerWorkbench() {
           setRows(loaded.bookEntries);
           setViewingSample(false);
         }
+        setWsLoaded(true);
       })
-      .catch(() => setSaveStatus('error'));
+      .catch(() => {
+        setSaveStatus('error');
+        setWsLoaded(true);
+      });
 
     return subscribeWorkspaceUpdates((updatedAt) => {
       setTabConflict(updatedAt);
@@ -104,11 +109,11 @@ export default function ExpenseTrackerWorkbench() {
   }, [monthFilteredRows, mode]);
 
   const totals = useMemo(() => {
-    const incomeCents = monthFilteredRows.filter((r) => r.type === 'income').reduce((s, r) => s + r.amountCents, 0);
-    const actualExpensesCents = monthFilteredRows.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amountCents, 0);
+    const incomeCents = visibleRows.filter((r) => r.type === 'income').reduce((s, r) => s + r.amountCents, 0);
+    const actualExpensesCents = visibleRows.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amountCents, 0);
     const estCents = Math.max(0, Math.round((Number(mileageEstimateDollars) || 0) * 100));
     return calculateBookCashflow({ incomeCents, actualExpensesCents, mileageEstimateCents: estCents });
-  }, [monthFilteredRows, mileageEstimateDollars]);
+  }, [visibleRows, mileageEstimateDollars]);
 
   const animIncome = useAnimatedCents(totals.incomeCents);
   const animExpenses = useAnimatedCents(totals.actualExpensesCents);
@@ -116,20 +121,26 @@ export default function ExpenseTrackerWorkbench() {
   const animMileage = useAnimatedCents(totals.mileageEstimateSeparateCents);
 
   const hasVehicleDoubleCountRisk = useMemo(() => {
-    const hasVehicleExpense = monthFilteredRows.some((r) => r.type === 'expense' && r.category === 'Vehicle');
+    const hasVehicleExpense = visibleRows.some((r) => r.type === 'expense' && r.category === 'Vehicle');
     return hasVehicleExpense && totals.mileageEstimateSeparateCents > 0;
-  }, [monthFilteredRows, totals.mileageEstimateSeparateCents]);
+  }, [visibleRows, totals.mileageEstimateSeparateCents]);
 
   const byLabel = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of monthFilteredRows) {
+    for (const r of visibleRows) {
       if (r.type !== 'expense') continue;
       m.set(r.category, (m.get(r.category) ?? 0) + r.amountCents);
     }
     const entries = [...m.entries()].sort((a, b) => b[1] - a[1]);
     const pcts = allocatePercentages(entries.map(([, cents]) => cents));
     return entries.map(([label, cents], idx) => ({ label, cents, pct: pcts[idx] ?? 0 }));
-  }, [monthFilteredRows]);
+  }, [visibleRows]);
+
+  const handleSwitchMode = (nextMode: 'income_expense' | 'trip_expense' | 'petty_cash') => {
+    setMode(nextMode);
+    setMsg(null);
+    setWarnMsg(null);
+  };
 
   const handleAdd = () => {
     setWarnMsg(null);
@@ -240,7 +251,7 @@ export default function ExpenseTrackerWorkbench() {
           </div>
         </div>
       )}
-      {viewingSample && (
+      {wsLoaded && viewingSample && mode !== 'petty_cash' && (
         <div className="banner banner-warn" role="status">
           <span><strong>Sample preview:</strong> Sample entries stay out of browser storage. Adding your first entry automatically starts a clean personal ledger.</span>
           <button type="button" className="btn-white btn-sm" onClick={handleStartBlank}>Start blank</button>
@@ -263,12 +274,12 @@ export default function ExpenseTrackerWorkbench() {
             aria-label="Tracker mode"
           >
             <div className="seg-thumb" aria-hidden="true" />
-            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>
+            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => handleSwitchMode('income_expense')}>
               <span className="lbl-full">Income &amp; Expense</span>
               <span className="lbl-short">Income &amp; Exp</span>
             </button>
-            <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
-            <button type="button" aria-pressed={mode === 'petty_cash'} onClick={() => setMode('petty_cash')}>Petty Cash</button>
+            <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => handleSwitchMode('trip_expense')}>Trip Expense</button>
+            <button type="button" aria-pressed={mode === 'petty_cash'} onClick={() => handleSwitchMode('petty_cash')}>Petty Cash</button>
           </div>
           {mode !== 'petty_cash' && (
             <>

@@ -26,6 +26,7 @@ function createClaimId(): string {
 
 export default function ClaimFormWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
+  const [wsLoaded, setWsLoaded] = useState(false);
   const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
   const [viewingSample, setViewingSample] = useState(true);
   const [claims, setClaims] = useState<ClaimRecord[]>([]);
@@ -59,9 +60,15 @@ export default function ClaimFormWorkbench() {
       if (loaded.trips.length > 0) {
         setTrips(loaded.trips);
         setViewingSample(false);
+        const dates = loaded.trips.map((t) => t.incurredDate).filter(Boolean).sort();
+        if (dates.length > 0) {
+          setFromDate(dates[0]);
+          setToDate(dates[dates.length - 1]);
+        }
       }
       setClaims(loaded.claims);
       setEvents(loaded.reimbursements);
+      setWsLoaded(true);
     });
 
     return subscribeWorkspaceUpdates((updatedAt) => {
@@ -223,6 +230,15 @@ export default function ClaimFormWorkbench() {
 
   const handleConfirmSubmitted = () => {
     if (!ensureRealDataAndExclusions()) return;
+    let nextApproved = effectiveActiveClaim.approvedCents;
+    if (approvedInput.trim() !== '') {
+      const parsedApproved = Math.round(Number(approvedInput) * 100);
+      if (!Number.isFinite(parsedApproved) || parsedApproved < 0 || parsedApproved > claimedTotalCents) {
+        setMsg('Approved amount must be between $0.00 and the claimed amount (A).');
+        return;
+      }
+      nextApproved = parsedApproved;
+    }
     // Keep stable claimId so any payment recorded earlier stays validly linked (prevents broken refs in backup!)
     const stableId = effectiveActiveClaim.claimId;
     const submitted: ClaimRecord = {
@@ -230,7 +246,7 @@ export default function ClaimFormWorkbench() {
       sourceId: 'workspace-trips',
       status: 'submitted',
       claimedCents: claimedTotalCents,
-      approvedCents: approvedInput.trim() === '' ? effectiveActiveClaim.approvedCents : Math.round(Number(approvedInput) * 100),
+      approvedCents: nextApproved,
       revision: effectiveActiveClaim.revision + 1,
       createdAt: effectiveActiveClaim.createdAt || new Date().toISOString().slice(0, 10),
     };
@@ -443,7 +459,7 @@ export default function ClaimFormWorkbench() {
           </div>
         </div>
       )}
-      {viewingSample && (
+      {wsLoaded && viewingSample && (
         <div className="banner banner-warn" role="status">
           <span><strong>Sample preview:</strong> No personal trips are saved yet. You can export a sample PDF/XLSX, log trips on the Calculator, or copy sample trips to test claims locally.</span>
           <button type="button" className="btn-white btn-sm" onClick={handleAdoptSampleTrips}>Use sample trips as local draft</button>
@@ -507,7 +523,20 @@ export default function ClaimFormWorkbench() {
       <div className="panel">
         <div className="panel-top">
           <strong>Claim details and export</strong>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {(fromDate || toDate) && (
+              <button
+                type="button"
+                className="btn-white btn-sm"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                  setMsg('Cleared period filter to include all trip dates.');
+                }}
+              >
+                All dates
+              </button>
+            )}
             <select aria-label="PDF paper size" value={paper} onChange={(e) => setPaper(e.target.value as PaperSize)} style={{ height: '34px', borderRadius: '7px', border: '1px solid var(--border-input)', padding: '0 8px' }}>
               <option value="LETTER">US Letter</option>
               <option value="A4">A4</option>
@@ -547,23 +576,23 @@ export default function ClaimFormWorkbench() {
             )}
             <button type="button" className="btn-white btn-sm" onClick={handleVoid}>Void unpaid claim</button>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
-            <label className="cf" style={{ gap: '4px' }}>
-              <span>Approved ($)</span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '6px' }}>
+              <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, lineHeight: 1.3, color: 'var(--ink)' }}>Approved ($)</span>
               <input type="number" step="0.01" placeholder="Pending" aria-label="Approved amount in dollars" value={approvedInput} onChange={(e) => setApprovedInput(e.target.value)} style={{ height: '35px', width: '115px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
             </label>
             <button type="button" className="btn-white btn-sm" onClick={handleRecordApproval}>Save approval</button>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
-            <label className="cf" style={{ gap: '4px' }}>
-              <span>Payment ($)</span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '6px' }}>
+              <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, lineHeight: 1.3, color: 'var(--ink)' }}>Payment ($)</span>
               <input type="number" step="0.01" placeholder="0.00" aria-label="Payment amount in dollars" value={payInput} onChange={(e) => setPayInput(e.target.value)} style={{ height: '35px', width: '105px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
             </label>
             <button type="button" className="btn-white btn-sm" onClick={handleAddPayment}>Record payment</button>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
-            <label className="cf" style={{ gap: '4px' }}>
-              <span>Refund ($)</span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+            <label className="cf" style={{ gap: '6px' }}>
+              <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, lineHeight: 1.3, color: 'var(--ink)' }}>Refund ($)</span>
               <input type="number" step="0.01" placeholder="0.00" aria-label="Refund amount in dollars" value={refundInput} onChange={(e) => setRefundInput(e.target.value)} style={{ height: '35px', width: '105px', border: '1px solid var(--border-input)', borderRadius: '8px', padding: '0 9px', background: '#FFF' }} className="tnum" />
             </label>
             <button type="button" className="btn-white btn-sm" onClick={handleAddRefund}>Record refund</button>
@@ -616,7 +645,7 @@ export default function ClaimFormWorkbench() {
                       <td className="tnum">{t.incurredDate}</td>
                       <td>{t.vehicleId}</td>
                       <td><strong>{t.route}</strong></td>
-                      <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
+                      <td className="num">{formatMiles(t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
                       <td className="num">{formatCents(t.parkingTollsCents)}</td>
                       <td>
                         <span className={`status-cell ${lockedElsewhere ? 'is-warn' : t.linkedClaimId === effectiveActiveClaim.claimId ? 'is-ok' : 'is-neutral'}`}>

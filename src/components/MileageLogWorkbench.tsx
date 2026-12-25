@@ -117,6 +117,7 @@ function autoDetectMapping(headers: string[]): Record<ColField, number> {
 export default function MileageLogWorkbench() {
   const csvFileRef = useRef<HTMLInputElement>(null);
   const [ws, setWs] = useState<WorkspaceState | null>(null);
+  const [wsLoaded, setWsLoaded] = useState(false);
   const [trips, setTrips] = useState<TripRecord[]>(SAMPLE_DATASETS.sales);
   const [viewingSample, setViewingSample] = useState(true);
   const [vehicles, setVehicles] = useState<VehicleProfile[]>(DEFAULT_VEHICLES);
@@ -167,8 +168,12 @@ export default function MileageLogWorkbench() {
         }
         if (loaded.vehicles.length > 0) setVehicles(loaded.vehicles);
         if (loaded.routes.length > 0) setRoutes(loaded.routes);
+        setWsLoaded(true);
       })
-      .catch(() => setSaveStatus('error'));
+      .catch(() => {
+        setSaveStatus('error');
+        setWsLoaded(true);
+      });
 
     return subscribeWorkspaceUpdates((updatedAt) => setTabConflict(updatedAt));
   }, []);
@@ -461,6 +466,11 @@ export default function MileageLogWorkbench() {
   };
 
   const updateTripField = (id: string, patch: Partial<TripRecord>) => {
+    const target = trips.find((t) => t.tripId === id);
+    if (target?.linkedClaimId) {
+      setStatusMsg(`Edit blocked: "${target.route}" is locked to claim ${target.linkedClaimId}. Void the unpaid claim first.`);
+      return;
+    }
     if (viewingSample) {
       setTrips(trips.map((t) => (t.tripId === id ? { ...t, ...patch } : t)));
       setStatusMsg('Sample preview updated in memory only. Add a row or import CSV to start saving your own log.');
@@ -469,8 +479,23 @@ export default function MileageLogWorkbench() {
     persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, ...patch, revision: t.revision + 1 } : t)));
   };
 
-  const totalMiles = filteredTrips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
-  const businessMiles = filteredTrips.reduce((acc, t) => acc + (t.purpose !== 'business' || (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
+  const handleDeleteTripRow = (trip: TripRecord) => {
+    if (trip.linkedClaimId) {
+      setStatusMsg(`Delete blocked: "${trip.route}" is linked to claim ${trip.linkedClaimId}. Void the unpaid claim first.`);
+      return;
+    }
+    const next = trips.filter((t) => t.tripId !== trip.tripId);
+    if (viewingSample) {
+      setTrips(next);
+      setStatusMsg(`Removed "${trip.route}" from sample preview.`);
+      return;
+    }
+    persistTripsSlice(next);
+    setStatusMsg(`Removed trip "${trip.route}".`);
+  };
+
+  const totalMiles = filteredTrips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
+  const businessMiles = filteredTrips.reduce((acc, t) => acc + (t.purpose !== 'business' || (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) ? 0 : t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
   const businessShare = totalMiles > 0 ? Math.round((businessMiles / totalMiles) * 100) : 0;
 
   const mappingFields: Array<{ key: ColField; label: string }> = [
@@ -497,7 +522,7 @@ export default function MileageLogWorkbench() {
           </div>
         </div>
       )}
-      {viewingSample && (
+      {wsLoaded && viewingSample && (
         <div className="banner banner-warn" role="status">
           <span><strong>Sample preview:</strong> Sample trips are not saved to browser storage. Adding a row, shifting trips, or importing CSV automatically starts your clean personal log.</span>
           <button type="button" className="btn-white btn-sm" onClick={() => persistTripsSlice([])}>Start blank log</button>
@@ -842,41 +867,75 @@ export default function MileageLogWorkbench() {
                 <th>Client / Project</th>
                 <th>Purpose</th>
                 <th className="num">Miles</th>
-                <th className="num">Parking</th>
+                <th className="num">Parking ($)</th>
                 <th>Status</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {filteredTrips.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>No trips match the current filter.</td></tr>
+                <tr><td colSpan={9} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>No trips match the current filter.</td></tr>
               ) : (
                 filteredTrips.map((t) => {
                   const isBad = t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0);
+                  const isLocked = Boolean(t.linkedClaimId);
+                  const effectiveMiles100 = t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100;
+                  const vehicleChoices = [...new Set([...vehicles.map((v) => v.alias), t.vehicleId])];
                   return (
                     <tr key={t.tripId} className={isBad ? 'has-err' : ''}>
-                      <td className="tnum">{t.incurredDate}</td>
-                      <td>{t.vehicleId}</td>
-                      <td><strong>{t.route}</strong></td>
+                      <td>
+                        <input
+                          type="date"
+                          aria-label={`Trip date for ${t.route}`}
+                          value={t.incurredDate}
+                          disabled={isLocked}
+                          onChange={(e) => updateTripField(t.tripId, { incurredDate: e.target.value })}
+                          className="tnum"
+                          style={{ width: '132px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          aria-label={`Vehicle for ${t.route}`}
+                          value={t.vehicleId}
+                          disabled={isLocked}
+                          onChange={(e) => updateTripField(t.tripId, { vehicleId: e.target.value })}
+                          style={{ maxWidth: '138px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
+                        >
+                          {vehicleChoices.map((v) => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Route for ${t.incurredDate}`}
+                          value={t.route}
+                          disabled={isLocked}
+                          onChange={(e) => updateTripField(t.tripId, { route: e.target.value })}
+                          style={{ width: '150px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', fontWeight: 600, background: '#FFF' }}
+                        />
+                      </td>
                       <td>
                         <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                           <input
                             aria-label="Client"
                             placeholder="Client"
                             value={t.client ?? ''}
+                            disabled={isLocked}
                             onChange={(e) => updateTripField(t.tripId, { client: e.target.value })}
-                            style={{ width: '88px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '2px 6px', fontSize: 'var(--t-sm)' }}
+                            style={{ width: '84px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
                           />
                           <input
                             aria-label="Project"
                             placeholder="Project"
                             value={t.project ?? ''}
+                            disabled={isLocked}
                             onChange={(e) => updateTripField(t.tripId, { project: e.target.value })}
-                            style={{ width: '88px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '2px 6px', fontSize: 'var(--t-sm)' }}
+                            style={{ width: '84px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
                           />
                         </div>
                       </td>
                       <td>
-                        <select aria-label={`Purpose for ${t.route}`} value={t.purpose} onChange={(e) => updateTripField(t.tripId, { purpose: e.target.value as TripPurpose })} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
+                        <select aria-label={`Purpose for ${t.route}`} value={t.purpose} disabled={isLocked} onChange={(e) => updateTripField(t.tripId, { purpose: e.target.value as TripPurpose })} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}>
                           <option value="business">Business</option>
                           <option value="medical">Medical</option>
                           <option value="charity">Charity</option>
@@ -884,10 +943,55 @@ export default function MileageLogWorkbench() {
                           <option value="personal">Personal</option>
                         </select>
                       </td>
-                      <td className="num">{isBad ? '-' : formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
-                      <td className="num">{formatCents(t.parkingTollsCents)}</td>
+                      <td className="num">
+                        {t.inputMode === 'odometer' ? (
+                          <span className="tnum" title="Odometer entry">{isBad ? '-' : formatMiles(effectiveMiles100)}</span>
+                        ) : (
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            aria-label={`Miles for ${t.route}`}
+                            value={(effectiveMiles100 / 100).toString()}
+                            disabled={isLocked}
+                            onChange={(e) => {
+                              const parsed = Math.max(0, Number(e.target.value) || 0);
+                              updateTripField(t.tripId, { inputMode: 'total', roundTrip: false, miles100: milesToHundredths(parsed) });
+                            }}
+                            className="tnum"
+                            style={{ width: '74px', textAlign: 'right', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
+                          />
+                        )}
+                      </td>
+                      <td className="num">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          aria-label={`Parking dollars for ${t.route}`}
+                          value={(t.parkingTollsCents / 100).toFixed(2)}
+                          disabled={isLocked}
+                          onChange={(e) => {
+                            const cents = Math.max(0, Math.round((Number(e.target.value) || 0) * 100));
+                            updateTripField(t.tripId, { parkingTollsCents: cents });
+                          }}
+                          className="tnum"
+                          style={{ width: '74px', textAlign: 'right', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
+                        />
+                      </td>
                       <td style={{ fontSize: 'var(--t-sm)', color: isBad ? 'var(--err)' : 'var(--forest)', fontWeight: 600 }}>
                         {isBad ? 'Odometer rollback' : t.linkedClaimId ? `Claimed (${t.linkedClaimId})` : 'Ready'}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          className="btn-white btn-sm"
+                          disabled={isLocked}
+                          onClick={() => handleDeleteTripRow(t)}
+                          style={{ color: isLocked ? 'var(--muted)' : 'var(--err)' }}
+                        >
+                          Remove
+                        </button>
                       </td>
                     </tr>
                   );
