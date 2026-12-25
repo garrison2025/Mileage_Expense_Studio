@@ -1,6 +1,7 @@
 ---
 import '../styles/tokens.css';
 import '../styles/base.css';
+import { ClientRouter } from 'astro:transitions';
 import copy from '../i18n/en-US.json';
 import { IS_PREVIEW_HOST, SITE_ORIGIN } from '../config/site';
 import { Calculator, TrendingUp, ReceiptText, ClipboardCheck, Flag, FolderOpen } from 'lucide-react';
@@ -55,6 +56,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="theme-color" content="#12372A" />
     {!strictPrivate && (
       <>
+        <ClientRouter />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin-var.woff2" crossorigin />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/fraunces-latin-var.woff2" crossorigin />
       </>
@@ -84,7 +86,8 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             <div class="brand-sub">{copy.brand.tagline}</div>
           </div>
         </a>
-        <nav class="nav" aria-label="Primary">
+        <nav class="nav" aria-label="Primary" id="primaryNav">
+          <span class="nav-hover-pill" id="navHoverPill" aria-hidden="true"></span>
           <a href="/" class={activeNav === 'calculator' ? 'active' : ''}>
             <Calculator size={15} aria-hidden="true" />
             <span>{copy.nav.calculator}</span>
@@ -170,71 +173,170 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </footer>
     <script is:inline>
       (function () {
-        var progressBar = document.getElementById('scrollProgressBar');
-        var rafPending = false;
+        var swRegistered = false;
+        var scrollBound = false;
+
         var updateScroll = function () {
-          rafPending = false;
           var y = window.scrollY || 0;
           document.body.classList.toggle('is-scrolled', y > 12);
+          var progressBar = document.getElementById('scrollProgressBar');
           if (progressBar) {
             var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
             var ratio = Math.min(1, Math.max(0, y / maxScroll));
             progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
           }
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!reduced) {
+            var heroBg = document.querySelector('.mes-hero-bg');
+            if (heroBg && y < 900) {
+              heroBg.style.transform = 'translate3d(0,' + (y * 0.14).toFixed(1) + 'px,0) scale(1.04)';
+            }
+          }
         };
+
+        var rafPending = false;
         var onScroll = function () {
           if (!rafPending) {
             rafPending = true;
-            window.requestAnimationFrame(updateScroll);
+            window.requestAnimationFrame(function () {
+              rafPending = false;
+              updateScroll();
+            });
           }
         };
-        updateScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll, { passive: true });
 
-        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var revealNodes = document.querySelectorAll('.reveal, .reveal-stagger');
-        if (!reduced && revealNodes.length > 0 && 'IntersectionObserver' in window) {
-          var vh = window.innerHeight || 800;
-          var belowFold = [];
-          revealNodes.forEach(function (el) {
-            var rect = el.getBoundingClientRect();
-            if (rect.top > vh * 0.94) {
-              el.classList.add('reveal-ready');
-              belowFold.push(el);
-            }
-          });
-          if (belowFold.length > 0) {
-            var finishReveal = function (el) {
-              el.classList.add('is-visible');
-              window.setTimeout(function () {
-                el.classList.remove('reveal-ready');
-              }, 760);
+        var initPageMotion = function () {
+          updateScroll();
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+          // 1. Gliding Nav Hover Pill
+          var nav = document.getElementById('primaryNav');
+          var pill = document.getElementById('navHoverPill');
+          if (nav && pill && finePointer && !reduced && !nav.dataset.pillBound) {
+            nav.dataset.pillBound = '1';
+            var links = nav.querySelectorAll('a');
+            var movePill = function (el) {
+              pill.style.width = el.offsetWidth + 'px';
+              pill.style.height = el.offsetHeight + 'px';
+              pill.style.transform = 'translate3d(' + el.offsetLeft + 'px, ' + el.offsetTop + 'px, 0)';
+              pill.style.opacity = el.classList.contains('active') ? '0' : '1';
             };
-            var io = new IntersectionObserver(function (entries) {
-              entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                  finishReveal(entry.target);
-                  io.unobserve(entry.target);
-                }
-              });
-            }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
-            belowFold.forEach(function (el) { io.observe(el); });
-            window.setTimeout(function () {
-              belowFold.forEach(function (el) {
-                if (el.getBoundingClientRect().top < (window.innerHeight || 800) * 1.15) {
-                  finishReveal(el);
-                }
-              });
-            }, 900);
+            links.forEach(function (link) {
+              link.addEventListener('mouseenter', function () { movePill(link); });
+              link.addEventListener('focus', function () { movePill(link); });
+            });
+            nav.addEventListener('mouseleave', function () { pill.style.opacity = '0'; });
+            nav.addEventListener('focusout', function (e) {
+              if (!nav.contains(e.relatedTarget)) pill.style.opacity = '0';
+            });
           }
-        }
 
-        if ('serviceWorker' in navigator && !window.location.pathname.startsWith('/private')) {
-          window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/sw.js').catch(function () {});
-          });
+          // 2. Subtle Pointer Spotlight on Calculator Card & Tool Cards
+          if (finePointer && !reduced) {
+            document.querySelectorAll('.mes-calc-card, .t-card').forEach(function (card) {
+              if (card.dataset.spotBound) return;
+              card.dataset.spotBound = '1';
+              card.addEventListener('pointermove', function (e) {
+                var r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+                card.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+              }, { passive: true });
+            });
+
+            // 3. Tactile 3D Perspective Hover on Template Stage Sheets
+            document.querySelectorAll('.tpl-sheet').forEach(function (sheet) {
+              if (sheet.dataset.tiltBound) return;
+              sheet.dataset.tiltBound = '1';
+              sheet.addEventListener('pointermove', function (e) {
+                var r = sheet.getBoundingClientRect();
+                var px = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+                var py = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+                var rx = (-py * 7).toFixed(2);
+                var ry = (px * 8).toFixed(2);
+                sheet.style.transform = 'perspective(820px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) translateY(-10px) scale(1.015)';
+              }, { passive: true });
+              sheet.addEventListener('pointerleave', function () {
+                sheet.style.transform = '';
+              });
+            });
+          }
+
+          // 4. Fail-Safe Below-the-Fold Scroll Reveals + Editorial Benchmark Count-Up
+          var animateCount = function (el) {
+            if (el.dataset.counted) return;
+            el.dataset.counted = '1';
+            var target = parseFloat(el.dataset.countTo || '');
+            if (!isFinite(target)) return;
+            var decimals = parseInt(el.dataset.countDecimals || '0', 10);
+            var suffix = el.dataset.countSuffix || '';
+            var start = performance.now();
+            var duration = 560;
+            var step = function (now) {
+              var t = Math.min(1, (now - start) / duration);
+              var eased = 1 - Math.pow(1 - t, 3);
+              var val = target * eased;
+              el.textContent = (decimals > 0 ? val.toFixed(decimals) : String(Math.round(val))) + suffix;
+              if (t < 1) window.requestAnimationFrame(step);
+              else el.textContent = (decimals > 0 ? target.toFixed(decimals) : String(target)) + suffix;
+            };
+            window.requestAnimationFrame(step);
+          };
+
+          var revealNodes = document.querySelectorAll('.reveal, .reveal-stagger');
+          if (!reduced && revealNodes.length > 0 && 'IntersectionObserver' in window) {
+            var vh = window.innerHeight || 800;
+            var belowFold = [];
+            revealNodes.forEach(function (el) {
+              if (el.classList.contains('is-visible')) return;
+              var rect = el.getBoundingClientRect();
+              if (rect.top > vh * 0.94) {
+                el.classList.add('reveal-ready');
+                belowFold.push(el);
+              }
+            });
+            if (belowFold.length > 0) {
+              var finishReveal = function (el) {
+                el.classList.add('is-visible');
+                el.querySelectorAll('[data-count-to]').forEach(animateCount);
+                window.setTimeout(function () {
+                  el.classList.remove('reveal-ready');
+                }, 760);
+              };
+              var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                  if (entry.isIntersecting) {
+                    finishReveal(entry.target);
+                    io.unobserve(entry.target);
+                  }
+                });
+              }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+              belowFold.forEach(function (el) { io.observe(el); });
+              window.setTimeout(function () {
+                belowFold.forEach(function (el) {
+                  if (el.getBoundingClientRect().top < (window.innerHeight || 800) * 1.15) {
+                    finishReveal(el);
+                  }
+                });
+              }, 900);
+            }
+          }
+
+          if (!swRegistered && 'serviceWorker' in navigator && !window.location.pathname.startsWith('/private')) {
+            swRegistered = true;
+            window.addEventListener('load', function () {
+              navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+          }
+        };
+
+        if (!scrollBound) {
+          scrollBound = true;
+          window.addEventListener('scroll', onScroll, { passive: true });
+          window.addEventListener('resize', onScroll, { passive: true });
+          document.addEventListener('astro:page-load', initPageMotion);
         }
+        initPageMotion();
       })();
     </script>
   </body>

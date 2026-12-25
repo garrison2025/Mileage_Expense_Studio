@@ -141,15 +141,15 @@ const templates = [
     <!-- Infinity9 / Animdock Frameless Editorial Figures -->
     <div class="ed-metrics reveal-stagger" aria-label="Key studio benchmarks">
       <div>
-        <div class="ed-metric-val">72.5¢</div>
+        <div class="ed-metric-val" data-count-to="72.5" data-count-decimals="1" data-count-suffix="¢">72.5¢</div>
         <div class="ed-metric-lbl">IRS business rate from Jan 1 to Jun 30, 2026</div>
       </div>
       <div>
-        <div class="ed-metric-val">76¢</div>
+        <div class="ed-metric-val" data-count-to="76" data-count-decimals="0" data-count-suffix="¢">76¢</div>
         <div class="ed-metric-lbl">IRS mid-year business rate from Jul 1 to Dec 31, 2026</div>
       </div>
       <div>
-        <div class="ed-metric-val">22</div>
+        <div class="ed-metric-val" data-count-to="22" data-count-decimals="0" data-count-suffix="">22</div>
         <div class="ed-metric-lbl">Automated rounding, odometer, and claim checks</div>
       </div>
       <div>
@@ -371,12 +371,26 @@ const templates = [
   /* Ramp-Elevated Trip Calculator Card */
   .mes-calc-card {
     grid-area: card;
+    position: relative;
     background: var(--card);
     border: 1px solid rgba(18, 55, 42, 0.12);
     border-radius: 20px;
     padding: 26px 28px 24px;
     box-shadow: var(--shadow-lg);
     transition: box-shadow 220ms var(--ease), border-color 220ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mes-calc-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 101, 30, 0.055), transparent 65%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease);
+    }
+    .mes-calc-card:hover::before { opacity: 1; }
   }
   .mes-calc-card:focus-within {
     border-color: rgba(18, 55, 42, 0.24);
@@ -459,6 +473,8 @@ const templates = [
   .answers-head span { color: var(--muted); }
   .answers-grid { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .ans-card {
+    position: relative;
+    overflow: hidden;
     padding: 14px 14px 13px;
     border-radius: 13px;
     border: 1px solid var(--border);
@@ -468,12 +484,28 @@ const templates = [
     transition: background-color 180ms var(--ease), border-color 180ms var(--ease), transform 160ms var(--ease), box-shadow 180ms var(--ease);
   }
   .ans-card:hover { border-color: var(--copper); transform: translateY(-2px); box-shadow: 0 8px 18px -6px rgba(18, 55, 42, 0.12); }
+  .ans-card:active { transform: translateY(0) scale(0.985); }
+  @keyframes cardSheen {
+    0% { transform: translateX(-110%) skewX(-18deg); opacity: 0.7; }
+    100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+  }
   .ans-card.active {
     background: linear-gradient(155deg, #1A4A38 0%, var(--forest) 100%);
     border-color: var(--forest);
     color: #FFFFFF;
     transform: translateY(-2px);
     box-shadow: 0 12px 26px -8px rgba(18, 55, 42, 0.34), inset 0 1px 0 rgba(242, 206, 140, 0.28);
+  }
+  .ans-card.active::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 46%;
+    background: linear-gradient(90deg, transparent, rgba(242, 206, 140, 0.16), transparent);
+    pointer-events: none;
+    animation: cardSheen 520ms var(--ease) both;
   }
   .ans-lbl-row {
     display: flex;
@@ -581,6 +613,7 @@ const templates = [
   .tool-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
   .t-card {
     position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -592,6 +625,19 @@ const templates = [
     text-decoration: none;
     color: var(--ink);
     transition: transform 180ms var(--ease), border-color 180ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .t-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(196, 101, 30, 0.08), transparent 65%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease);
+    }
+    .t-card:hover::before { opacity: 1; }
   }
   .t-card:hover { transform: translateY(-3px); border-color: var(--copper); box-shadow: var(--shadow-md); }
   .t-card.is-current { border-color: var(--forest); background: linear-gradient(180deg, #FFFFFF 0%, var(--sand-soft) 100%); box-shadow: 0 8px 20px -6px rgba(18, 55, 42, 0.14); }

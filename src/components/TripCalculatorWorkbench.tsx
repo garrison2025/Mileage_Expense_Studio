@@ -52,6 +52,8 @@ export default function TripCalculatorWorkbench() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [newestTripId, setNewestTripId] = useState<string | null>(null);
+  const [addedConfirm, setAddedConfirm] = useState(false);
+  const [sliderDragging, setSliderDragging] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimer = useRef<number | null>(null);
   const latestCoveredDate = useMemo(() => getLatestCoveredDate(), []);
@@ -207,6 +209,8 @@ export default function TripCalculatorWorkbench() {
     setSavedDraft(next);
     setViewingSample(false);
     setNewestTripId(id);
+    setAddedConfirm(true);
+    window.setTimeout(() => setAddedConfirm(false), 1250);
     persistTrips(next);
     showToast('Trip saved to your browser mileage log.');
     document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
@@ -366,7 +370,7 @@ export default function TripCalculatorWorkbench() {
               </button>
             </div>
 
-            <div className="cc-grid">
+            <div key={inputMode} className="cc-grid tab-stage">
               {inputMode === 'distance' ? (
                 <div className="cf">
                   <label htmlFor="cMiles">Distance</label>
@@ -420,18 +424,32 @@ export default function TripCalculatorWorkbench() {
 
             <div className="slider-row">
               <span>{inputMode === 'odometer' ? 'Odometer span' : 'Distance slider'}</span>
-              <input
-                type="range"
-                className="range-craft"
+              <div
+                className={`range-wrap ${sliderDragging ? 'is-dragging' : ''}`}
                 style={{ '--slider-pct': sliderPct } as React.CSSProperties}
-                min={0}
-                max={500}
-                step={1}
-                value={sliderVal}
-                disabled={inputMode === 'odometer'}
-                onChange={(e) => setMiles(e.target.value)}
-                aria-label="Distance slider"
-              />
+              >
+                {inputMode !== 'odometer' && (
+                  <span className="range-bubble" aria-hidden="true">
+                    {quickCalc.errors.length > 0 ? 'Invalid' : `${formatMiles(quickCalc.effectiveMiles100)} mi`}
+                  </span>
+                )}
+                <input
+                  type="range"
+                  className="range-craft"
+                  style={{ '--slider-pct': sliderPct } as React.CSSProperties}
+                  min={0}
+                  max={500}
+                  step={1}
+                  value={sliderVal}
+                  disabled={inputMode === 'odometer'}
+                  onPointerDown={() => setSliderDragging(true)}
+                  onPointerUp={() => setSliderDragging(false)}
+                  onPointerCancel={() => setSliderDragging(false)}
+                  onBlur={() => setSliderDragging(false)}
+                  onChange={(e) => setMiles(e.target.value)}
+                  aria-label="Distance slider"
+                />
+              </div>
               <span className="slider-readout">
                 {quickCalc.errors.length > 0 ? 'Invalid' : `${formatMiles(quickCalc.effectiveMiles100)} mi`}
               </span>
@@ -644,7 +662,18 @@ export default function TripCalculatorWorkbench() {
             </div>
 
             <div className="cc-actions">
-              <button type="button" className="btn-forest" onClick={handleAddTrip}>Add to mileage log</button>
+              <button type="button" className={`btn-forest ${addedConfirm ? 'is-confirmed' : ''}`} onClick={handleAddTrip}>
+                {addedConfirm ? (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline className="check-draw-path" points="20 6 9 17 4 12" />
+                    </svg>
+                    <span>Added to log</span>
+                  </>
+                ) : (
+                  'Add to mileage log'
+                )}
+              </button>
               <a className="btn-white" href="/mileage-reimbursement-form/">Create claim form</a>
             </div>
           </div>

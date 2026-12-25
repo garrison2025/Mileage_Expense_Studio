@@ -11,6 +11,7 @@ export default function BookkeepingCalculator() {
   const [payrollEmployees, setPayrollEmployees] = useState('3');
   const [accrualAccounting, setAccrualAccounting] = useState(false);
   const [catchUpMonths, setCatchUpMonths] = useState('0');
+  const [sliderDragging, setSliderDragging] = useState(false);
 
   const estimate = useMemo(
     () =>
@@ -93,17 +94,27 @@ export default function BookkeepingCalculator() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: '10px', alignItems: 'center', fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
               <span>Volume</span>
-              <input
-                type="range"
-                className="range-craft"
+              <div
+                className={`range-wrap ${sliderDragging ? 'is-dragging' : ''}`}
                 style={{ '--slider-pct': txSliderPct } as React.CSSProperties}
-                min={10}
-                max={600}
-                step={10}
-                value={txSliderVal}
-                onChange={(e) => setMonthlyTransactions(e.target.value)}
-                aria-label="Monthly transaction volume slider"
-              />
+              >
+                <span className="range-bubble" aria-hidden="true">{monthlyTransactions || 0} /mo</span>
+                <input
+                  type="range"
+                  className="range-craft"
+                  style={{ '--slider-pct': txSliderPct } as React.CSSProperties}
+                  min={10}
+                  max={600}
+                  step={10}
+                  value={txSliderVal}
+                  onPointerDown={() => setSliderDragging(true)}
+                  onPointerUp={() => setSliderDragging(false)}
+                  onPointerCancel={() => setSliderDragging(false)}
+                  onBlur={() => setSliderDragging(false)}
+                  onChange={(e) => setMonthlyTransactions(e.target.value)}
+                  aria-label="Monthly transaction volume slider"
+                />
+              </div>
               <span className="tnum" style={{ fontWeight: 700, color: 'var(--forest)' }}>{monthlyTransactions || 0} /mo</span>
             </div>
 
