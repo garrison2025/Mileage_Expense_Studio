@@ -5,6 +5,7 @@ import {
   loadBrowserWorkspace,
   SAMPLE_DATASETS,
   saveBrowserWorkspace,
+  subscribeWorkspaceUpdates,
   type SavedRoute,
   type VehicleProfile,
   type WorkspaceState,
@@ -114,6 +115,9 @@ export default function MileageLogWorkbench() {
   const [lastBatchId, setLastBatchId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [tabConflict, setTabConflict] = useState<string | null>(null);
+  const [copyTargetMonth, setCopyTargetMonth] = useState('2026-08');
+  const [copyTargetDay, setCopyTargetDay] = useState('31');
 
   // Vehicle & Route creation form state
   const [newVehAlias, setNewVehAlias] = useState('');
@@ -134,6 +138,10 @@ export default function MileageLogWorkbench() {
         if (loaded.routes.length > 0) setRoutes(loaded.routes);
       })
       .catch(() => setSaveStatus('error'));
+
+    return subscribeWorkspaceUpdates((updatedAt) => {
+      setTabConflict(updatedAt);
+    });
   }, []);
 
   const parsedTable = useMemo(() => parseTable(pasteText), [pasteText]);
@@ -233,11 +241,32 @@ export default function MileageLogWorkbench() {
     setLastBatchId(null);
   };
 
+  const handleReloadFromTab = async () => {
+    const loaded = await loadBrowserWorkspace();
+    setWs(loaded);
+    setTrips(loaded.trips.length > 0 ? loaded.trips : trips);
+    setVehicles(loaded.vehicles);
+    setRoutes(loaded.routes);
+    setTabConflict(null);
+    setStatusMsg('Reloaded latest changes from the other browser tab.');
+  };
+
   const handleDuplicateLastMonth = () => {
+    const [yStr, mStr] = copyTargetMonth.split('-');
+    const year = Number(yStr) || 2026;
+    const month = Number(mStr) || 8;
+    const maxDayInMonth = new Date(year, month, 0).getDate();
+    const requestedDay = Math.max(1, Math.min(31, Number(copyTargetDay) || 1));
+    const clampedDay = Math.min(requestedDay, maxDayInMonth);
+    const targetDate = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+    const monthEndNotice = requestedDay > maxDayInMonth
+      ? ` Note: ${copyTargetMonth} has only ${maxDayInMonth} days, so day ${requestedDay} was adjusted to ${targetDate} — confirm before finalizing.`
+      : '';
+
     const drafts: TripRecord[] = routes.map((r, i) => ({
       tripId: `dup-${Date.now()}-${i}`,
       vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
-      incurredDate: '2026-08-01',
+      incurredDate: targetDate,
       route: `${r.name} (draft copy)`,
       purpose: r.purpose,
       inputMode: 'oneway',
@@ -247,7 +276,7 @@ export default function MileageLogWorkbench() {
       revision: 1,
     }));
     persist([...drafts, ...trips]);
-    setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips (no odometer, payment, or signatures carried over).`);
+    setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips for ${targetDate} (no odometer, payment, or signatures carried over).${monthEndNotice}`);
   };
 
   const handleAddVehicle = () => {
@@ -337,6 +366,15 @@ export default function MileageLogWorkbench() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {tabConflict && (
+        <div className="banner banner-warn" role="alert">
+          <span><strong>Cross-tab edit detected:</strong> Another tab saved newer workspace data. Reload latest changes or keep editing this tab as a separate copy.</span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
+            <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep my copy</button>
+          </div>
+        </div>
+      )}
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
 
       {/* Export & Blank Templates Bar */}
@@ -365,11 +403,13 @@ export default function MileageLogWorkbench() {
       <div className="panel">
         <div className="panel-top">
           <strong>CSV file upload or Excel paste importer</strong>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <label className="btn-white btn-sm" style={{ cursor: 'pointer' }}>
               Upload .csv file
               <input type="file" accept=".csv,.txt,text/csv" onChange={handleCsvFileUpload} hidden />
             </label>
+            <input type="month" aria-label="Target month for route copy" value={copyTargetMonth} onChange={(e) => setCopyTargetMonth(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} />
+            <input type="number" min={1} max={31} aria-label="Target day of month" value={copyTargetDay} onChange={(e) => setCopyTargetDay(e.target.value)} style={{ height: '34px', width: '60px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} title="Day of month (1-31)" />
             <button type="button" className="btn-white btn-sm" onClick={handleDuplicateLastMonth}>Copy saved routes as drafts</button>
             {lastBatchId && <button type="button" className="btn-white btn-sm" onClick={handleUndo}>Undo last batch</button>}
           </div>

@@ -116,8 +116,40 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
   };
 }
 
+export const TAB_INSTANCE_ID = `tab-${Math.random().toString(36).slice(2, 10)}`;
+const WORKSPACE_SYNC_CHANNEL = 'mileage_expense_studio_sync';
+
+export function broadcastWorkspaceUpdate(revisionTimestamp: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(WORKSPACE_SYNC_CHANNEL);
+      ch.postMessage({ sender: TAB_INSTANCE_ID, updatedAt: revisionTimestamp });
+      ch.close();
+    }
+  } catch {
+    // ignore channel errors in restricted browsing contexts
+  }
+}
+
+export function subscribeWorkspaceUpdates(onOtherTabUpdate: (updatedAt: string) => void): () => void {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return () => {};
+  try {
+    const ch = new BroadcastChannel(WORKSPACE_SYNC_CHANNEL);
+    ch.onmessage = (ev: MessageEvent<{ sender?: string; updatedAt?: string }>) => {
+      if (ev.data?.sender && ev.data.sender !== TAB_INSTANCE_ID && ev.data.updatedAt) {
+        onOtherTabUpdate(ev.data.updatedAt);
+      }
+    };
+    return () => ch.close();
+  } catch {
+    return () => {};
+  }
+}
+
 export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
+  const updatedAt = new Date().toISOString();
   const db = await openWorkspaceDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readwrite');
@@ -139,12 +171,13 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
       mpg: state.mpg,
       gasPrice: state.gasPrice,
       bookEntries: state.bookEntries,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
     });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+  broadcastWorkspaceUpdate(updatedAt);
 }
 
 export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
