@@ -34,39 +34,57 @@ jobs:
         run: npm run build
       - name: Offline lock, downloads, PWA & SEO checks
         run: node scripts/verify-dist.mjs
-      - name: Standard P0/P1 Python Gates (SEO, GEO, Calculation, Keywords, Exports, Design Lock)
+      - name: Gate 1/7 — SEO static audit (seo_audit.py)
         run: |
           python3 tools/standard/seo_audit.py \
             --site-dir dist \
             --base-url https://mileage-expense-studio.pages.dev \
-            --policy tests/policies/indexation-policy.preview.json \
+            --policy-json tests/policies/indexation-policy.preview.json \
             --output release-evidence/seo-audit.json \
-            --fail-on error
+            --fail-on error || { cat release-evidence/seo-audit.json; exit 1; }
+      - name: Gate 2/7 — GEO offline contract audit (geo_audit.py)
+        run: |
           python3 tools/standard/geo_audit.py \
             --site-dir dist \
             --base-url https://mileage-expense-studio.pages.dev \
             --contract tests/geo-contract.json \
-            --output release-evidence/geo-audit.json
+            --output release-evidence/geo-audit.json || { cat release-evidence/geo-audit.json; exit 1; }
+      - name: Gate 3/7 — Golden calculation verification (validate_calculation_cases.py)
+        run: |
           python3 tools/standard/validate_calculation_cases.py \
             --cases tests/golden-cases.json \
             --observed release-evidence/observed-cases.json \
-            --output release-evidence/calculation-audit.json
+            --output release-evidence/calculation-audit.json || { cat release-evidence/calculation-audit.json; exit 1; }
+      - name: Gate 4/7 — Keyword coverage reconciliation (validate_keyword_coverage.py)
+        run: |
           python3 tools/standard/validate_keyword_coverage.py \
             --approved tests/approved-keywords.json \
             --approved-sha256 "$(tr -d '\r\n' < tests/approved-keywords.sha256)" \
             --mapping tests/keyword-coverage-map.json \
             --site-dir dist \
             --output release-evidence/keyword-coverage.json
+      - name: Gate 5/7 — Export artifact validation (validate_export_artifacts.py)
+        run: |
           python3 tools/standard/validate_export_artifacts.py \
             --manifest tests/export-manifest.json \
             --output-dir release-evidence/exports \
-            --output release-evidence/export-audit.json
+            --output release-evidence/export-audit.json || { cat release-evidence/export-audit.json; exit 1; }
+      - name: Gate 6/7 — Design lock integrity (validate_design_lock.py)
+        run: |
           python3 tools/standard/validate_design_lock.py \
             --manifest tests/design-lock.json \
             --root .
+      - name: Gate 7/7 — Art direction & contrast gate (validate_art_direction.py)
+        run: |
           python3 tools/standard/validate_art_direction.py \
             --lock tests/design-lock.json \
             --root .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-audit-reports
+          path: release-evidence/*.json
+          retention-days: 14
 
   browser-qa:
     runs-on: ubuntu-latest
