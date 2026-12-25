@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "formula_sources": [
+    {
+      "id": "irs-2026-rates",
+      "source": "https://www.irs.gov/tax-professionals/standard-mileage-rates",
+      "version": "2026.2 (2025 70c; 2026 H1 72.5c; 2026 H2 76c)",
+      "checked_on": "2026-12-25",
+      "applicability": "US federal standard mileage rates for business, medical/moving, and charity",
+      "update_trigger": "Annual IRS standard mileage notice or mid-year adjustment announcement"
+    },
+    {
+      "id": "irs-midyear-rule",
+      "source": "https://www.irs.gov/irb/2026-29_irb",
+      "version": "2026 mid-year transition rule",
+      "checked_on": "2026-12-25",
+      "applicability": "Employee reimbursement referencing IRS rate requires both incurred date and payment date >= 2026-07-01 for 76c/mi",
+      "update_trigger": "Future IRS mid-year rate adjustment notice"
+    },
+    {
+      "id": "mes-accounting-spec",
+      "source": "docs/BUILD-INTAKE.md",
+      "version": "V4 (2026-12-25)",
+      "checked_on": "2026-12-25",
+      "applicability": "Claim A/B/N reconciliation, book cashflow difference, imprest petty cash balance, and bookkeeping planning range",
+      "update_trigger": "Approved specification revision"
+    }
+  ],
+  "cases": [
+    {
+      "id": "trip-normal-2026-h2-100mi",
+      "tool": "trip-calculator",
+      "kind": "normal",
+      "inputs": {
+        "incurredDate": "2026-07-15",
+        "purpose": "business",
+        "inputMode": "oneway",
+        "miles": 100,
+        "roundTrip": false,
+        "companyRateDollarsPerMile": 0.5,
+        "parkingTollsCents": 600,
+        "mpg": 25,
+        "gasPriceDollarsPerGallon": 3.5
+      },
+      "expected": {
+        "effectiveMiles100": 10000,
+        "employerTotalCents": 5600,
+        "irsCents": 7600,
+        "fuelCents": 1400,
+        "sameBasisDeltaExclParkingCents": 3600
+      },
+      "tolerance": {
+        "effectiveMiles100": 0,
+        "employerTotalCents": 0,
+        "irsCents": 0,
+        "fuelCents": 0,
+        "sameBasisDeltaExclParkingCents": 0
+      },
+      "formula_source_ids": ["irs-2026-rates", "mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Manual arithmetic: Employer = 100 * $0.50 + $6.00 = $56.00 (5600c); IRS H2 = 100 * $0.76 = $76.00 (7600c); Fuel = (100 / 25) * $3.50 = $14.00 (1400c); Same-basis delta = $50.00 - $14.00 = $36.00 (3600c).",
+        "evidence": "https://www.irs.gov/tax-professionals/standard-mileage-rates"
+      }
+    },
+    {
+      "id": "trip-boundary-midyear-june-incurred-july-paid",
+      "tool": "trip-calculator",
+      "kind": "boundary",
+      "inputs": {
+        "incurredDate": "2026-06-30",
+        "purpose": "business",
+        "inputMode": "total",
+        "miles": 1,
+        "employerUsesIrsRate": true,
+        "isEmployeeReimbursement": true,
+        "paidDate": "2026-07-02",
+        "parkingTollsCents": 0,
+        "mpg": 25,
+        "gasPriceDollarsPerGallon": 3.5
+      },
+      "expected": {
+        "effectiveMiles100": 100,
+        "employerTotalCents": 73,
+        "irsCents": 73,
+        "fuelCents": 14
+      },
+      "tolerance": {
+        "effectiveMiles100": 0,
+        "employerTotalCents": 0,
+        "irsCents": 0,
+        "fuelCents": 0
+      },
+      "formula_source_ids": ["irs-2026-rates", "irs-midyear-rule"],
+      "independent_reference": {
+        "method": "June 30 incurred paid July 2 uses H1 rate 72.5c/mi; 1 * 72.5c rounded half-up to nearest cent = 73c; fuel = 1 / 25 * 350c = 14c exact.",
+        "evidence": "https://www.irs.gov/irb/2026-29_irb"
+      }
+    },
+    {
+      "id": "trip-invalid-odometer-rollback",
+      "tool": "trip-calculator",
+      "kind": "invalid",
+      "inputs": {
+        "incurredDate": "2026-07-15",
+        "purpose": "business",
+        "inputMode": "odometer",
+        "odometerStart": 200,
+        "odometerEnd": 150
+      },
+      "expected_error": "ODOMETER_ROLLBACK",
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "End odometer reading below start odometer reading is physically invalid and must return an explicit error.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "claim-normal-partial-approval-and-payment",
+      "tool": "claim-reconciliation",
+      "kind": "normal",
+      "inputs": {
+        "claim": {
+          "claimId": "cl-1",
+          "sourceId": "ws",
+          "status": "approved",
+          "claimedCents": 10000,
+          "approvedCents": 8000,
+          "revision": 2,
+          "createdAt": "2026-07-05"
+        },
+        "events": [
+          { "eventId": "p1", "claimId": "cl-1", "type": "payment", "amountCents": 5000, "date": "2026-07-06", "idempotencyKey": "k1" },
+          { "eventId": "r1", "claimId": "cl-1", "type": "refund", "amountCents": 1000, "date": "2026-07-07", "reversesEventId": "p1", "idempotencyKey": "k2" }
+        ]
+      },
+      "expected": {
+        "claimedCents": 10000,
+        "approvedCents": 8000,
+        "unapprovedCents": 2000,
+        "netPaidCents": 4000,
+        "dueCents": 4000,
+        "overpaidCents": 0,
+        "status": "open"
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Manual A/B/N reconciliation: Unapproved = A - B = $100 - $80 = $20 (2000c); Net paid N = $50 - $10 = $40 (4000c); Due = max(B - N, 0) = $40 (4000c).",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "claim-boundary-pending-approval-with-payment",
+      "tool": "claim-reconciliation",
+      "kind": "boundary",
+      "inputs": {
+        "claim": {
+          "claimId": "cl-2",
+          "sourceId": "ws",
+          "status": "submitted",
+          "claimedCents": 5600,
+          "approvedCents": null,
+          "revision": 1,
+          "createdAt": "2026-07-05"
+        },
+        "events": [
+          { "eventId": "p2", "claimId": "cl-2", "type": "payment", "amountCents": 2000, "date": "2026-07-06", "idempotencyKey": "k3" }
+        ]
+      },
+      "expected": {
+        "claimedCents": 5600,
+        "netPaidCents": 2000,
+        "status": "pending_reconciliation"
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Blank approval (null) is never coerced to $0.00; receiving a payment before approval sets status to pending_reconciliation.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "claim-invalid-refund-exceeds-payment",
+      "tool": "claim-reconciliation",
+      "kind": "invalid",
+      "inputs": {
+        "existingEvents": [
+          { "eventId": "p1", "claimId": "cl-3", "type": "payment", "amountCents": 2000, "date": "2026-07-06", "idempotencyKey": "k4" }
+        ],
+        "incomingEvent": {
+          "eventId": "r2",
+          "claimId": "cl-3",
+          "type": "refund",
+          "amountCents": 2500,
+          "date": "2026-07-07",
+          "reversesEventId": "p1",
+          "idempotencyKey": "k5"
+        }
+      },
+      "expected_error": "REFUND_EXCEEDS_PAYMENT",
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Cumulative refunds linked to a payout cannot exceed the original payout amount.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "cashflow-normal-separate-mileage",
+      "tool": "book-cashflow",
+      "kind": "normal",
+      "inputs": {
+        "incomeCents": 90000,
+        "actualExpensesCents": 26450,
+        "mileageEstimateCents": 7600
+      },
+      "expected": {
+        "incomeCents": 90000,
+        "actualExpensesCents": 26450,
+        "bookNetCents": 63550,
+        "mileageEstimateSeparateCents": 7600
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Book cashflow = income ($900.00) - actual expenses ($264.50) = $635.50 (63550c); mileage estimate ($76.00) stays strictly separate and is never subtracted from book cashflow.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "cashflow-boundary-zero-entries",
+      "tool": "book-cashflow",
+      "kind": "boundary",
+      "inputs": {
+        "incomeCents": 0,
+        "actualExpensesCents": 0,
+        "mileageEstimateCents": 0
+      },
+      "expected": {
+        "incomeCents": 0,
+        "actualExpensesCents": 0,
+        "bookNetCents": 0,
+        "mileageEstimateSeparateCents": 0
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Empty ledger produces exact zero cents across all fields.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "cashflow-invalid-negative-expense",
+      "tool": "book-cashflow",
+      "kind": "invalid",
+      "inputs": {
+        "incomeCents": 5000,
+        "actualExpensesCents": -100,
+        "mileageEstimateCents": 0
+      },
+      "expected_error": "NEGATIVE_CASHFLOW_INPUT",
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Negative aggregate expense input is invalid and must be rejected explicitly.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "petty-cash-normal-imprest-box",
+      "tool": "petty-cash",
+      "kind": "normal",
+      "inputs": {
+        "openingFundCents": 25000,
+        "entries": [
+          { "entryId": "pc1", "date": "2026-07-02", "voucherNo": "PC-101", "type": "disbursement", "payee": "Postal", "category": "Postage", "description": "Mail", "amountCents": 1450, "receiptAttached": true },
+          { "entryId": "pc2", "date": "2026-07-05", "voucherNo": "PC-102", "type": "disbursement", "payee": "Garage", "category": "Parking", "description": "Parking", "amountCents": 1200, "receiptAttached": false }
+        ]
+      },
+      "expected": {
+        "totalDisbursedCents": 2650,
+        "endingBalanceCents": 22350,
+        "replenishmentNeededCents": 2650,
+        "missingReceiptCount": 1,
+        "isNegative": false
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Imprest balance = $250.00 - $14.50 - $12.00 = $223.50 (22350c); replenishment needed = $26.50 (2650c); 1 missing receipt.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "petty-cash-boundary-overdrawn-box",
+      "tool": "petty-cash",
+      "kind": "boundary",
+      "inputs": {
+        "openingFundCents": 1000,
+        "entries": [
+          { "entryId": "pc3", "date": "2026-07-02", "voucherNo": "PC-201", "type": "disbursement", "payee": "Supplies", "category": "Office", "description": "Paper", "amountCents": 1500, "receiptAttached": true }
+        ]
+      },
+      "expected": {
+        "totalDisbursedCents": 1500,
+        "endingBalanceCents": -500,
+        "replenishmentNeededCents": 1500,
+        "missingReceiptCount": 0,
+        "isNegative": true
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "$10.00 fund minus $15.00 disbursement yields -$5.00 (-500c), isNegative=true, replenishment=$15.00 (1500c).",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "petty-cash-invalid-negative-opening-fund",
+      "tool": "petty-cash",
+      "kind": "invalid",
+      "inputs": {
+        "openingFundCents": -500,
+        "entries": []
+      },
+      "expected_error": "NEGATIVE_OPENING_FUND",
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Imprest cash box opening fund cannot be negative.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "bookkeeping-normal-assisted-120tx",
+      "tool": "bookkeeping-estimator",
+      "kind": "normal",
+      "inputs": {
+        "monthlyTransactions": 120,
+        "bankAndCardAccounts": 3,
+        "serviceTier": "assisted_bookkeeper",
+        "includePayroll": false,
+        "payrollEmployees": 0,
+        "accrualAccounting": false,
+        "catchUpMonths": 0
+      },
+      "expected": {
+        "monthlyLowCents": 22400,
+        "monthlyMidCents": 28000,
+        "monthlyHighCents": 35000,
+        "annualMidCents": 336000,
+        "catchUpOneTimeMidCents": 0
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Assisted base $185 + ceil((120-50)/50)=2 blocks * $35 ($70) + 1 extra account * $25 ($25) = $280/mo (28000c); low 0.8x = $224 (22400c); high 1.25x = $350 (35000c); annual = $3,360 (336000c).",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "bookkeeping-boundary-diy-minimal",
+      "tool": "bookkeeping-estimator",
+      "kind": "boundary",
+      "inputs": {
+        "monthlyTransactions": 0,
+        "bankAndCardAccounts": 1,
+        "serviceTier": "diy_software",
+        "includePayroll": false,
+        "payrollEmployees": 0,
+        "accrualAccounting": false,
+        "catchUpMonths": 2
+      },
+      "expected": {
+        "monthlyLowCents": 2625,
+        "monthlyMidCents": 3500,
+        "monthlyHighCents": 4725,
+        "annualMidCents": 42000,
+        "catchUpOneTimeMidCents": 3500
+      },
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "DIY base $35/mo (3500c); low 0.75x = 2625c; high 1.35x = 4725c; 2 catch-up months * 50% = 3500c.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    },
+    {
+      "id": "bookkeeping-invalid-negative-transactions",
+      "tool": "bookkeeping-estimator",
+      "kind": "invalid",
+      "inputs": {
+        "monthlyTransactions": -20,
+        "bankAndCardAccounts": 1,
+        "serviceTier": "diy_software",
+        "includePayroll": false,
+        "payrollEmployees": 0,
+        "accrualAccounting": false,
+        "catchUpMonths": 0
+      },
+      "expected_error": "NEGATIVE_TRANSACTIONS",
+      "formula_source_ids": ["mes-accounting-spec"],
+      "independent_reference": {
+        "method": "Negative monthly transaction volume is invalid.",
+        "evidence": "docs/BUILD-INTAKE.md"
+      }
+    }
+  ]
+}

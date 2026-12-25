@@ -1,69 +1,68 @@
 # DESIGN.md — Mileage & Expense Studio
 
-Status: **Candidate Final Lock** (awaiting owner sign-off to hash into `tests/design-lock.json`)  
+Status: **APPROVED & LOCKED** (hashed in `tests/design-lock.json`, validated by `tools/standard/validate_design_lock.py` and `tools/standard/validate_art_direction.py`)  
 Date: 2026-12-25  
-Design families: **Ledger** (primary — tabular financial assumptions, reconciliation, disclosures) + **Precision** (elevated live calculator card with inline units and zero-jump mode switching).  
-Reference craft: Synthesizes owner-approved warm atlas direction (`Ore Finder Tools` + `Price every work trip, three ways` reference) with Google's `gemini-frontend-design` hygiene rules (`google-gemini/demolab`).
+Design families: **Ledger** (primary: tabular financial assumptions, reconciliation, unified KPI strips, subtle archival graph-paper ledger surface) + **Precision** (elevated live calculator card with inline units, copper slider, Ramp-style live ledger ribbon, and zero-jump mode switching).  
+Reference craft: Synthesizes owner-approved warm archival direction (`Ore Finder Tools` + `Infinity9` editorial serif hierarchy + `Ramp` live ledger strip & policy guardrail + `Plausible` unified KPI bar + `Brilliant` interactive template preview stage + `Korab` subtle ledger grid) under `gemini-frontend-design` hygiene rules.
 
 ## 1. Visual Theme & Identity Thesis
 
-An approachable, trustworthy American mileage ledger and reimbursement studio built on warm archival parchment (`#FBF7EE`), deep pine forest (`#163A2B`), and burnished copper (`#A05414` text / `#C26B1F` controls), framed by a softened illustrated scenic highway panorama and four original 3D isometric tool icons.
+An approachable, trustworthy American mileage ledger and reimbursement studio built on warm archival parchment (`#FAF7F0`) with a subtle `32px` accounting graph-paper grid, deep pine forest ink (`#12372A`), and burnished terracotta copper (`#9E4E14` text / `#C4651E` controls), framed by a softened illustrated scenic highway panorama and four original 3D isometric tool icons.
 
-## 2. Semantic Color Tokens (WCAG 2.2 AA)
+## 2. Semantic Color Tokens (WCAG 2.2 AA Verified)
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg` | `#FBF7EE` | Primary page background (warm archival parchment) |
-| `--bg-bar` | `#F3EDE0` | Utility notice bar and footer ground |
-| `--card` | `#FFFFFF` | Elevated calculator card, ledger panel, inactive tool cards |
-| `--sand` | `#EAE0CC` | Segmented toggle track |
-| `--sand-soft` | `#F7F1E4` | Inactive answer cards, accordion bar, table header tint, current tool card tint |
-| `--forest` | `#163A2B` | Brand wordmark, primary action buttons, active nav pill, active answer card, headings |
-| `--forest-dark` | `#0F2B1F` | Hover state for primary buttons and Private Mode banner |
-| `--copper` | `#A05414` | Accessible link/label accent on light surfaces |
-| `--copper-fill` | `#C26B1F` | Slider thumb, rate dot, active tool-card arrow fill |
-| `--ink` | `#1B2921` | Primary body copy and table text |
-| `--muted` | `#4B554D` | Secondary copy, table headers, notes (calibrated for >= 4.5:1 on white and parchment) |
-| `--border` | `#DFD5C0` | Hairlines and soft card borders |
-| `--border-input` | `#C6B9A0` | Form control borders |
+| `--bg` | `#FAF7F0` | Primary page background (warm archival parchment with `2.6%` forest ledger grid) |
+| `--bg-bar` | `#F2ECE0` | Utility notice bar and structured 3-column footer ground |
+| `--card` | `#FFFFFF` | Elevated calculator card, unified KPI bar, ledger panels, inactive tool cards |
+| `--sand` | `#EAE0CD` | Segmented toggle track and progress bar tracks |
+| `--sand-soft` | `#F7F1E5` | Inactive answer cards, accordion bar, accent KPI column, current tool card tint |
+| `--forest` | `#12372A` | Brand wordmark, primary action buttons, active nav pill, active answer card, headings |
+| `--forest-dark` | `#0B241B` | Hover state for primary buttons and Private Mode banner |
+| `--forest-tint` | `#ECF3EE` | Same-basis policy guardrail callout and active summary row highlight |
+| `--copper` | `#9E4E14` | Accessible link/label accent on light surfaces (5.6:1+ contrast) |
+| `--copper-fill` | `#C4651E` | Slider thumb, accent KPI top bar, active tool-card arrow fill, primary proportion bar |
+| `--ink` | `#17231D` | Primary body copy and table text |
+| `--muted` | `#4C5850` | Secondary copy, table headers, notes (6.9:1+ on parchment, 7.4:1+ on white) |
+| `--border` | `#E2D8C5` | Architectural hairlines and unified KPI cell dividers |
+| `--border-input` | `#C9BC9F` | Form control borders |
 | `--err` / `--err-bg` | `#B42318` / `#FEF2F0` | Blocking calculation or odometer rollback errors |
 
-## 3. Typography System
+## 3. Typography System (Self-Hosted, Zero Third-Party Font Requests)
 
-- **Pairing (max 2 families)**:
-  - Display / Brand / Section headings: `Georgia, Cambria, "Times New Roman", serif`
-  - Body / UI / Numerals: `"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif` with `font-variant-numeric: tabular-nums` (no 3rd monospace font)
-- **Strict 3-step body scale** (brand wordmark, hero `<h1>`, and primary answer numerals exempt):
+- **Pairing (strictly 2 self-hosted families under `public/fonts/`, SIL Open Font License 1.1)**:
+  - Display / Brand / Section headings / Editorial KPI numerals: `"Fraunces"` (`fraunces-latin-var.woff2`, variable opsz 9..144, weight 500–700, fallback `Georgia, Cambria, serif`)
+  - Body / UI / Tables / Tabular figures: `"Plus Jakarta Sans"` (`plus-jakarta-sans-latin-var.woff2`, variable weight 400–700, fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`) with `font-variant-numeric: tabular-nums` (no 3rd monospace font)
+- **Strict 3-step body scale** (brand wordmark, hero `<h1>`, and primary KPI/answer numerals exempt):
   - `--t-h`: `1.125rem` (18px) — card titles, panel headers
   - `--t-body`: `0.9375rem` (15px) — body prose, table cells, inputs, primary buttons
-  - `--t-sm`: `0.8125rem` (13px) — labels, table headers, utility bar, notes (**zero `< 13px` text above the fold**)
-- **Case & copy rules**: Sentence case for all UI labels, nav items, and table headers. No tracked-out `ALL CAPS` micro-labels/eyebrow kickers, no em-dashes in generated copy, concise user-facing text.
+  - `--t-sm`: `0.8125rem` (13px) — labels, table headers, utility bar, notes (zero `< 13px` text above the fold)
+- **Case & copy rules**: Sentence case for UI labels, nav items, and table headers. Zero uppercase eyebrow kickers, zero decorative non-interactive chips, zero em-dashes in UI copy.
 
 ## 4. Layout Rails & Responsive Behavior
 
-- **Max container width**: `1380px`, `28px` desktop horizontal padding (`16px` mobile).
-- **Header**: Single-line sticky navigation at `y = 0` with icon-equipped links (`Calculator`, `Mileage log`, `Expenses`, `Claim form`, `IRS rates`, `My logs`) and deep-forest active pill.
-- **Hero (`/`)**: Two-column desktop stage (`0.9fr` editorial intro + actions / `1.1fr` elevated `Trip calculator` card). At `<= 1120px`, reorders cleanly via CSS grid areas so the compact `<h1>` sits above the `Trip calculator` card right in the first viewport, with secondary CTAs below.
-- **Tool cards row**: 4 equal cards using bespoke 3D isometric icons (`assets/icon-calculator.jpg`, `icon-logbook.jpg`, `icon-claim.jpg`, `icon-expense.jpg`). Current route receives `border-color: var(--forest)`, `--sand-soft` fill, and filled copper arrow button.
-- **Workbench (V4 §3B)**: Desktop `1.6fr` trip ledger + `0.8fr` sticky right summary/claim control column. Narrow screens (`<= 640px`) render a fixed bottom `Save and next trip` action bar showing the active estimate.
+- **Shared page rail (`data-layout-group="page"`)**: `max-width: 1380px`, `28px` desktop horizontal padding (`16px` mobile at `<= 640px`), shared identically by header nav (`nav`), utility ribbon (`utility`), page shell (`shell`), and structured 3-column footer (`footer`) within `<= 2px` edge tolerance.
+- **Header**: Single-line sticky pill navigation at `y = 0` (`overflow-x: clip` on `html, body`) transitioning smoothly to a frosted elevated bar on scroll (`body.is-scrolled`).
+- **Hero (`/`)**: Two-column desktop stage (`0.88fr` editorial intro + single primary CTA / `1.12fr` elevated `Trip calculator` card), followed directly by the full-bleed Ramp-inspired `.live-strip` local ledger status ribbon.
+- **Workbenches & Unified KPI Strip**: All multi-metric workbenches (`/irs-mileage-log-template/`, `/business-expense-tracker/`, `/mileage-reimbursement-form/`, `/petty-cash-log-template/`, `/my-logs/`, `/private/`) use a single Plausible-style unified `.kpi-grid` with `1px` hairline dividers and animated Fraunces numerals (`useAnimatedCents`), plus animated `.bar-track`/`.bar-fill` proportion & progress gauges.
+- **Interactive Template Gallery (`/`)**: Five watermark-free preview SVGs arranged in a Brilliant-inspired `.template-stage` with gentle desktop alternating paper tilt that straightens on hover (flat on tablets/mobile and `prefers-reduced-motion`).
+- **Mobile (`360px` / `390px` & `320px` reflow)**: Zero document-level horizontal overflow; `.mobile-save-bar` sits cleanly above `148px` footer bottom padding so footer links remain unobstructed.
 
-## 5. Signature Interaction & Zero-Jump Rules
+## 5. Signature Interactions & Zero-Jump Rules
 
-- **Segmented input toggle (`Trip distance | Odometer`)** sits **above** the 2×2 input grid. In `Odometer` mode, the `Distance` cell swaps in-place to a fixed-height `Start to End` dual input pair while the slider row stays visible (disabled with live calculated span readout) so card height never jumps.
-- **Three independent answers**: `Employer`, `IRS estimate`, and `Fuel cost` sit side by side, clickable to switch the active ledger column. Never summed together.
-- **Same-basis comparison line** sits directly beneath the three answers, explicitly stating the business-mileage delta excluding parking (or pausing cleanly when `MPG = 0`).
-- **Collapsible assumptions accordion** (`Parking, tolls and fuel`) holds parking/tolls, MPG, gas price, and the `Round trip (×2)` checkbox (auto-disabled in Odometer mode).
-- **Private mode** switch reveals a dark pine memory-only notice with one-click `Wipe memory`.
+- **Segmented input toggles (`.seg-sliding` / `.seg-sliding-3`)**: Hardware-accelerated sliding white thumb aligned `0px` to active button across desktop and mobile (`Income & Exp` compact label below `440px` to prevent ellipsis).
+- **Three independent answers**: `Employer`, `IRS estimate`, and `Fuel cost` sit side by side with `180ms` cubic ease-out number count tweens (`useAnimatedCents`) and live same-basis guardrail callout (switching cleanly to red `.is-err` alert on odometer rollback or amber `.is-warn` when `MPG = 0`).
+- **Smooth mode transitions**: `.tab-stage` (`220ms`) on mode switches, `.row-new` highlight on newly added ledger rows, and `acc-collapse` grid-row accordions.
 
 ## 6. Motion & Accessibility
 
-- Native CSS transitions naming explicit properties (`background`, `border-color`, `color`, `transform`, `box-shadow`), `140ms–160ms cubic-bezier(0.22, 1, 0.36, 1)`. Zero `transition: all`, zero idle bobbing loops.
-- Full `@media (prefers-reduced-motion: reduce)` reset.
-- Keyboard accessible segmented toggles, radio cards, accordion, table controls, and visible `2px solid var(--copper)` focus rings.
-- All public SEO content readable with JS disabled.
+- Explicit CSS transitions (`140ms–340ms cubic-bezier(0.22, 1, 0.36, 1)`), zero `transition: all`, zero idle bobbing loops.
+- Full `@media (prefers-reduced-motion: reduce)` reset collapsing transitions, animations, and card tilt.
+- WCAG 2.2 AA: keyboard `.skip-link` to `#main-content`, visible `2px solid var(--copper-fill)` focus rings, accessible labels on every interactive input/select, semantic table status indicators, and full static crawlable HTML with JS disabled.
 
-## 7. Guardrails
+## 7. Guardrails & Provenance
 
-- No decorative pill/chip clusters, no nested bordered card-in-card cages, no marketing banners blocking the tool workspace.
-- No external font CDNs, tracking scripts, or ads inside editing, history, backup, or private mode views.
-- Owned local art assets live in `prototypes/assets/` (copied to `public/assets/` during production build): `hero-atlas.jpg`, `icon-calculator.jpg`, `icon-logbook.jpg`, `icon-claim.jpg`, `icon-expense.jpg`, `brand-mark.svg`.
+- Zero third-party font CDNs, zero external trackers, zero ads at launch.
+- Self-hosted SIL OFL fonts live in `public/fonts/`; owned original artwork lives in `prototypes/assets/` (copied to `public/assets/`).
+- `/private/` disables Service Worker registration and runs strictly in RAM with zero browser persistence.

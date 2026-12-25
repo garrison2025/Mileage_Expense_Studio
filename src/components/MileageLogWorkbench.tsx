@@ -725,7 +725,7 @@ export default function MileageLogWorkbench() {
       </div>
 
       {/* Annual Vehicle Report & Saved Routes */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px' }}>
         <div className="panel">
           <div className="panel-top">
             <strong>Annual vehicle report ({filterYear === 'ALL' ? 'All years' : filterYear})</strong>
@@ -780,7 +780,7 @@ export default function MileageLogWorkbench() {
             <label className="cf">Destination<div className="input-unit"><input placeholder="Destination" value={newRouteDest} onChange={(e) => setNewRouteDest(e.target.value)} /></div></label>
             <label className="cf">One-way mi<div className="input-unit"><input type="number" step="0.1" min="0.1" value={newRouteMiles} onChange={(e) => setNewRouteMiles(e.target.value)} className="tnum" /></div></label>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'end' }}>
-              <select value={newRoutePurpose} onChange={(e) => setNewRoutePurpose(e.target.value as TripPurpose)} style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', background: '#FFF', flex: 1 }}>
+              <select aria-label="Saved route purpose" value={newRoutePurpose} onChange={(e) => setNewRoutePurpose(e.target.value as TripPurpose)} style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', background: '#FFF', flex: 1 }}>
                 <option value="business">Business</option>
                 <option value="medical">Medical</option>
                 <option value="charity">Charity</option>
@@ -876,7 +876,7 @@ export default function MileageLogWorkbench() {
                         </div>
                       </td>
                       <td>
-                        <select value={t.purpose} onChange={(e) => updateTripField(t.tripId, { purpose: e.target.value as TripPurpose })} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
+                        <select aria-label={`Purpose for ${t.route}`} value={t.purpose} onChange={(e) => updateTripField(t.tripId, { purpose: e.target.value as TripPurpose })} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
                           <option value="business">Business</option>
                           <option value="medical">Medical</option>
                           <option value="charity">Charity</option>

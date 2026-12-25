@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mileage-expense-studio-v5';
+const CACHE_NAME = 'mileage-expense-studio-v6';
 const PRECACHE_URLS = [
   '/',
   '/irs-mileage-log-template/',
@@ -10,6 +10,8 @@ const PRECACHE_URLS = [
   '/bookkeeping-price-calculator/',
   '/manifest.webmanifest',
   '/assets/brand-mark.svg',
+  '/fonts/fraunces-latin-var.woff2',
+  '/fonts/plus-jakarta-sans-latin-var.woff2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,7 +38,7 @@ self.addEventListener('fetch', (event) => {
   // Strictly never cache or intercept Private Mode (/private/)
   if (url.pathname.startsWith('/private')) return;
 
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/previews/') || url.pathname.startsWith('/_astro/')) {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/previews/') || url.pathname.startsWith('/_astro/')) {
     event.respondWith(
       caches.match(req).then((hit) =>
         hit ||

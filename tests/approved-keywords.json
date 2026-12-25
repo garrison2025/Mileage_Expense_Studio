@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "source_ref": "docs/BUILD-INTAKE.md + docs/SEO-GEO-PROJECT-BRIEF.md (Owner-approved V4 Appendix B inventory, 2026-12-25)",
+  "rows": [
+    { "id": "kw-calc-01", "keyword": "mileage reimbursement calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-02", "keyword": "mileage rate calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-03", "keyword": "calculate mileage reimbursement", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-04", "keyword": "irs mileage rate calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-05", "keyword": "mileage calculator 2026", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-06", "keyword": "how to calculate mileage reimbursement", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-07", "keyword": "free mileage reimbursement calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-08", "keyword": "irs mileage rate 2026 calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-09", "keyword": "gas reimbursement calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+    { "id": "kw-calc-10", "keyword": "gas and mileage reimbursement calculator", "market": "US", "language": "en-US", "intent": "calculate-mileage-reimbursement" },
+
+    { "id": "kw-rate-01", "keyword": "irs mileage rate 2026", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+    { "id": "kw-rate-02", "keyword": "mileage rate 2026", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+    { "id": "kw-rate-03", "keyword": "mileage reimbursement 2026", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+    { "id": "kw-rate-04", "keyword": "what is the mileage rate for 2026", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+    { "id": "kw-rate-05", "keyword": "2025 mileage reimbursement rate", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+    { "id": "kw-rate-06", "keyword": "is mileage reimbursement taxable", "market": "US", "language": "en-US", "intent": "lookup-irs-mileage-rate" },
+
+    { "id": "kw-log-01", "keyword": "irs mileage log template", "market": "US", "language": "en-US", "intent": "mileage-log-template" },
+    { "id": "kw-log-02", "keyword": "free printable mileage logs", "market": "US", "language": "en-US", "intent": "mileage-log-template" },
+    { "id": "kw-log-03", "keyword": "mileage tracker template", "market": "US", "language": "en-US", "intent": "mileage-log-template" },
+    { "id": "kw-log-04", "keyword": "vehicle mileage log", "market": "US", "language": "en-US", "intent": "mileage-log-template" },
+    { "id": "kw-log-05", "keyword": "mileage reimbursement spreadsheet", "market": "US", "language": "en-US", "intent": "mileage-log-template" },
+
+    { "id": "kw-claim-01", "keyword": "mileage reimbursement form", "market": "US", "language": "en-US", "intent": "mileage-reimbursement-form" },
+    { "id": "kw-claim-02", "keyword": "mileage reimbursement template", "market": "US", "language": "en-US", "intent": "mileage-reimbursement-form" },
+    { "id": "kw-claim-03", "keyword": "mileage report template", "market": "US", "language": "en-US", "intent": "mileage-reimbursement-form" },
+
+    { "id": "kw-exp-01", "keyword": "excel spreadsheet for business expenses", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-02", "keyword": "business income worksheet", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-03", "keyword": "free business expense tracker", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-04", "keyword": "income and expense worksheet", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-05", "keyword": "trip expense report", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-06", "keyword": "1099 expense tracker", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+    { "id": "kw-exp-07", "keyword": "google sheets business income and expense template", "market": "US", "language": "en-US", "intent": "business-expense-spreadsheet" },
+
+    { "id": "kw-petty-01", "keyword": "petty cash log template", "market": "US", "language": "en-US", "intent": "petty-cash-log-template" },
+    { "id": "kw-petty-02", "keyword": "petty cash log", "market": "US", "language": "en-US", "intent": "petty-cash-log-template" },
+
+    { "id": "kw-ca-01", "keyword": "california mileage reimbursement", "market": "US", "language": "en-US", "intent": "california-mileage-reimbursement-rules" },
+    { "id": "kw-book-01", "keyword": "bookkeeping price calculator", "market": "US", "language": "en-US", "intent": "estimate-bookkeeping-price" }
+  ]
+}

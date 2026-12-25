@@ -8,7 +8,7 @@ import { Calculator, TrendingUp, ReceiptText, ClipboardCheck, Flag, FolderOpen }
 interface Props {
   title: string;
   description: string;
-  canonicalPath: string;
+  canonicalPath?: string | null;
   activeNav?: 'calculator' | 'log' | 'expenses' | 'claim' | 'rates' | 'logs' | 'none';
   noindex?: boolean;
   strictPrivate?: boolean;
@@ -19,7 +19,7 @@ interface Props {
 const {
   title,
   description,
-  canonicalPath,
+  canonicalPath = null,
   activeNav = 'none',
   noindex = false,
   strictPrivate = false,
@@ -28,7 +28,7 @@ const {
 } = Astro.props;
 
 const siteBase = SITE_ORIGIN;
-const canonicalUrl = `${siteBase}${canonicalPath}`;
+const canonicalUrl = canonicalPath ? `${siteBase}${canonicalPath}` : null;
 const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noindex, follow' : null;
 const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
@@ -40,13 +40,13 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     {robotsDirective && <meta name="robots" content={robotsDirective} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={copy.brand.name} />
-    <meta property="og:url" content={canonicalUrl} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
@@ -55,12 +55,8 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="theme-color" content="#12372A" />
     {!strictPrivate && (
       <>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin-var.woff2" crossorigin />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/fraunces-latin-var.woff2" crossorigin />
       </>
     )}
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -74,7 +70,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
-      <div class="header-inner">
+      <div class="header-inner" data-layout-group="page" data-layout-region="nav">
         <a class="brand" href="/">
           <span class="brand-mark" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -84,7 +80,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             </svg>
           </span>
           <div>
-            <div class="brand-title">{copy.brand.name}</div>
+            <div class="brand-title" data-type-role="brand">{copy.brand.name}</div>
             <div class="brand-sub">{copy.brand.tagline}</div>
           </div>
         </a>
@@ -118,9 +114,9 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </header>
 
     <div class="utility-bar">
-      <div class="utility-inner">
+      <div class="utility-inner" data-layout-group="page" data-layout-region="utility">
         <span>{copy.utility.disclaimer}</span>
-        <span class="utility-meta tnum">
+        <span class="utility-meta tnum" data-type-role="label">
           <span>{copy.utility.status}</span>
           <span class="utility-sep" aria-hidden="true">/</span>
           <strong>{copy.utility.rateBadge}</strong>
@@ -133,10 +129,10 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </div>
 
     <footer class="site-footer">
-      <div class="footer-inner">
+      <div class="footer-inner" data-layout-group="page" data-layout-region="footer">
         <div class="footer-brand">
           <strong class="footer-title">{copy.brand.name}</strong>
-          <p class="footer-note">{copy.home.recordkeepingNote}</p>
+          <p class="footer-note" data-type-role="body">{copy.home.recordkeepingNote}</p>
           <p class="footer-rates tnum">IRS benchmark rates: 2025 70¢/mi · Jan to Jun 2026 72.5¢/mi · Jul to Dec 2026 76¢/mi</p>
         </div>
         {!hideFooterLinks && (

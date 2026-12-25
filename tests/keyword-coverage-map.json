@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "rows": [
+    { "id": "kw-calc-01", "route": "/", "status": "VERIFIED", "evidence": "Title + live 3-mode TripCalculatorWorkbench + worked 100-mile example + FAQ on /" },
+    { "id": "kw-calc-02", "route": "/", "status": "VERIFIED", "evidence": "Company rate + IRS 2026 H1/H2 rate comparison directly in hero calculator on /" },
+    { "id": "kw-calc-03", "route": "/", "status": "VERIFIED", "evidence": "Interactive mileage reimbursement calculation + formula breakdown table on /" },
+    { "id": "kw-calc-04", "route": "/", "status": "VERIFIED", "evidence": "Built-in IRS 2025/2026 H1/H2 rate lookup engine wired to calculator on /" },
+    { "id": "kw-calc-05", "route": "/", "status": "VERIFIED", "evidence": "Default 2026 H1/H2 date split calculator on /" },
+    { "id": "kw-calc-06", "route": "/", "status": "VERIFIED", "evidence": "Static How-it-works 3-method guide + FAQ on /" },
+    { "id": "kw-calc-07", "route": "/", "status": "VERIFIED", "evidence": "Free zero-account browser calculator prominently verified in hero on /" },
+    { "id": "kw-calc-08", "route": "/", "status": "VERIFIED", "evidence": "2026 H1 72.5c / H2 76c selector & mid-year payment rule on /" },
+    { "id": "kw-calc-09", "route": "/", "status": "VERIFIED", "evidence": "Independent Fuel cost card (miles / MPG * gas price) on /" },
+    { "id": "kw-calc-10", "route": "/", "status": "VERIFIED", "evidence": "Side-by-side Employer vs Fuel same-basis comparison on /" },
+
+    { "id": "kw-rate-01", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "H1 + editorial metrics + official 2026 H1/H2 rate table on /irs-mileage-rate/" },
+    { "id": "kw-rate-02", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "2026 72.5c H1 / 76c H2 business/medical/charity table on /irs-mileage-rate/" },
+    { "id": "kw-rate-03", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "2026 mid-year employee reimbursement rule & primary IRS sources on /irs-mileage-rate/" },
+    { "id": "kw-rate-04", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "Direct FAQ answer + top editorial rate strip on /irs-mileage-rate/" },
+    { "id": "kw-rate-05", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "2025 70c full-year historical row & calculator preset on /irs-mileage-rate/" },
+    { "id": "kw-rate-06", "route": "/irs-mileage-rate/", "status": "VERIFIED", "evidence": "Grounded accountable-plan FAQ answer on /irs-mileage-rate/" },
+
+    { "id": "kw-log-01", "route": "/irs-mileage-log-template/", "status": "VERIFIED", "evidence": "H1 + MileageLogWorkbench + blank/filled XLSX/PDF/CSV downloads on /irs-mileage-log-template/" },
+    { "id": "kw-log-02", "route": "/irs-mileage-log-template/", "status": "VERIFIED", "evidence": "Blank printable PDF download + watermark-free preview SVG on /irs-mileage-log-template/" },
+    { "id": "kw-log-03", "route": "/irs-mileage-log-template/", "status": "VERIFIED", "evidence": "Editable trip log + odometer gap audit + CSV paste importer on /irs-mileage-log-template/" },
+    { "id": "kw-log-04", "route": "/irs-mileage-log-template/", "status": "VERIFIED", "evidence": "Multi-vehicle profiles + annual vehicle report rollup on /irs-mileage-log-template/" },
+    { "id": "kw-log-05", "route": "/irs-mileage-log-template/", "status": "VERIFIED", "evidence": "Live SUM/SUMIF Excel .xlsx workbook template & filled export on /irs-mileage-log-template/" },
+
+    { "id": "kw-claim-01", "route": "/mileage-reimbursement-form/", "status": "VERIFIED", "evidence": "H1 + ClaimFormWorkbench + US Letter/A4 signed PDF & XLSX form on /mileage-reimbursement-form/" },
+    { "id": "kw-claim-02", "route": "/mileage-reimbursement-form/", "status": "VERIFIED", "evidence": "Blank PDF/XLSX reimbursement templates + A/B/N reconciliation guide on /mileage-reimbursement-form/" },
+    { "id": "kw-claim-03", "route": "/mileage-reimbursement-form/", "status": "VERIFIED", "evidence": "Itemized business trip claim picker + multi-page PDF export on /mileage-reimbursement-form/" },
+
+    { "id": "kw-exp-01", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Excel SUMIFS business expense workbook download + ExpenseTrackerWorkbench on /business-expense-tracker/" },
+    { "id": "kw-exp-02", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Income & Expense mode + business-income-expense-worksheet-preview.svg on /business-expense-tracker/" },
+    { "id": "kw-exp-03", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Free zero-account ExpenseTrackerWorkbench with Schedule C proportion bars on /business-expense-tracker/" },
+    { "id": "kw-exp-04", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Income minus actual expenses book cashflow worksheet on /business-expense-tracker/" },
+    { "id": "kw-exp-05", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Trip Expense mode + trip-expense-report-template.xlsx & preview SVG on /business-expense-tracker/" },
+    { "id": "kw-exp-06", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Schedule C organizing labels & separate IRS mileage safeguard on /business-expense-tracker/" },
+    { "id": "kw-exp-07", "route": "/business-expense-tracker/", "status": "VERIFIED", "evidence": "Step-by-step Google Sheets .xlsx upload import instructions on /business-expense-tracker/" },
+
+    { "id": "kw-petty-01", "route": "/petty-cash-log-template/", "status": "VERIFIED", "evidence": "H1 + PettyCashWorkbench + blank/filled PDF & XLSX downloads on /petty-cash-log-template/" },
+    { "id": "kw-petty-02", "route": "/petty-cash-log-template/", "status": "VERIFIED", "evidence": "Imprest voucher register, running balance, and cash remaining gauge on /petty-cash-log-template/" },
+
+    { "id": "kw-ca-01", "route": "/california-mileage-reimbursement/", "status": "VERIFIED", "evidence": "H1 + Labor Code 2802 + 2026 IRS H1/H2 benchmarks + DLSE citations on /california-mileage-reimbursement/" },
+    { "id": "kw-book-01", "route": "/bookkeeping-price-calculator/", "status": "VERIFIED", "evidence": "H1 + interactive BookkeepingCalculator with tier/transaction/catch-up breakdown on /bookkeeping-price-calculator/" }
+  ]
+}

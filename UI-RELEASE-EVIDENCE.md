@@ -1,33 +1,34 @@
 # UI Release Evidence — Mileage & Expense Studio V4
 
 Date: 2026-12-25  
-Design lock manifest: `tests/design-lock.json` (10 SHA-256 hashed artifacts, **PASS**)
+Design lock manifest: `tests/design-lock.json` (12 SHA-256 hashed artifacts including `DESIGN.md`, `docs/ART-DIRECTION.json`, `docs/design-approval.md`, desktop & mobile captures, and original artwork)
 
 ## Verified Checks
 
 | Check | Status | Environment / Evidence |
 |---|---|---|
-| Design Lock integrity | **PASS** | `node scripts/verify-dist.mjs` (10/10 SHA-256 verified) |
-| Desktop `1440×900` opening viewport (`/`) | **PASS** | `docs/evidence/captures/prod-home-desktop.png` (headless Edge) |
-| Desktop `1440×1800` full view (`/`) | **PASS** | `docs/evidence/captures/prod-home-full.png` |
-| Desktop `/irs-mileage-log-template/` | **PASS** | `docs/evidence/captures/prod-log-desktop.png` |
-| Desktop `/mileage-reimbursement-form/` | **PASS** | `docs/evidence/captures/prod-claim-desktop.png` (fixed `Pending` state when `B === null`) |
-| Desktop `/business-expense-tracker/` | **PASS** | `docs/evidence/captures/prod-expense-desktop.png` |
-| Desktop `/irs-mileage-rate/` | **PASS** | `docs/evidence/captures/prod-rates-desktop.png` |
-| Desktop `/my-logs/` (`noindex`) | **PASS** | `docs/evidence/captures/prod-mylogs-desktop.png` |
-| M01–M22 executable golden cases | **PASS** | `npx.cmd vitest run` (22/22 passed) |
-| Exporters (CSV BOM + injection, XLSX formulas, PDF multi-page) | **PASS** | `npx.cmd vitest run` (3/3 passed) |
-| 7 static blank templates in `/downloads/` | **PASS** | Verified non-empty in `dist/downloads/` |
+| Design Lock integrity | **PASS** | `tools/standard/validate_design_lock.py` (12/12 SHA-256 verified, `0` errors) |
+| Art Direction & WCAG AA Contrast | **PASS** | `tools/standard/validate_art_direction.py` (`>= 4.5:1` text, `>= 3:1` focus, lock bound) |
+| Typography & Self-Hosted Fonts | **PASS** | Self-hosted `Fraunces` (67 KB) + `Plus Jakarta Sans` (27 KB) under `public/fonts/`; `0` external font requests |
+| Multi-Viewport & Reflow QA (Local Edge/Chromium) | **PASS** | `tests/e2e/site-quality.spec.ts` (`54/54` passed across 10 routes × `360/390/768/1024/1440px` + `320px` reflow + text-spacing + `200%` root zoom + `<= 2px` layout rail edges + accessible control names) |
+| Multi-Browser CI Matrix (Chromium / Firefox / WebKit) | **CI AUTOMATED** | `.github/workflows/quality-gate.yml` `browser-qa` job (`162` assertions across 3 browser engines on Ubuntu) |
+| Live Preview Visual & Interactive QA | **PASS** | Live `https://mileage-expense-studio.pages.dev/` audited on Desktop `1280×900` & Mobile `390×844` across all 17 routes (`0` console errors, `0` failed requests, `0` horizontal overflow) |
+| Executable Core & Golden Calculations | **PASS** | `npx vitest run` (`38/38` passed) + `validate_calculation_cases.py` (`15/15` independent golden cases across 5 engines) |
+| Exporters & Excel Formula Verification | **PASS** | Local Microsoft Excel COM recalculated all 5 `.xlsx` workbooks (`0` formula errors) + `validate_export_artifacts.py` (`9/9` CSV, PDF via `pypdf`, and SVG passed) |
+| 9 Static Blank Templates | **PASS** | All 9 blank `.xlsx` and `.pdf` files verified non-empty in `dist/downloads/` and live HTTP `200 OK` |
 
-## Defects Found & Closed During QA
+## Defects Caught & Closed During QA
 
-1. `ClaimFormWorkbench.tsx`: `Due / Overpaid` displayed `Unavailable` instead of `Pending` when approval `B === null` (`formatCents(null)` fallback). Fixed and re-verified.
-2. `TripCalculatorWorkbench.tsx`: CSS `text-transform: capitalize` capitalized `Or` and `Mi` in `Medical Or Moving (100.00 Mi)`. Fixed to clean sentence case (`Medical or moving (100.00 mi)`).
+1. **Cross-rate-period frozen snapshot rounding bug** (`src/core/calculator.ts`): Fixed `bandId` collision (`frozen:${rateCents100}:${label}`) and added regression unit test in `tests/integrity.test.ts`.
+2. **Sticky header & mobile 3-way toggle** (`src/styles/base.css`, `ExpenseTrackerWorkbench.tsx`): Replaced `overflow-x: hidden` with `overflow-x: clip`, added `--seg-idx` sliding thumb (`deltaX = 0px`), and eliminated `390px` mobile ellipsis truncation.
+3. **Odometer rollback error cards & icon** (`TripCalculatorWorkbench.tsx`): Replaced misleading date/MPG subtexts with `"Fix distance input"` and red alert `.basis-callout.is-err`.
+4. **320px reflow, 200% zoom & layout rails** (`base.css`, `index.astro`, `MileageLogWorkbench.tsx`, `BookkeepingCalculator.tsx`, `california-mileage-reimbursement/index.astro`): Unified `.footer-inner` rail padding (`0px` edge mismatch), hardened `minmax(min(..., 100%), 1fr)`, and added accessible names to all `<select>` and payment/refund inputs.
+5. **Private mode strict zero third-party network & mobile centering** (`BaseLayout.astro`, `PrivateWorkbench.tsx`): Self-hosted fonts + skipped SW on `/private/` + `.table-compact`.
+6. **Schedule C percentage sum & banner stacking** (`money.ts`, `ExpenseTrackerWorkbench.tsx`): Added Hamilton Largest Remainder `allocatePercentages` (strictly sums to `100%`) and mutually exclusive success/warning banners.
 
 ## Honest Untested Scope (`NOT RUN`)
 
-- Physical iOS Safari / Android Chrome real-device testing: `NOT RUN`
-- Playwright Chromium/Firefox/WebKit matrix at `320/360/390/430/768/1024/1920px`: `NOT RUN` (desktop headless Edge verified at `1440×900` / `1440×1800`)
-- Manual Excel desktop & Google Sheets upload formula recalculation check: `NOT RUN`
-- Live Cloudflare Pages production deployment & real-world CWV field data: `NOT RUN`
-- Independent third-party visual critique: `NOT RUN` (owner approved design lock)
+- Physical iOS Safari / Android Chrome real-device hardware & VoiceOver/TalkBack screen-reader testing: `NOT RUN` (automated Chromium/Firefox/WebKit on Linux CI is not a substitute for real handheld hardware)
+- Physical printer paper dimension calibration on printed PDF claim form: `NOT RUN`
+- Manual Google Sheets cloud upload formula recalculation check: `NOT RUN` (local Microsoft Excel desktop COM verified)
+- Custom production domain real-world CrUX / Field CWV data: `NOT RUN`

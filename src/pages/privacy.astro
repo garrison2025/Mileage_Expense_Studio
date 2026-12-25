@@ -5,10 +5,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell">
     <div class="page-head"><h1>Privacy</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
-      <p><strong>Local storage by default:</strong> Trips, vehicles, saved routes, expenses, claims, and reimbursement events are stored only in your browser IndexedDB on your device. Clearing browser site data removes this history.</p>
-      <p><strong>Private mode:</strong> Opening <a href="/private/" style="color:var(--copper); font-weight:600;">/private/</a> runs strictly in RAM with zero IndexedDB, localStorage, URL parameter, or analytics writes.</p>
-      <p><strong>No ads at launch:</strong> Editing, history, backup, and private views never load third-party advertising scripts.</p>
-      <p><strong>Exports and Google Sheets:</strong> Downloaded CSV, XLSX, PDF, and JSON backup files remain under your control. Uploading an XLSX file to Google Sheets transfers a copy to your Google Drive.</p>
+      <p><strong>Local storage by default:</strong> Trips, vehicles, saved routes, expenses, petty cash vouchers, claims, and reimbursement events are stored only in your browser IndexedDB on your device. Clearing browser site data removes this history.</p>
+      <p><strong>Zero third-party font CDNs or tracking scripts:</strong> Webfonts (Fraunces and Plus Jakarta Sans, SIL OFL) are self-hosted directly from this origin under <code>/fonts/</code>. No account signup, server database, or third-party advertising script runs on this site.</p>
+      <p><strong>Private mode:</strong> Opening <a href="/private/" style="color:var(--copper); font-weight:600;">/private/</a> runs strictly in RAM with zero IndexedDB, localStorage, URL parameter, or Service Worker writes.</p>
+      <p><strong>Exports and Google Sheets:</strong> Downloaded CSV, XLSX, PDF, and JSON backup files remain under your control. Uploading an XLSX file to Google Sheets transfers a copy from your device to your Google Drive.</p>
     </div></div>
   </main>
 </BaseLayout>

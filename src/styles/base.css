@@ -21,7 +21,8 @@ html, body {
   overflow-x: clip;
 }
 
-button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; max-width: 100%; }
+select { min-width: 0; }
 button:disabled, input:disabled, select:disabled { opacity: 0.56; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--copper-fill); outline-offset: 2px; }
 .tnum { font-variant-numeric: tabular-nums; }
@@ -171,6 +172,10 @@ body.is-scrolled .site-header {
   flex-wrap: wrap;
   animation: gentleRise 300ms var(--ease) both;
 }
+.page-head > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .page-head h1 {
   margin: 0;
   font-family: var(--font-serif);
@@ -179,6 +184,8 @@ body.is-scrolled .site-header {
   color: var(--forest);
   letter-spacing: -0.03em;
   line-height: 1.08;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .page-head p { margin: 9px 0 0; color: var(--muted); max-width: 65ch; }
 .page-actions {
@@ -735,11 +742,12 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
 .site-footer {
   border-top: 1px solid var(--border);
   background: var(--bg-bar);
-  padding: 44px 28px 48px;
+  padding: 44px 0 48px;
 }
 .footer-inner {
   max-width: var(--container);
   margin: 0 auto;
+  padding: 0 28px;
   display: grid;
   grid-template-columns: minmax(260px, 1.1fr) minmax(0, 1.9fr);
   gap: 32px 48px;
@@ -813,16 +821,45 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
 }
 
 @media (max-width: 640px) {
-  .header-inner, .utility-inner, .live-strip-inner, .shell, .site-footer { padding-left: 16px; padding-right: 16px; }
+  .header-inner, .utility-inner, .live-strip-inner, .shell, .footer-inner { padding-left: 16px; padding-right: 16px; }
   .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
   .nav { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
-  .nav a { padding: 6px 10px; font-size: 0.8125rem; }
+  .nav a { padding: 6px 10px; font-size: 0.8125rem; max-width: 100%; }
   .claim-meta-grid { grid-template-columns: 1fr; }
   .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-footer { padding-bottom: 148px; }
   .toast { left: 16px; right: 16px; bottom: 86px; justify-content: center; }
   .seg-sliding-3 { max-width: 100%; }
   .seg-sliding-3 button { padding: 0 6px; font-size: 0.8125rem; }
+}
+
+@media (max-width: 480px) {
+  .btn-forest, .btn-white {
+    white-space: normal;
+    height: auto;
+    min-height: 42px;
+    padding: 8px 14px;
+    text-align: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .btn-sm { min-height: 35px; padding: 6px 12px; }
+  .brand, .brand > div, .nav a, .utility-inner, .utility-meta {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .page-head h1, .mes-hero h1, h2, h3, .kpi-value, .ed-metric-val, .ans-val, p, a, span, strong, code {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .panel, .panel-top, .panel-body, .kpi-grid, .kpi-card, .mes-calc-card, .exp-grid > *, .wb-grid > *, .footer-inner > *, .ed-metrics > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .kpi-grid, .ed-metrics, .footer-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 440px) {

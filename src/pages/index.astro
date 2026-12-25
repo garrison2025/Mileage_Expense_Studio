@@ -530,8 +530,8 @@ const templates = [
   /* Workbench Section */
   .wb-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .wb-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.65rem; font-weight: 600; letter-spacing: -0.02em; color: var(--forest); }
-  .wb-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .wb-tools select { height: 35px; border: 1px solid var(--border-input); border-radius: 8px; padding: 0 10px; background: #FFFFFF; font-size: var(--t-sm); }
+  .wb-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .wb-tools select { height: 35px; border: 1px solid var(--border-input); border-radius: 8px; padding: 0 10px; background: #FFFFFF; font-size: var(--t-sm); max-width: 100%; min-width: 0; }
   .wb-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.8fr); gap: 20px; align-items: start; }
   .wb-sticky { position: sticky; top: 82px; }
   .sub-line { font-size: var(--t-sm); color: var(--muted); margin-top: 2px; }
@@ -724,11 +724,15 @@ const templates = [
   @media (max-width: 640px) {
     .mes-hero-inner { padding: 26px 16px 34px; }
     .mes-calc-card { padding: 20px 16px; border-radius: 16px; }
-    .cc-grid, .answers-grid, .cc-actions, .tool-cards, .acc-body, .template-stage { grid-template-columns: 1fr; }
+    .cc-grid, .answers-grid, .cc-actions, .tool-cards, .acc-body, .template-stage { grid-template-columns: minmax(0, 1fr); }
+    .slider-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .slider-readout { min-width: 0; text-align: left; }
+    .t-card { min-width: 0; max-width: 100%; }
+    .t-body { min-width: 0; }
     .mobile-save-bar {
-      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      display: flex; flex-wrap: wrap; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
       background: rgba(255, 255, 255, 0.97); border-top: 1px solid var(--border);
-      padding: 10px 16px; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 10px 16px; gap: 10px 12px; align-items: center; justify-content: space-between;
       box-shadow: 0 -4px 16px rgba(18, 55, 42, 0.08);
     }
     .shell { padding-bottom: 84px; }

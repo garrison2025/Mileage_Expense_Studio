@@ -39,7 +39,7 @@ export default function BookkeepingCalculator() {
       <div className="exp-grid">
         <div className="panel">
           <div className="panel-top"><strong>Business bookkeeping workload</strong></div>
-          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: '14px' }}>
             <label className="cf">
               Service model
               <div className="input-unit">

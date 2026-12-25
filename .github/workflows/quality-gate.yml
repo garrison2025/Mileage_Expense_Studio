@@ -1,23 +1,9 @@
-name: Quality Gate (Tests + Build)
+name: Quality Gate (Tests + Standard Audits + Multi-Browser QA)
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'public/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'astro.config.mjs'
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'public/**'
-      - 'package.json'
   workflow_dispatch:
 
 concurrency:
@@ -33,22 +19,90 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm test
-      - run: npm run build
-      - run: node scripts/verify-dist.mjs
-      - name: Verify required static downloads exist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
         run: |
-          for f in \
-            dist/downloads/irs-mileage-log-template.xlsx \
-            dist/downloads/irs-mileage-log-printable-blank.pdf \
-            dist/downloads/small-business-income-expense-tracker.xlsx \
-            dist/downloads/small-business-income-expense-printable.pdf \
-            dist/downloads/trip-expense-report-template.xlsx \
-            dist/downloads/employee-mileage-reimbursement-form.pdf \
-            dist/downloads/employee-mileage-reimbursement-form.xlsx \
-            dist/downloads/petty-cash-log-template.pdf \
-            dist/downloads/petty-cash-log-template.xlsx; do
-            test -s "$f" || (echo "Missing or empty: $f" && exit 1)
+          npm ci
+          python3 -m pip install --upgrade pip pypdf
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: Unit, M01-M22, golden engine & exporter tests
+        run: npm test
+      - name: Static Astro build + build-info.json
+        run: npm run build
+      - name: Offline lock, downloads, PWA & SEO checks
+        run: node scripts/verify-dist.mjs
+      - name: Standard P0/P1 Python Gates (SEO, GEO, Calculation, Keywords, Exports, Design Lock)
+        run: |
+          python3 tools/standard/seo_audit.py \
+            --site-dir dist \
+            --base-url https://mileage-expense-studio.pages.dev \
+            --policy tests/policies/indexation-policy.preview.json \
+            --output release-evidence/seo-audit.json \
+            --fail-on error
+          python3 tools/standard/geo_audit.py \
+            --site-dir dist \
+            --base-url https://mileage-expense-studio.pages.dev \
+            --contract tests/geo-contract.json \
+            --output release-evidence/geo-audit.json
+          python3 tools/standard/validate_calculation_cases.py \
+            --cases tests/golden-cases.json \
+            --observed release-evidence/observed-cases.json \
+            --output release-evidence/calculation-audit.json
+          python3 tools/standard/validate_keyword_coverage.py \
+            --approved tests/approved-keywords.json \
+            --approved-sha256 "$(tr -d '\r\n' < tests/approved-keywords.sha256)" \
+            --mapping tests/keyword-coverage-map.json \
+            --site-dir dist \
+            --output release-evidence/keyword-coverage.json
+          python3 tools/standard/validate_export_artifacts.py \
+            --manifest tests/export-manifest.json \
+            --output-dir release-evidence/exports \
+            --output release-evidence/export-audit.json
+          python3 tools/standard/validate_design_lock.py \
+            --manifest tests/design-lock.json \
+            --root .
+          python3 tools/standard/validate_art_direction.py \
+            --lock tests/design-lock.json \
+            --root .
+
+  browser-qa:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Playwright browsers (Chromium, Firefox, WebKit)
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run P1 multi-browser, multi-viewport, layout rail & typography QA
+        env:
+          QA_BASE_URL: http://127.0.0.1:4321
+          QA_TYPOGRAPHY: '1'
+          QA_ROUTES_JSON: '["/","/irs-mileage-log-template/","/business-expense-tracker/","/mileage-reimbursement-form/","/irs-mileage-rate/","/petty-cash-log-template/","/california-mileage-reimbursement/","/bookkeeping-price-calculator/","/my-logs/","/private/"]'
+          QA_LAYOUT_RAILS_JSON: '{"/":{"page":["nav","utility","hero","main","footer"]},"/irs-mileage-log-template/":{"page":["nav","utility","main","footer"]},"/business-expense-tracker/":{"page":["nav","utility","main","footer"]},"/mileage-reimbursement-form/":{"page":["nav","utility","main","footer"]},"/irs-mileage-rate/":{"page":["nav","utility","main","footer"]},"/petty-cash-log-template/":{"page":["nav","utility","main","footer"]},"/california-mileage-reimbursement/":{"page":["nav","utility","main","footer"]},"/bookkeeping-price-calculator/":{"page":["nav","utility","main","footer"]},"/my-logs/":{"page":["nav","utility","main","footer"]},"/private/":{"page":["nav","utility","main","footer"]}}'
+        run: |
+          npx astro preview --host 127.0.0.1 --port 4321 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4321/ >/dev/null; then break; fi
+            sleep 1
           done
+          npx playwright test
+          STATUS=$?
+          kill $SERVER_PID || true
+          exit $STATUS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-qa-report
+          path: |
+            release-evidence/playwright-report.json
+            playwright-report/
+          retention-days: 14

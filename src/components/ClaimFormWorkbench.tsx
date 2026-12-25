@@ -508,7 +508,7 @@ export default function ClaimFormWorkbench() {
         <div className="panel-top">
           <strong>Claim details and export</strong>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select value={paper} onChange={(e) => setPaper(e.target.value as PaperSize)} style={{ height: '34px', borderRadius: '7px', border: '1px solid var(--border-input)', padding: '0 8px' }}>
+            <select aria-label="PDF paper size" value={paper} onChange={(e) => setPaper(e.target.value as PaperSize)} style={{ height: '34px', borderRadius: '7px', border: '1px solid var(--border-input)', padding: '0 8px' }}>
               <option value="LETTER">US Letter</option>
               <option value="A4">A4</option>
             </select>

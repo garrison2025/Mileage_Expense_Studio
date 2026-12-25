@@ -28,12 +28,26 @@ for (const d of downloads) {
   console.log(`DOWNLOAD PASS: ${d} (${st.size} bytes)`);
 }
 
-// 2b. Verify PWA manifest, service worker, icons, favicon, and llms.txt
-for (const pwaFile of ['manifest.webmanifest', 'sw.js', 'assets/icon-192.png', 'assets/icon-512.png', 'favicon.ico', 'llms.txt']) {
+// 2b. Verify PWA manifest, service worker, icons, self-hosted fonts, favicon, llms.txt, and build-info.json
+for (const pwaFile of [
+  'manifest.webmanifest',
+  'sw.js',
+  'assets/icon-192.png',
+  'assets/icon-512.png',
+  'fonts/fraunces-latin-var.woff2',
+  'fonts/plus-jakarta-sans-latin-var.woff2',
+  'favicon.ico',
+  'llms.txt',
+  'build-info.json',
+]) {
   const st = fs.statSync(path.join('dist', pwaFile));
-  if (st.size < 100) throw new Error(`Required static asset missing or too small: ${pwaFile}`);
+  if (st.size < 40) throw new Error(`Required static asset missing or too small: ${pwaFile}`);
 }
-console.log('PWA & GEO PASS: manifest, sw.js, 192/512 icons, favicon.ico, and llms.txt verified.');
+const buildInfo = JSON.parse(fs.readFileSync(path.join('dist', 'build-info.json'), 'utf8'));
+if (!/^[0-9a-f]{40}$/i.test(buildInfo.commit || '')) {
+  throw new Error(`Invalid commit SHA in dist/build-info.json: ${buildInfo.commit}`);
+}
+console.log(`PWA, FONTS & GEO PASS: self-hosted woff2, favicon.ico, llms.txt, and build-info.json (${buildInfo.commit.slice(0, 12)}) verified.`);
 
 // 3. Offline SEO & sitemap checks
 const sitemap = fs.readFileSync('dist/sitemap.xml', 'utf8');

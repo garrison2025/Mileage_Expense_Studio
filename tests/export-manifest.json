@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "exports": [
+    {
+      "id": "annual-vehicle-report-csv",
+      "kind": "csv",
+      "path": "annual-vehicle-report.csv",
+      "encoding": "utf-8-sig",
+      "expected_headers": [
+        "Vehicle",
+        "Trips",
+        "Business (mi)",
+        "Medical (mi)",
+        "Charity (mi)",
+        "Commute (mi)",
+        "Personal (mi)",
+        "Recorded Subtotal (mi)",
+        "Business %",
+        "Odo Span (mi)",
+        "Unclassified Gap (mi)",
+        "IRS Estimate ($)"
+      ],
+      "expected_rows": [
+        {
+          "Vehicle": "Camry Hybrid",
+          "Trips": 2,
+          "Business (mi)": 200.0,
+          "Medical (mi)": 0.0,
+          "Charity (mi)": 0.0,
+          "Commute (mi)": 0.0,
+          "Personal (mi)": 0.0,
+          "Recorded Subtotal (mi)": 200.0,
+          "Business %": "100%",
+          "Odo Span (mi)": "",
+          "Unclassified Gap (mi)": 0.0,
+          "IRS Estimate ($)": 148.5
+        }
+      ],
+      "numeric_tolerance": {
+        "Trips": 0,
+        "Business (mi)": 0.01,
+        "Medical (mi)": 0.01,
+        "Charity (mi)": 0.01,
+        "Commute (mi)": 0.01,
+        "Personal (mi)": 0.01,
+        "Recorded Subtotal (mi)": 0.01,
+        "Unclassified Gap (mi)": 0.01,
+        "IRS Estimate ($)": 0.01
+      }
+    },
+    {
+      "id": "filled-claim-pdf-letter",
+      "kind": "pdf",
+      "path": "filled-claim-letter.pdf",
+      "expected_page_count": 1,
+      "expected_page_size_pt": [612, 792],
+      "page_size_tolerance_pt": 1,
+      "expected_text_contains": [
+        "Employee Mileage Reimbursement Form",
+        "Acme Field Services",
+        "Jordan Lee",
+        "$56.00"
+      ]
+    },
+    {
+      "id": "filled-petty-cash-pdf-letter",
+      "kind": "pdf",
+      "path": "filled-petty-cash-letter.pdf",
+      "expected_page_count": 1,
+      "expected_page_size_pt": [612, 792],
+      "page_size_tolerance_pt": 1,
+      "expected_text_contains": [
+        "Petty Cash Log",
+        "Jordan Lee",
+        "PC-101"
+      ]
+    },
+    {
+      "id": "blank-mileage-log-pdf",
+      "kind": "pdf",
+      "path": "blank-irs-mileage-log.pdf",
+      "expected_page_count": 1,
+      "expected_page_size_pt": [612, 792],
+      "page_size_tolerance_pt": 1,
+      "expected_text_contains": [
+        "IRS Mileage Log"
+      ]
+    },
+    {
+      "id": "svg-mileage-log-preview",
+      "kind": "svg",
+      "path": "irs-mileage-log-blank-vs-filled.svg",
+      "expected_viewbox": "0 0 1200 540",
+      "expected_width": "1200",
+      "expected_height": "540"
+    },
+    {
+      "id": "svg-reimbursement-preview",
+      "kind": "svg",
+      "path": "mileage-reimbursement-form-preview.svg",
+      "expected_viewbox": "0 0 1100 560",
+      "expected_width": "1100",
+      "expected_height": "560"
+    },
+    {
+      "id": "svg-income-expense-preview",
+      "kind": "svg",
+      "path": "business-income-expense-worksheet-preview.svg",
+      "expected_viewbox": "0 0 920 520",
+      "expected_width": "920",
+      "expected_height": "520"
+    },
+    {
+      "id": "svg-trip-expense-preview",
+      "kind": "svg",
+      "path": "trip-expense-report-preview.svg",
+      "expected_viewbox": "0 0 920 520",
+      "expected_width": "920",
+      "expected_height": "520"
+    },
+    {
+      "id": "svg-petty-cash-preview",
+      "kind": "svg",
+      "path": "petty-cash-log-preview.svg",
+      "expected_viewbox": "0 0 980 500",
+      "expected_width": "980",
+      "expected_height": "500"
+    }
+  ]
+}

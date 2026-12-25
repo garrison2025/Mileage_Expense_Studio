@@ -2,9 +2,9 @@
   "schema_version": 1,
   "status": "APPROVED",
   "project": "Mileage & Expense Studio",
-  "task": "Calculate employer mileage reimbursement, IRS mileage estimates, and fuel cost, audit multi-trip logs, and prepare signed reimbursement claims and business expense sheets locally in the browser.",
-  "audience": "US 1099 independent contractors, gig drivers, field sales reps, and W-2 employees submitting mileage reimbursement claims.",
-  "identity_thesis": "An approachable, trustworthy American mileage ledger built on warm archival parchment, deep pine forest, burnished copper accents, an elevated live trip calculator card, and four original 3D isometric tool icons.",
+  "task": "Calculate employer mileage reimbursement, IRS mileage estimates, and fuel cost, audit multi-trip logs, and prepare signed reimbursement claims, business expense sheets, and petty cash logs locally in the browser.",
+  "audience": "US 1099 independent contractors, gig drivers, field sales reps, small business owners, and W-2 employees submitting mileage reimbursement claims.",
+  "identity_thesis": "An approachable, trustworthy American mileage ledger built on warm archival parchment with a subtle graph-paper grid, deep pine forest ink, burnished copper accents, self-hosted Fraunces + Plus Jakarta Sans typography, an elevated live trip calculator card, unified Plausible-style KPI strips, and four original 3D isometric tool icons.",
   "signature_graphic": {
     "description": "Rounded pine-forest route mark and four original 3D isometric tool icons (calculator, logbook, claim clipboard, expense folio) paired with a softened golden-hour highway panorama.",
     "purpose": "Connect vehicle distance measurement directly to disciplined accounting records at navigation, hero, and tool-card scales.",
@@ -13,63 +13,63 @@
     "rights": "Owned by project (original generated illustrations, zero watermarks or third-party brands)"
   },
   "typography": {
-    "display": "Georgia, Cambria, 'Times New Roman', serif",
-    "body": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif",
-    "data": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif with font-variant-numeric: tabular-nums",
+    "display": "Self-hosted Fraunces (opsz 9..144, wght 500-700, SIL OFL) with Georgia serif fallback",
+    "body": "Self-hosted Plus Jakarta Sans (wght 400-700, SIL OFL) with system sans fallback",
+    "data": "Plus Jakarta Sans and Fraunces with font-variant-numeric: tabular-nums (no 3rd monospace font)",
     "labels": "Sentence-case sans-serif 13px (0.8125rem) weight 600, zero uppercase kickers",
     "long_content_fixture": "Downtown Medical Center East Wing to Client Regional Distribution Warehouse 14 (North Loop) for Q2 equipment calibration"
   },
   "semantic_colors": {
-    "page": "#FBF7EE",
+    "page": "#FAF7F0",
     "surface": "#FFFFFF",
-    "text": "#1B2921",
-    "muted": "#4B554D",
-    "action": "#163A2B",
+    "text": "#17231D",
+    "muted": "#4C5850",
+    "action": "#12372A",
     "on_action": "#FFFFFF",
-    "border": "#DFD5C0",
-    "focus": "#A05414",
+    "border": "#E2D8C5",
+    "focus": "#9E4E14",
     "error": "#B42318"
   },
   "composition": {
     "first_action": "Enter trip distance (or odometer readings), company rate, date, and purpose in the elevated Trip calculator card in the opening viewport.",
-    "primary_result": "Three equal, side-by-side non-summed answer cards (Employer, IRS estimate, Fuel cost) plus live same-basis comparison excluding parking.",
-    "secondary_controls": "Collapsible parking/tolls/fuel assumptions, non-destructive sample trip switcher, Private mode memory toggle, and 4 route tool cards.",
+    "primary_result": "Three equal, side-by-side non-summed answer cards (Employer, IRS estimate, Fuel cost) plus live same-basis guardrail callout and Ramp-inspired live local ledger strip.",
+    "secondary_controls": "Collapsible parking/tolls/fuel assumptions, non-destructive sample trip switcher, Private mode memory workspace, 4 route tool cards, and 5-card interactive template stage.",
     "mobile_order": [
-      "Header and compact navigation",
+      "Header and compact pill navigation",
       "Compact hero headline and intro",
       "Elevated Trip calculator card",
-      "Hero secondary actions and links",
-      "Four tool cards",
-      "Trip ledger and summary with sticky Save and next trip bar"
+      "Hero primary action and rate link",
+      "Live local ledger totals strip",
+      "Four tool cards, trip ledger, template stage, and structured footer with clear spacing above sticky save bar"
     ]
   },
   "motion": {
-    "trigger": "Switching Trip distance/Odometer toggle, expanding assumptions accordion, updating computed figures, selecting mode card, or adding a trip row.",
-    "purpose": "Clarify state change and spatial cause-and-effect without delaying repeated entry.",
-    "duration_ms": 180,
-    "reduced_motion": "All transitions and keyframe pulses collapse cleanly under @media (prefers-reduced-motion: reduce).",
-    "cancellation": "CSS transform/opacity/grid-template-rows transitions only; rapid clicks override immediately."
+    "trigger": "Switching Trip distance/Odometer or 3-way Expense modes, dragging the copper slider, expanding assumptions accordion, updating computed figures, hovering template sheets, or adding a ledger row.",
+    "purpose": "Clarify financial state transitions and spatial cause-and-effect with 180ms-340ms ease-out motion without delaying repeated entry.",
+    "duration_ms": 220,
+    "reduced_motion": "All transitions, keyframe animations, number tweens, and template card tilt collapse cleanly under @media (prefers-reduced-motion: reduce).",
+    "cancellation": "Explicit CSS property transitions and requestAnimationFrame cancellation on re-entry; rapid clicks override immediately."
   },
   "portfolio_comparisons": [
     {
       "project": "Ramp Mileage Calculator",
-      "difference": "Expands single-trip quick math into a zero-account local multi-trip ledger with split-year 2026 H1/H2 auditing and printable signed claim forms."
+      "difference": "Expands single-trip quick math into a zero-account browser-local multi-trip ledger with split-year 2026 H1/H2 auditing, Schedule C expense tracking, petty cash imprest logs, and printable signed claim forms."
     },
     {
       "project": "Driversnote Template Library",
-      "difference": "Eliminates account signup gates before editing or exporting; delivers live interactive calculation directly in the opening viewport."
+      "difference": "Eliminates account signup gates before editing or exporting; delivers live interactive calculation directly in the opening viewport with self-hosted fonts and zero third-party tracking."
     }
   ],
   "source_evidence": [
     {
       "url": "https://github.com/google-gemini/demolab",
-      "observed": "gemini-frontend-design enforces max 2 font families, tabular-nums instead of 3rd monospace font, 3 body sizes, >=13px above fold, sentence case, and zero em-dashes.",
+      "observed": "gemini-frontend-design enforces max 2 font families, tabular-nums instead of 3rd monospace font, 3 body sizes, >=13px above fold, sentence case, explicit transitions, and zero em-dashes.",
       "limitation": "Design craft rubric only; product workflows remain governed by V4 spec."
     },
     {
-      "url": "https://linear.app/now/behind-the-latest-design-refresh",
-      "observed": "Published essay emphasizes clear separation of controls from data layers.",
-      "limitation": "Written essay only; no external tokens or code copied."
+      "url": "https://ramp.com/",
+      "observed": "Crisp live tabular ledger status strip and policy verification callout improve financial credibility on expense workflows.",
+      "limitation": "Visual hierarchy observation only; zero external code, copy, or brand assets reused."
     }
   ],
   "review": {
@@ -78,7 +78,8 @@
     "date": "2026-12-25",
     "evidence": [
       "prototypes/captures/final-master-desktop.png",
-      "prototypes/captures/final-master-full.png"
+      "prototypes/captures/final-master-full.png",
+      "prototypes/captures/final-master-mobile.png"
     ]
   }
 }

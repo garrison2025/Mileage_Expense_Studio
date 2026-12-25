@@ -32,10 +32,10 @@ const jsonLd = [
   activeNav="none"
   jsonLd={jsonLd}
 >
-  <main class="shell">
+  <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head">
       <div>
-        <h1>Bookkeeping price calculator</h1>
+        <h1 data-type-role="display">Bookkeeping price calculator</h1>
         <p>Estimate typical US monthly bookkeeping and catch-up costs based on transaction volume, account count, payroll, and service tier. Planning benchmark only, not a vendor quote.</p>
       </div>
       <a class="btn-white" href="/business-expense-tracker/">Open free expense tracker →</a>
@@ -45,7 +45,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top"><strong>What drives small-business bookkeeping prices?</strong></div>
-      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Monthly transaction &amp; account count</h3>
           <p style="margin:0; color:var(--muted);">Bookkeepers price primarily around how many bank feeds, credit cards, and monthly transactions must be categorized and reconciled each month.</p>

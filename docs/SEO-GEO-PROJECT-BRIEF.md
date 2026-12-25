@@ -16,9 +16,16 @@
 | `/mileage-reimbursement-form/` | Self-referencing, `index, follow` | Yes | Operate | Reimbursement claim form, approval/payment ledger, printable multi-page PDF |
 | `/business-expense-tracker/` | Self-referencing, `index, follow` | Yes | Operate | `Income & Expense` & `Trip Expense` modes, Schedule C labels, Sheets import |
 | `/irs-mileage-rate/` | Self-referencing, `index, follow` | Yes | Read | 2025 & 2026 H1/H2 rate tables, IRS primary citations, period picker back to `/` |
-| `/my-logs/` | `noindex, follow` (HTML meta) | No | Operate (local) | Browser-local history, restore, duplicate, backup/restore, delete |
+| `/petty-cash-log-template/` | Self-referencing, `index, follow` | Yes | Operate | Imprest petty cash voucher register, running balance, receipt checks, PDF/XLSX templates |
+| `/california-mileage-reimbursement/` | Self-referencing, `index, follow` | Yes | Read | California Labor Code §2802 indemnification & 2026 IRS H1/H2 benchmark guide |
+| `/bookkeeping-price-calculator/` | Self-referencing, `index, follow` | Yes | Operate | US small-business monthly bookkeeping and catch-up cost range estimator |
+| `/my-logs/` | `noindex, follow` (HTML meta) | No | Operate (local) | Browser-local history, asset overview, JSON backup/restore, delete |
+| `/private/` | `noindex, follow` (HTML meta) | No | Operate (RAM) | Isolated memory-only session (zero IndexedDB, localStorage, SW, or external requests) |
 
 Also required at launch: `/about/`, `/contact/`, `/privacy/`, `/terms/`, `/methodology/`, `/changelog/` (truthful, no fabricated author personas, credentials, or fake social profiles).
+
+Executable keyword coverage source & reconciliation: `tests/approved-keywords.json` + `tests/keyword-coverage-map.json` validated against built HTML by `tools/standard/validate_keyword_coverage.py`.
+GEO offline contract: `tests/geo-contract.json` validated against built HTML by `tools/standard/geo_audit.py` (with lightweight post-launch observation logs in `docs/geo/`).
 
 ## Approved Keyword → Canonical Destination Map (Appendix B)
 

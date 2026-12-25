@@ -30,10 +30,10 @@ const jsonLd = [
   activeNav="none"
   jsonLd={jsonLd}
 >
-  <main class="shell">
+  <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head">
       <div>
-        <h1>California mileage reimbursement guide</h1>
+        <h1 data-type-role="display">California mileage reimbursement guide</h1>
         <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2026 IRS standard mileage rate benchmark. Informational recordkeeping guide only, not legal advice.</p>
       </div>
       <a class="btn-forest" href="/?period=2026-h2">Calculate California trip (76¢ H2) →</a>
@@ -63,7 +63,7 @@ const jsonLd = [
         <strong>Key rules for California employees &amp; employers</strong>
         <span style="font-size:var(--t-sm); color:var(--muted);">Benchmark verified {rates.verifiedDate}</span>
       </div>
-      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:22px;">
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap:22px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Labor Code §2802 indemnification</h3>
           <p style="margin:0; color:var(--muted);">Under California Labor Code Section 2802, employers must indemnify employees for all necessary expenditures or losses incurred in direct consequence of discharging work duties, including required business use of a personal vehicle.</p>
@@ -79,7 +79,7 @@ const jsonLd = [
       </div>
     </div>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:20px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap:20px;">
       <section class="panel">
         <div class="panel-top"><strong>2026 California mileage quick presets</strong></div>
         <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">

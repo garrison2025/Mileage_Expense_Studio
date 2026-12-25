@@ -1,0 +1,1 @@
+run_id,prompt_id,tested_at,market,language,platform,model,search_mode,intent_type,exact_prompt,status,brand_mentioned,own_domain_cited,own_cited_urls,external_cited_urls,competitors,recommendation,evidence_ref,notes
