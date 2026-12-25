@@ -513,6 +513,21 @@ table.data-table tr.has-err:hover { background: #FDE5E1; }
 table.data-table tr.is-hl { background: #FBF0E4; }
 table.data-table tr.is-hl:hover { background: #F7E5D1; }
 
+.cf {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.cf label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .input-unit {
   display: flex;
   align-items: center;
