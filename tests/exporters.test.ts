@@ -117,4 +117,68 @@ describe('Exporters — CSV, XLSX (formulas), and PDF (US Letter / A4)', () => {
     expect(Math.round(a4Pdf.getPage(0).getWidth())).toBe(595);
     expect(Math.round(a4Pdf.getPage(0).getHeight())).toBe(842);
   });
+
+  it('XLSX doubles round-trip one-way miles, skips odometer rollback rows, and PDF handles 6 metaFields cleanly', async () => {
+    const edgeTrips: TripRecord[] = [
+      {
+        tripId: 'rt-1',
+        vehicleId: 'Outback Work',
+        incurredDate: '2026-07-10',
+        route: 'Client site round trip',
+        purpose: 'business',
+        inputMode: 'oneway',
+        miles100: 1250,
+        roundTrip: true,
+        parkingTollsCents: 600,
+        revision: 1,
+      },
+      {
+        tripId: 'bad-odo',
+        vehicleId: 'Camry Hybrid',
+        incurredDate: '2026-07-11',
+        route: 'Invalid rollback',
+        purpose: 'business',
+        inputMode: 'odometer',
+        miles100: 0,
+        odometerStart100: 12000,
+        odometerEnd100: 11000,
+        parkingTollsCents: 0,
+        revision: 1,
+      },
+    ];
+
+    const logBuf = await buildMileageLogWorkbook(edgeTrips, { companyRate: 0.5 });
+    const logWb = new ExcelJS.Workbook();
+    await logWb.xlsx.load(logBuf);
+    const logWs = logWb.getWorksheet('Mileage Log')!;
+    expect(logWs.getCell('E2').value).toBe(25);
+    expect(logWs.getCell('E3').value).toBeNull();
+
+    const claimBuf = await buildClaimFormWorkbook({
+      company: 'Acme Corp',
+      employee: 'Jordan Lee',
+      trips: [edgeTrips[0]],
+      companyRate: 0.5,
+    });
+    const claimWb = new ExcelJS.Workbook();
+    await claimWb.xlsx.load(claimBuf);
+    expect(claimWb.getWorksheet('Reimbursement Claim')!.getCell('D7').value).toBe(25);
+
+    const pdfBytes = await buildMileagePdf({
+      title: 'Employee Mileage Reimbursement Form',
+      trips: [edgeTrips[0]],
+      companyRate: 0.5,
+      includeSignature: true,
+      metaFields: [
+        ['Company', 'Acme Field Services'],
+        ['Employee', 'Jordan Lee'],
+        ['Department', 'Operations'],
+        ['Period', '2026-06-01 to 2026-07-31'],
+        ['Signature date', '2026-07-06'],
+        ['Attachments', 'Parking receipts ($6.00), Toll statements, Mileage log export CSV/XLSX'],
+      ],
+    });
+    const parsedPdf = await PDFDocument.load(pdfBytes);
+    expect(parsedPdf.getPageCount()).toBe(1);
+  });
 });

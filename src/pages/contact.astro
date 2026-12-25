@@ -5,7 +5,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell">
     <div class="page-head"><h1>Contact</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
-      <p>Found a calculation edge case, export issue, or outdated rate reference? Report it via the project repository issue tracker once published, or include the exact date, mileage input, expected result, and observed result (please do not attach personal tax or client data).</p>
+      <p style="margin-top:0;">Found a calculation edge case, spreadsheet export issue, or IRS rate update that needs review?</p>
+      <p>
+        Open a report on the project's GitHub issue tracker:{' '}
+        <a href="https://github.com/garrison2025/Mileage_Expense_Studio/issues" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">
+          github.com/garrison2025/Mileage_Expense_Studio/issues
+        </a>.
+      </p>
+      <p style="margin-bottom:0; color:var(--muted);">
+        Please include the trip date, distance or odometer input, expected amount, and observed amount using fictitious sample numbers — never attach personal tax documents, addresses, or client data.
+      </p>
     </div></div>
   </main>
 </BaseLayout>

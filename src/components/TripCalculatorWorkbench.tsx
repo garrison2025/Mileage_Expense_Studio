@@ -33,6 +33,8 @@ export default function TripCalculatorWorkbench() {
   const [parking, setParking] = useState('6.00');
   const [mpg, setMpg] = useState('25');
   const [gasPrice, setGasPrice] = useState('3.50');
+  const [employerUsesIrsRate, setEmployerUsesIrsRate] = useState(false);
+  const [paymentDate, setPaymentDate] = useState('');
   const [roundTrip, setRoundTrip] = useState(false);
   const [accOpen, setAccOpen] = useState(false);
   const [activeMode, setActiveMode] = useState<'employer' | 'irs' | 'fuel'>('employer');
@@ -105,6 +107,8 @@ export default function TripCalculatorWorkbench() {
     const parkingCents = Math.max(0, Math.round((Number(parking) || 0) * 100));
     return calculateTrip({
       incurredDate: date,
+      paymentDate: employerUsesIrsRate && paymentDate ? paymentDate : null,
+      employerUsesIrsRate,
       purpose,
       inputMode: inputMode === 'odometer' ? 'odometer' : 'oneway',
       miles: inputMode === 'distance' ? miles : undefined,
@@ -117,7 +121,7 @@ export default function TripCalculatorWorkbench() {
       mpg,
       gasPriceDollarsPerGallon: gasPrice,
     });
-  }, [inputMode, miles, odoStart, odoEnd, companyRate, date, purpose, parking, mpg, gasPrice, roundTrip]);
+  }, [inputMode, miles, odoStart, odoEnd, companyRate, date, employerUsesIrsRate, paymentDate, purpose, parking, mpg, gasPrice, roundTrip]);
 
   useEffect(() => {
     setPulseKey((k) => k + 1);
@@ -408,6 +412,29 @@ export default function TripCalculatorWorkbench() {
                       </label>
                       <span style={{ color: 'var(--muted)' }}>Locked off in Odometer mode</span>
                     </div>
+                    <div className="acc-rt" style={{ paddingTop: '8px', borderTop: '1px dashed var(--border)' }}>
+                      <label style={{ display: 'inline-flex', gap: '7px', alignItems: 'center', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={employerUsesIrsRate}
+                          onChange={(e) => setEmployerUsesIrsRate(e.target.checked)}
+                          style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }}
+                        />
+                        <span>Employer reimburses at IRS rate (2026 mid-year rule)</span>
+                      </label>
+                      {employerUsesIrsRate && (
+                        <label style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                          <span style={{ color: 'var(--muted)' }}>Paid date:</span>
+                          <input
+                            type="date"
+                            value={paymentDate}
+                            onChange={(e) => setPaymentDate(e.target.value)}
+                            aria-label="Reimbursement payment date"
+                            style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '7px', padding: '0 8px', background: '#FFF' }}
+                          />
+                        </label>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -423,7 +450,17 @@ export default function TripCalculatorWorkbench() {
                 <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length ? 'is-err' : ''}`}>
                   {quickCalc.errors.length ? 'Check input' : formatCents(quickCalc.employer.totalCents)}
                 </div>
-                <div className="ans-sub">{purpose === 'business' ? 'Claim from your company' : 'Business trips only'}</div>
+                <div className="ans-sub">
+                  {purpose !== 'business'
+                    ? 'Business trips only'
+                    : employerUsesIrsRate
+                      ? quickCalc.employer.provisional
+                        ? 'Provisional IRS rate (enter paid date)'
+                        : quickCalc.employer.rateLabel
+                          ? `IRS ref · ${quickCalc.employer.rateLabel}`
+                          : 'IRS rate unavailable'
+                      : 'Claim from your company'}
+                </div>
               </button>
 
               <button type="button" className={`ans-card ${activeMode === 'irs' ? 'active' : ''}`} role="radio" aria-checked={activeMode === 'irs'} onClick={() => setActiveMode('irs')}>
@@ -486,9 +523,9 @@ export default function TripCalculatorWorkbench() {
             <h2>Interactive mileage log and claim preview</h2>
             <div className="wb-tools">
               <select value={sampleKey} onChange={(e) => handleSwitchDataset(e.target.value as 'sales' | 'gig' | 'roundtrip')} aria-label="Load sample dataset">
-                <option value="sales">Sample: Weekly sales visits (M01)</option>
-                <option value="gig">Sample: 1099 gig driver (M04)</option>
-                <option value="roundtrip">Sample: Client site round trip (M03)</option>
+                <option value="sales">Sample: Weekly sales visits (2026 H1/H2 split)</option>
+                <option value="gig">Sample: 1099 gig driver (per-trip rounding)</option>
+                <option value="roundtrip">Sample: Client site round trip &amp; odometer</option>
               </select>
               <a className="btn-white btn-sm" href="/private/">Private mode</a>
               <button type="button" className="btn-white btn-sm" onClick={handleQuickExportCsv}>Export CSV</button>

@@ -67,13 +67,30 @@ export async function buildMileagePdf(options: {
       y -= 16;
     }
     if (isFirst && options.metaFields && options.metaFields.length > 0) {
-      let mx = margin;
+      let colIdx = 0;
+      const halfWidth = contentWidth / 2;
       for (const [k, v] of options.metaFields) {
-        page.drawText(sanitizePdfText(`${k}: ${v}`), { x: mx, y: y - 8, size: 8.5, font, color: ink });
-        mx += contentWidth / Math.min(options.metaFields.length, 3);
-        if (mx > width - margin - 100) { mx = margin; y -= 13; }
+        const text = sanitizePdfText(`${k}: ${v}`);
+        const isLong = text.length > 36;
+        if (isLong) {
+          if (colIdx === 1) {
+            y -= 13;
+            colIdx = 0;
+          }
+          page.drawText(text.slice(0, 95), { x: margin, y: y - 8, size: 8.5, font, color: ink });
+          y -= 13;
+        } else {
+          page.drawText(text, { x: margin + colIdx * halfWidth, y: y - 8, size: 8.5, font, color: ink });
+          if (colIdx === 1) {
+            y -= 13;
+            colIdx = 0;
+          } else {
+            colIdx = 1;
+          }
+        }
       }
-      y -= 18;
+      if (colIdx === 1) y -= 13;
+      y -= 8;
     }
     // Table header (repeats on every page)
     page.drawRectangle({ x: margin, y: y - rowH, width: contentWidth, height: rowH, color: headBg, borderColor: line, borderWidth: 0.75 });

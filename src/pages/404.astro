@@ -4,7 +4,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="Page not found | Mileage & Expense Studio" description="The requested page could not be found." canonicalPath="/404/" noindex={true}>
   <main class="shell" style="text-align:center; padding:64px 28px;">
     <h1 style="font-family:var(--font-serif); color:var(--forest); font-size:2.4rem; margin:0 0 12px;">Page not found</h1>
-    <p style="color:var(--muted); margin:0 0 24px;">That route does not exist. Return to the calculator or pick a tool below.</p>
-    <a class="btn-forest" href="/">Return to calculator</a>
+    <p style="color:var(--muted); margin:0 0 24px;">That route does not exist. Return to the calculator or jump to one of the studio tools below.</p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <a class="btn-forest" href="/">Trip calculator</a>
+      <a class="btn-white" href="/irs-mileage-log-template/">Mileage log</a>
+      <a class="btn-white" href="/mileage-reimbursement-form/">Claim form</a>
+      <a class="btn-white" href="/business-expense-tracker/">Expense tracker</a>
+      <a class="btn-white" href="/irs-mileage-rate/">IRS rates</a>
+    </div>
   </main>
 </BaseLayout>

@@ -376,7 +376,7 @@ export default function MileageLogWorkbench() {
         </div>
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <label htmlFor="pasteArea" style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            Upload a <code>.csv</code> or paste comma-/tab-separated rows from Excel. Map columns below before previewing. P0 does not parse arbitrary <code>.xlsx</code> imports.
+            Upload a <code>.csv</code> file or paste comma-/tab-separated rows from Excel, then map columns below before previewing. Arbitrary <code>.xlsx</code> uploads are not parsed directly.
           </label>
           <textarea
             id="pasteArea"
@@ -444,34 +444,34 @@ export default function MileageLogWorkbench() {
         <div className="panel">
           <div className="panel-top"><strong>Vehicles &amp; mileage rollup ({vehicles.length})</strong></div>
           <div className="table-wrap">
-            <table className="data-table">
-              <thead><tr><th>Vehicle</th><th className="num">Biz</th><th className="num">Commute</th><th className="num">Personal</th><th className="num">Subtotal</th><th>Gaps</th></tr></thead>
+            <table className="data-table table-compact">
+              <thead><tr><th>Vehicle</th><th className="num">Biz</th><th className="num">Med/Char</th><th className="num">Commute</th><th className="num">Total</th><th>Gaps</th></tr></thead>
               <tbody>
                 {vehicleRollup.map((v) => (
                   <tr key={v.alias}>
                     <td><strong>{v.alias}</strong></td>
                     <td className="num">{formatMiles(v.business)}</td>
-                    <td className="num">{formatMiles(v.commute)}</td>
-                    <td className="num">{formatMiles(v.personal)}</td>
+                    <td className="num">{formatMiles(v.medCharity)}</td>
+                    <td className="num">{formatMiles(v.commute + v.personal)}</td>
                     <td className="num" style={{ fontWeight: 700 }}>{formatMiles(v.total)}</td>
-                    <td style={{ fontSize: 'var(--t-sm)', color: v.gapCount > 0 ? 'var(--warn)' : 'var(--muted)' }}>{v.gapCount > 0 ? `${v.gapCount} gap(s)` : 'OK'}</td>
+                    <td style={{ fontSize: 'var(--t-sm)', color: v.gapCount > 0 ? 'var(--warn)' : 'var(--muted)' }}>{v.gapCount > 0 ? `${v.gapCount} gap` : 'OK'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px auto', gap: '8px', alignItems: 'end', borderTop: '1px solid var(--border)' }}>
-            <label className="cf">Alias<div className="input-unit"><input placeholder="e.g. Cargo Van" value={newVehAlias} onChange={(e) => setNewVehAlias(e.target.value)} /></div></label>
-            <label className="cf">MPG<div className="input-unit"><input type="number" min="1" value={newVehMpg} onChange={(e) => setNewVehMpg(e.target.value)} className="tnum" /></div></label>
-            <label className="cf">Rate<div className="input-unit"><input type="number" step="0.01" min="0" value={newVehRate} onChange={(e) => setNewVehRate(e.target.value)} className="tnum" /></div></label>
-            <button type="button" className="btn-forest btn-sm" onClick={handleAddVehicle} style={{ height: '38px' }}>Add</button>
+          <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '8px', alignItems: 'end', borderTop: '1px solid var(--border)' }}>
+            <label className="cf">Vehicle alias<div className="input-unit"><input placeholder="e.g. Cargo Van" value={newVehAlias} onChange={(e) => setNewVehAlias(e.target.value)} /></div></label>
+            <label className="cf">Default MPG<div className="input-unit"><input type="number" min="1" value={newVehMpg} onChange={(e) => setNewVehMpg(e.target.value)} className="tnum" /></div></label>
+            <label className="cf">Company rate<div className="input-unit"><input type="number" step="0.01" min="0" value={newVehRate} onChange={(e) => setNewVehRate(e.target.value)} className="tnum" /></div></label>
+            <button type="button" className="btn-forest btn-sm" onClick={handleAddVehicle} style={{ height: '42px' }}>Add vehicle</button>
           </div>
         </div>
 
         <div className="panel">
           <div className="panel-top"><strong>Saved routes ({routes.length})</strong></div>
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table table-compact">
               <thead><tr><th>Route</th><th className="num">1-way mi</th><th>Purpose</th><th /></tr></thead>
               <tbody>
                 {routes.map((r) => (

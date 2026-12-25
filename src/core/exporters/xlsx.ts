@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { calculateTrip } from '../calculator';
 import type { TripRecord } from '../ledger';
 import { sanitizeSpreadsheetText } from '../ledger';
 import { DEFAULT_RATE_TABLE } from '../rates';
@@ -89,12 +90,25 @@ export async function buildMileageLogWorkbook(
     const t = trips[i];
     const row = ws.getRow(r);
     if (t) {
+      const calc = calculateTrip({
+        incurredDate: t.incurredDate,
+        purpose: t.purpose,
+        inputMode: t.inputMode,
+        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
+        roundTrip: t.roundTrip,
+        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
+        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
+        companyRateDollarsPerMile: companyRate,
+        parkingTollsCents: t.parkingTollsCents,
+        frozenRateCents100: t.frozenRateCents100,
+        frozenRateLabel: t.frozenRateLabel,
+      });
       row.getCell(1).value = safeText(t.incurredDate);
       row.getCell(2).value = safeText(t.vehicleId);
       row.getCell(3).value = safeText(t.route);
       row.getCell(4).value = safeText(t.purpose);
-      row.getCell(5).value = t.miles100 / 100;
-      row.getCell(6).value = t.parkingTollsCents / 100;
+      row.getCell(5).value = calc.errors.length ? null : calc.effectiveMiles100 / 100;
+      row.getCell(6).value = calc.errors.length ? 0 : t.parkingTollsCents / 100;
       row.getCell(7).value = companyRate;
       const band = DEFAULT_RATE_TABLE.periods.find((p) => t.incurredDate >= p.from && t.incurredDate <= p.to);
       if (t.purpose === 'commute' || t.purpose === 'personal') {
@@ -273,13 +287,24 @@ export async function buildClaimFormWorkbook(options: {
     const r = 7 + i;
     const t = options.trips[i];
     if (t) {
+      const calc = calculateTrip({
+        incurredDate: t.incurredDate,
+        purpose: t.purpose,
+        inputMode: t.inputMode,
+        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
+        roundTrip: t.roundTrip,
+        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
+        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
+        companyRateDollarsPerMile: rate,
+        parkingTollsCents: t.parkingTollsCents,
+      });
       ws.getRow(r).values = [
         safeText(t.incurredDate),
         safeText(t.vehicleId),
         safeText(t.route),
-        t.miles100 / 100,
+        calc.errors.length ? null : calc.effectiveMiles100 / 100,
         rate,
-        t.parkingTollsCents / 100,
+        calc.errors.length ? 0 : t.parkingTollsCents / 100,
         { formula: `IF(D${r}="","",ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}))` },
       ];
     } else {

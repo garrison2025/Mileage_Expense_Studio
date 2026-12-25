@@ -201,6 +201,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .table-wrap { overflow-x: auto; }
 table.data-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+table.data-table.table-compact { min-width: 0; }
+table.data-table.table-compact th,
+table.data-table.table-compact td { padding: 9px 10px; font-size: var(--t-sm); }
+
+.faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
+.exp-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.7fr); gap: 20px; align-items: start; }
 table.data-table th {
   text-align: left;
   padding: 10px 14px;
@@ -356,9 +362,20 @@ table.data-table tr.is-hl { background: #FBF0E4; }
   animation: rowReveal 220ms var(--ease);
 }
 
+@media (max-width: 900px) {
+  .exp-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .faq-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   .header-inner, .utility-inner, .shell, .site-footer { padding-left: 16px; padding-right: 16px; }
   .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+  .nav { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
+  .nav a { padding: 6px 10px; font-size: 0.8125rem; }
+  .site-footer { padding-bottom: 92px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

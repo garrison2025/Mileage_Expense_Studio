@@ -5,11 +5,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.0.0 (2026-12-25)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.1.0 (2026-12-25)</h2>
       <ul>
-        <li>Launched all 6 core routes: Calculator, Mileage Log, Business Expense Tracker, Reimbursement Claim Form, IRS Rates, and My Logs (<code>noindex</code>), plus isolated memory-only Private Mode.</li>
-        <li>Published 2025 and 2026 H1/H2 IRS rate benchmark table (v2026.2) with incurred-vs-paid transition rule.</li>
-        <li>Verified all 22 business acceptance cases (M01 to M22) and formula-safe CSV, XLSX, and PDF exporters.</li>
+        <li>Added watermark-free template preview graphics for the IRS mileage log, employee reimbursement form, business income and expense worksheet, and trip expense report.</li>
+        <li>Added CSV file upload, customizable column mapping, row-by-row import preview, vehicle and saved route management, and per-vehicle mileage rollups.</li>
+        <li>Connected local IndexedDB persistence, month filtering, duplicate checks, and vehicle/mileage double-count alerts to the Business Expense Tracker.</li>
+        <li>Added signature date, attachment notes, trip selection checkboxes, exclusion confirmation, and backup merge-vs-overwrite preview.</li>
+        <li>Added 2026 mid-year IRS reimbursement payment-date control to the Trip Calculator and aligned round-trip XLSX/PDF exports with web totals.</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.0.0 (2026-12-25)</h2>
+      <ul>
+        <li>Launched all 6 core routes: Calculator, Mileage Log, Business Expense Tracker, Reimbursement Claim Form, IRS Rates, and My Logs (<code>noindex</code>), plus memory-only Private Mode.</li>
+        <li>Published 2025 and 2026 H1/H2 IRS rate benchmark table (v2026.2) with the incurred-vs-paid mid-year transition rule.</li>
+        <li>Verified all 22 automated mileage, reimbursement, ledger, backup, and privacy test cases alongside formula-safe CSV, XLSX, and PDF exporters.</li>
         <li>Generated 7 static blank downloadable templates under <code>/downloads/</code>.</li>
       </ul>
     </div></div>

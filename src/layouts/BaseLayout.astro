@@ -40,7 +40,13 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={copy.brand.name} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

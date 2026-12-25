@@ -36,6 +36,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: node scripts/verify-dist.mjs
       - name: Verify required static downloads exist
         run: |
           for f in \

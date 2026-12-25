@@ -171,13 +171,16 @@ export default function ExpenseTrackerWorkbench() {
             <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
             <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
           </div>
-          <input
-            type="month"
-            aria-label="Filter by month"
-            value={filterMonth}
-            onChange={(e) => setFilterMonth(e.target.value)}
-            style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF' }}
-          />
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--forest)' }}>
+            <span>Month</span>
+            <input
+              type="month"
+              aria-label="Filter by month"
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(e.target.value)}
+              style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF', fontWeight: 500 }}
+            />
+          </label>
           {filterMonth && (
             <button type="button" className="btn-white btn-sm" onClick={() => setFilterMonth('')}>All months</button>
           )}
@@ -214,7 +217,7 @@ export default function ExpenseTrackerWorkbench() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 0.7fr)', gap: '20px', alignItems: 'start' }}>
+      <div className="exp-grid">
         <div className="panel">
           <div className="panel-top">
             <strong>{mode === 'trip_expense' ? 'Trip expense entries' : 'Income and expense entries'} ({visibleRows.length})</strong>

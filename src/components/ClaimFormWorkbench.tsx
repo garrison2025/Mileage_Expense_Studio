@@ -100,17 +100,23 @@ export default function ClaimFormWorkbench() {
     }, 0);
   }, [selectedBusinessTrips, companyRate]);
 
-  const activeClaim: ClaimRecord = claims[0] ?? {
-    claimId: 'claim-draft-1',
-    sourceId: 'workspace-trips',
-    status: 'draft',
-    claimedCents: claimedTotalCents,
-    approvedCents: null,
-    revision: 1,
-    createdAt: '2026-07-01',
-  };
+  const [draftMode, setDraftMode] = useState(false);
 
-  const reconciliation = reconcileClaim(activeClaim, events);
+  const activeClaim: ClaimRecord = !draftMode && claims[0]
+    ? claims[0]
+    : {
+        claimId: 'claim-draft-1',
+        sourceId: 'workspace-trips',
+        status: 'draft',
+        claimedCents: claimedTotalCents,
+        approvedCents: null,
+        revision: 1,
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
+
+  const activeEvents = events.filter((e) => e.claimId === activeClaim.claimId);
+  const reconciliation = reconcileClaim(activeClaim, activeEvents);
+  const hasSelectionDiff = !draftMode && claims.length > 0 && activeClaim.claimedCents !== claimedTotalCents;
 
   const ensureExclusionConfirmed = () => {
     if (excludedCount > 0 && !confirmExcluded) {
@@ -136,8 +142,15 @@ export default function ClaimFormWorkbench() {
       createdAt: new Date().toISOString().slice(0, 10),
     };
     const next = [submitted, ...claims.filter((c) => c.claimId !== activeClaim.claimId)];
+    setDraftMode(false);
     persistClaims(next, events);
     setMsg(`Self-recorded claim marked submitted (${formatCents(submitted.claimedCents)}). Note: this tool does not submit to your employer.`);
+  };
+
+  const handleNewDraft = () => {
+    setDraftMode(true);
+    setApprovedInput('');
+    setMsg(`Started a new draft claim from ${selectedBusinessTrips.length} selected trip(s) (${formatCents(claimedTotalCents)}).`);
   };
 
   const handleRecordApproval = () => {
@@ -274,7 +287,17 @@ export default function ClaimFormWorkbench() {
 
       {/* A / B / N Control Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '14px' }}>
-        <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Claimed (A)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(reconciliation.claimedCents)}</strong></div></div>
+        <div className="panel">
+          <div className="panel-body">
+            <div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Claimed (A)</div>
+            <strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(reconciliation.claimedCents)}</strong>
+            {hasSelectionDiff && (
+              <div style={{ fontSize: 'var(--t-sm)', color: 'var(--copper)', marginTop: '2px' }}>
+                Selected trips: {formatCents(claimedTotalCents)}
+              </div>
+            )}
+          </div>
+        </div>
         <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Approved (B)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{reconciliation.approvedCents === null ? 'Pending' : formatCents(reconciliation.approvedCents)}</strong></div></div>
         <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Net paid (N)</div><strong className="tnum" style={{ fontSize: '1.5rem', color: 'var(--forest)' }}>{formatCents(reconciliation.netPaidCents)}</strong></div></div>
         <div className="panel"><div className="panel-body"><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Due / Overpaid</div><strong className="tnum" style={{ fontSize: '1.5rem', color: reconciliation.status === 'pending_reconciliation' ? 'var(--warn)' : 'var(--forest)' }}>{reconciliation.status === 'pending_reconciliation' ? 'Reconcile' : reconciliation.overpaidCents ? `Over ${formatCents(reconciliation.overpaidCents)}` : reconciliation.dueCents === null ? 'Pending' : formatCents(reconciliation.dueCents)}</strong></div></div>
@@ -312,6 +335,9 @@ export default function ClaimFormWorkbench() {
         </div>
         <div className="panel-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
           <button type="button" className="btn-forest btn-sm" onClick={handleConfirmSubmitted}>Mark submitted</button>
+          {claims.length > 0 && (
+            <button type="button" className="btn-white btn-sm" onClick={handleNewDraft}>New draft claim</button>
+          )}
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
             <input type="number" step="0.01" placeholder="Approved $" value={approvedInput} onChange={(e) => setApprovedInput(e.target.value)} style={{ height: '34px', width: '120px', border: '1px solid var(--border-input)', borderRadius: '7px', padding: '0 8px' }} />
             <button type="button" className="btn-white btn-sm" onClick={handleRecordApproval}>Save approval</button>
