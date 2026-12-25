@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import rates from '../../data/irs-rates.json';
+---
+
+<BaseLayout
+  title="California Mileage Reimbursement Rules (Labor Code 2802 & 2026 IRS Rate) | Mileage & Expense Studio"
+  description="Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims."
+  canonicalPath="/california-mileage-reimbursement/"
+  activeNav="rates"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>California mileage reimbursement guide</h1>
+        <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2026 IRS standard mileage rate benchmark. Informational recordkeeping guide only — not legal advice.</p>
+      </div>
+      <a class="btn-forest" href="/?period=2026-h2">Calculate California trip (76¢ H2) →</a>
+    </div>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <div class="panel-top">
+        <strong>Key rules for California employees &amp; employers</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">Benchmark verified {rates.verifiedDate}</span>
+      </div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:22px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Labor Code §2802 indemnification</h3>
+          <p style="margin:0; color:var(--muted);">Under California Labor Code Section 2802, employers must indemnify employees for all necessary expenditures or losses incurred in direct consequence of discharging work duties, including required business use of a personal vehicle.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">IRS rate as a reasonable presumption</h3>
+          <p style="margin:0; color:var(--muted);">California DLSE guidance treats reimbursing at the current IRS business standard mileage rate (<strong>72.5¢/mi</strong> Jan–Jun 2026; <strong>76¢/mi</strong> Jul–Dec 2026) as generally reasonable unless an employee shows actual necessary costs were higher.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Actual cost &amp; mid-year split</h3>
+          <p style="margin:0; color:var(--muted);">Keep pre-July and post-July 2026 mileage separated, log parking and tolls with receipts, and never combine IRS mileage reimbursement with actual fuel expense for the same miles.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:20px;">
+      <section class="panel">
+        <div class="panel-top"><strong>2026 California mileage quick presets</strong></div>
+        <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
+          <a class="btn-forest" href="/?period=2026-h2">Calculate Jul–Dec 2026 business trip (76¢/mi)</a>
+          <a class="btn-white" href="/?period=2026-h1">Calculate Jan–Jun 2026 business trip (72.5¢/mi)</a>
+          <a class="btn-white" href="/mileage-reimbursement-form/">Build printable employee claim form (PDF/XLSX)</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-top"><strong>Official references</strong></div>
+        <div class="panel-body">
+          <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
+            <li><a href="https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=LAB&sectionNum=2802." target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California Labor Code §2802 (Official Legislature)</a></li>
+            <li><a href="https://www.dir.ca.gov/dlse/faq_deductions.htm" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California DLSE Expense Reimbursement Guidance</a></li>
+            <li><a href="/irs-mileage-rate/" style="color:var(--copper); font-weight:600;">Full 2025 &amp; 2026 IRS Standard Mileage Rates Table →</a></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>

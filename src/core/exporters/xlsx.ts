@@ -3,6 +3,7 @@ import { calculateTrip } from '../calculator';
 import type { TripRecord } from '../ledger';
 import { sanitizeSpreadsheetText } from '../ledger';
 import { DEFAULT_RATE_TABLE } from '../rates';
+import type { PettyCashEntry } from '../petty-cash';
 import type { IncomeExpenseCsvRow } from './csv';
 
 /**
@@ -336,6 +337,71 @@ export async function buildClaimFormWorkbook(options: {
 
   addRatesSheet(wb);
   addNotesSheet(wb, 'Employee Mileage Reimbursement Form — Mileage & Expense Studio');
+  return wb.xlsx.writeBuffer();
+}
+
+export async function buildPettyCashWorkbook(
+  openingFundCents: number,
+  entries: PettyCashEntry[],
+  options: { custodian?: string; blankRows?: number } = {}
+): Promise<ArrayBuffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Mileage & Expense Studio';
+  const ws = wb.addWorksheet('Petty Cash Log');
+  ws.columns = [
+    { header: 'Date (YYYY-MM-DD)', width: 18 },
+    { header: 'Voucher #', width: 14 },
+    { header: 'Payee', width: 22 },
+    { header: 'Category', width: 20 },
+    { header: 'Description', width: 32 },
+    { header: 'Receipt (Yes/No)', width: 16 },
+    { header: 'Cash In ($)', width: 14 },
+    { header: 'Cash Out ($)', width: 14 },
+    { header: 'Running Balance ($)', width: 18 },
+  ];
+  ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
+  ws.views = [{ state: 'frozen', ySplit: 1 }];
+
+  // Row 2: Opening Imprest Fund
+  ws.getRow(2).values = ['', 'OPENING', safeText(options.custodian || 'Custodian'), 'Imprest Fund', 'Opening fund balance', 'N/A', openingFundCents / 100, 0, openingFundCents / 100];
+  ws.getRow(2).font = { bold: true };
+  ws.getRow(2).getCell(7).numFmt = '$#,##0.00';
+  ws.getRow(2).getCell(8).numFmt = '$#,##0.00';
+  ws.getRow(2).getCell(9).numFmt = '$#,##0.00';
+
+  const count = Math.max(entries.length, options.blankRows ?? 0);
+  for (let i = 0; i < count; i++) {
+    const r = 3 + i;
+    const e = entries[i];
+    if (e) {
+      ws.getRow(r).values = [
+        safeText(e.date),
+        safeText(e.voucherNo),
+        safeText(e.payee),
+        safeText(e.category),
+        safeText(e.description),
+        e.receiptAttached ? 'Yes' : 'Missing',
+        e.type === 'replenishment' ? e.amountCents / 100 : 0,
+        e.type === 'disbursement' ? e.amountCents / 100 : 0,
+        { formula: `IF(AND(G${r}="",H${r}=""),"",I${r - 1}+IF(G${r}="",0,G${r})-IF(H${r}="",0,H${r}))` },
+      ];
+    } else {
+      ws.getRow(r).getCell(9).value = { formula: `IF(AND(G${r}="",H${r}=""),"",I${r - 1}+IF(G${r}="",0,G${r})-IF(H${r}="",0,H${r}))` };
+    }
+    ws.getRow(r).getCell(7).numFmt = '$#,##0.00';
+    ws.getRow(r).getCell(8).numFmt = '$#,##0.00';
+    ws.getRow(r).getCell(9).numFmt = '$#,##0.00';
+  }
+  const last = Math.max(3, 2 + count);
+  const tr = last + 1;
+  ws.getRow(tr).values = ['', '', '', '', 'TOTALS / ENDING BALANCE', '', { formula: `SUM(G2:G${last})` }, { formula: `SUM(H2:H${last})` }, { formula: `G${tr}-H${tr}` }];
+  ws.getRow(tr).font = { bold: true };
+  ws.getRow(tr).getCell(7).numFmt = '$#,##0.00';
+  ws.getRow(tr).getCell(8).numFmt = '$#,##0.00';
+  ws.getRow(tr).getCell(9).numFmt = '$#,##0.00';
+
+  addNotesSheet(wb, 'Petty Cash Log Template — Mileage & Expense Studio');
   return wb.xlsx.writeBuffer();
 }
 

@@ -3,6 +3,7 @@ import type { TripRecord } from '../ledger';
 import { calculateTrip } from '../calculator';
 import { formatCents, formatMiles } from '../money';
 import type { IncomeExpenseCsvRow } from './csv';
+import type { PettyCashSummary } from '../petty-cash';
 
 export type PaperSize = 'LETTER' | 'A4';
 
@@ -269,5 +270,95 @@ export async function buildExpensePdf(options: {
     `Income: ${formatCents(inc)}   Actual Expenses: ${formatCents(exp)}   Book Cashflow Difference (not taxable profit): ${formatCents(inc - exp)}`,
     { x: margin, y: Math.max(margin, y), size: 8.5, font: fontBold, color: forest }
   );
+  return pdf.save();
+}
+
+export async function buildPettyCashPdf(options: {
+  title: string;
+  custodian?: string;
+  paper?: PaperSize;
+  summary: PettyCashSummary;
+}): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const [width, height] = PAPER_DIMS[options.paper ?? 'LETTER'];
+  const margin = 36;
+  const contentWidth = width - margin * 2;
+  const forest = rgb(0.086, 0.227, 0.169);
+  const ink = rgb(0.11, 0.16, 0.13);
+  const line = rgb(0.84, 0.80, 0.72);
+  const headBg = rgb(0.95, 0.93, 0.88);
+  const rowH = 19;
+
+  let page = pdf.addPage([width, height]);
+  let y = height - margin;
+  const cols = [
+    ['Date', 62],
+    ['Voucher', 52],
+    ['Payee', 92],
+    ['Description', contentWidth - 366],
+    ['In', 50],
+    ['Out', 50],
+    ['Balance', 60],
+  ] as const;
+
+  const drawHead = (first: boolean) => {
+    page.drawText(sanitizePdfText(options.title), { x: margin, y: y - 14, size: first ? 15 : 12, font: fontBold, color: forest });
+    y -= first ? 22 : 18;
+    if (first) {
+      page.drawText(
+        sanitizePdfText(`Custodian: ${options.custodian || 'Office Custodian'}   Opening Fund: ${formatCents(options.summary.openingFundCents)}`),
+        { x: margin, y: y - 8, size: 8.5, font, color: ink }
+      );
+      y -= 18;
+    }
+    page.drawRectangle({ x: margin, y: y - rowH, width: contentWidth, height: rowH, color: headBg, borderColor: line, borderWidth: 0.75 });
+    let cx = margin + 4;
+    for (const [label, w] of cols) {
+      page.drawText(label, { x: cx, y: y - 13, size: 7.5, font: fontBold, color: forest });
+      cx += w;
+    }
+    y -= rowH;
+  };
+
+  drawHead(true);
+  for (const r of options.summary.rows) {
+    if (y - rowH < margin + 68) {
+      page = pdf.addPage([width, height]);
+      y = height - margin;
+      drawHead(false);
+    }
+    page.drawLine({ start: { x: margin, y: y - rowH }, end: { x: width - margin, y: y - rowH }, thickness: 0.5, color: line });
+    const vals = [
+      r.date,
+      r.voucherNo.slice(0, 10),
+      r.payee.slice(0, 18),
+      r.description.slice(0, 34),
+      r.type === 'replenishment' ? formatCents(r.amountCents) : '-',
+      r.type === 'disbursement' ? formatCents(r.amountCents) : '-',
+      formatCents(r.runningBalanceCents),
+    ];
+    let cx = margin + 4;
+    vals.forEach((v, ci) => {
+      page.drawText(sanitizePdfText(v), { x: cx, y: y - 13, size: 7.5, font, color: ink });
+      cx += cols[ci][1];
+    });
+    y -= rowH;
+  }
+
+  y -= 16;
+  page.drawText(
+    sanitizePdfText(`Ending Balance: ${formatCents(options.summary.endingBalanceCents)}   Total Disbursed: ${formatCents(options.summary.totalDisbursedCents)}   Replenishment Needed: ${formatCents(options.summary.replenishmentNeededCents)}`),
+    { x: margin, y: Math.max(margin + 36, y), size: 8.5, font: fontBold, color: forest }
+  );
+  y -= 24;
+  page.drawText('Custodian Signature: ___________________________   Reviewer Signature: ___________________________', {
+    x: margin,
+    y: Math.max(margin + 12, y),
+    size: 8.5,
+    font,
+    color: ink,
+  });
   return pdf.save();
 }

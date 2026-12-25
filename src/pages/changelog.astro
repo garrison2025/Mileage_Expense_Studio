@@ -5,7 +5,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.1.0 (2026-12-25)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.2.0 (2026-12-25)</h2>
+      <ul>
+        <li>Added batch route shifting (+1 week and target month adjustment) with cross-rate-period difference previews before confirmation.</li>
+        <li>Added quarterly (Q1–Q4), client, and project filtering plus scoped exports and annual per-vehicle mileage reports (business %, odometer span, and unclassified gaps).</li>
+        <li>Launched the Petty Cash Log workbook &amp; printable templates (<code>/petty-cash-log-template/</code> + embedded tab inside Expense Tracker).</li>
+        <li>Added offline PWA support (<code>manifest.webmanifest</code> + service worker excluding <code>/private/</code>), California Labor Code §2802 guide, and Bookkeeping Price Calculator.</li>
+        <li>Hardened data integrity (sample isolation, complete workspace JSON backup, stable claim IDs, trip-to-claim locking), lazy-loaded XLSX/PDF bundles, and optimized homepage images by ~95%.</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.1.0 (2026-12-25)</h2>
       <ul>
         <li>Added watermark-free template preview graphics for the IRS mileage log, employee reimbursement form, business income and expense worksheet, and trip expense report.</li>
         <li>Added CSV file upload, customizable column mapping, row-by-row import preview, vehicle and saved route management, and per-vehicle mileage rollups.</li>

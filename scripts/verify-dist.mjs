@@ -19,12 +19,21 @@ const downloads = [
   'trip-expense-report-template.xlsx',
   'employee-mileage-reimbursement-form.pdf',
   'employee-mileage-reimbursement-form.xlsx',
+  'petty-cash-log-template.pdf',
+  'petty-cash-log-template.xlsx',
 ];
 for (const d of downloads) {
   const st = fs.statSync(path.join('dist', 'downloads', d));
   if (st.size < 1000) throw new Error(`Download too small: ${d}`);
   console.log(`DOWNLOAD PASS: ${d} (${st.size} bytes)`);
 }
+
+// 2b. Verify PWA manifest, service worker, and icons
+for (const pwaFile of ['manifest.webmanifest', 'sw.js', 'assets/icon-192.png', 'assets/icon-512.png']) {
+  const st = fs.statSync(path.join('dist', pwaFile));
+  if (st.size < 100) throw new Error(`PWA asset missing or too small: ${pwaFile}`);
+}
+console.log('PWA PASS: manifest, sw.js, and 192/512 icons verified.');
 
 // 3. Offline SEO & sitemap checks
 const sitemap = fs.readFileSync('dist/sitemap.xml', 'utf8');
@@ -39,6 +48,9 @@ const routes = [
   ['dist/mileage-reimbursement-form/index.html', '/mileage-reimbursement-form/', false],
   ['dist/business-expense-tracker/index.html', '/business-expense-tracker/', false],
   ['dist/irs-mileage-rate/index.html', '/irs-mileage-rate/', false],
+  ['dist/petty-cash-log-template/index.html', '/petty-cash-log-template/', false],
+  ['dist/california-mileage-reimbursement/index.html', '/california-mileage-reimbursement/', false],
+  ['dist/bookkeeping-price-calculator/index.html', '/bookkeeping-price-calculator/', false],
   ['dist/my-logs/index.html', '/my-logs/', true],
   ['dist/private/index.html', '/private/', true],
   ['dist/about/index.html', '/about/', false],

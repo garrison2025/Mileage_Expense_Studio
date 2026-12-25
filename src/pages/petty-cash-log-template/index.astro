@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PettyCashWorkbench from '../../components/PettyCashWorkbench';
+---
+
+<BaseLayout
+  title="Free Petty Cash Log Template (PDF, Excel & Imprest Tracker) | Mileage & Expense Studio"
+  description="Track petty cash vouchers, receipt verification, running balances, and fund replenishment in your browser. Download blank or filled PDF and XLSX petty cash logs."
+  canonicalPath="/petty-cash-log-template/"
+  activeNav="expenses"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Petty cash log template</h1>
+        <p>Manage an imprest petty cash box locally in your browser with numbered vouchers, running balances, missing-receipt flags, and printable custodian sign-off sheets.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn-forest" href="/downloads/petty-cash-log-template.pdf" download>Download blank PDF</a>
+        <a class="btn-white" href="/downloads/petty-cash-log-template.xlsx" download>Download blank XLSX</a>
+      </div>
+    </div>
+
+    <PettyCashWorkbench client:load />
+
+    <section class="panel" style="margin-top:28px;">
+      <div class="panel-top">
+        <strong>Petty cash log template preview</strong>
+        <span style="font-size:var(--t-sm); color:var(--muted);">Imprest running balance · Fictitious sample</span>
+      </div>
+      <div class="panel-body">
+        <img
+          src="/previews/petty-cash-log-preview.svg"
+          alt="Petty cash log template preview showing opening fund, numbered vouchers, receipt status, running cash balance, and custodian signature lines"
+          width="980"
+          height="500"
+          loading="lazy"
+          style="width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--border);"
+        />
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:24px;">
+      <div class="panel-top"><strong>How imprest petty cash reconciliation works</strong></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Cash on hand + vouchers = opening fund</h3>
+          <p style="margin:0; color:var(--muted);">With an imprest fund (for example, $250.00), physical cash remaining in the box plus total signed vouchers should equal the opening fund at all times. Replenish the exact disbursed amount to restore the box.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Avoid duplicating receipts</h3>
+          <p style="margin:0; color:var(--muted);">Cash disbursements paid from petty cash should not be entered a second time in your <a href="/business-expense-tracker/" style="color:var(--copper); font-weight:600;">business expense tracker</a> or <a href="/mileage-reimbursement-form/" style="color:var(--copper); font-weight:600;">mileage reimbursement form</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

@@ -9,6 +9,7 @@ import { exportExpenseTrackerCsv, triggerTextDownload, type IncomeExpenseCsvRow 
 import { triggerBinaryDownload } from '../core/exporters/download';
 import { calculateBookCashflow } from '../core/ledger';
 import { formatCents } from '../core/money';
+import PettyCashWorkbench from './PettyCashWorkbench';
 
 const SCHEDULE_C_LABELS = ['Vehicle', 'Travel', 'Meals', 'Parking', 'Tolls', 'Office', 'Supplies', 'Software', 'Contract Labor', 'Other'];
 const TRIP_CATEGORIES = ['Travel', 'Meals', 'Vehicle', 'Parking', 'Tolls'];
@@ -28,7 +29,7 @@ function entrySignature(r: IncomeExpenseCsvRow): string {
 
 export default function ExpenseTrackerWorkbench() {
   const [ws, setWs] = useState<WorkspaceState | null>(null);
-  const [mode, setMode] = useState<'income_expense' | 'trip_expense'>('income_expense');
+  const [mode, setMode] = useState<'income_expense' | 'trip_expense' | 'petty_cash'>('income_expense');
   const [rows, setRows] = useState<IncomeExpenseCsvRow[]>(INITIAL_ROWS);
   const [viewingSample, setViewingSample] = useState(true);
   const [filterMonth, setFilterMonth] = useState('');
@@ -176,7 +177,8 @@ export default function ExpenseTrackerWorkbench() {
     setExporting('xlsx');
     try {
       const { buildExpenseWorkbook } = await import('../core/exporters/xlsx');
-      const buf = await buildExpenseWorkbook(visibleRows, { mode });
+      const exportMode = mode === 'trip_expense' ? 'trip_expense' : 'income_expense';
+      const buf = await buildExpenseWorkbook(visibleRows, { mode: exportMode });
       triggerBinaryDownload(
         mode === 'trip_expense' ? 'trip-expense-report-filled.xlsx' : 'business-income-expense-filled.xlsx',
         buf,
@@ -235,39 +237,50 @@ export default function ExpenseTrackerWorkbench() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="seg-sliding" data-index={mode === 'trip_expense' ? '1' : '0'} style={{ width: '320px', maxWidth: '100%' }}>
-            <div className="seg-thumb" />
-            <button type="button" aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
-            <button type="button" aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
+          <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '11px', background: 'var(--sand)', flexWrap: 'wrap' }} role="group" aria-label="Tracker mode">
+            <button type="button" className={mode === 'income_expense' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'income_expense'} onClick={() => setMode('income_expense')}>Income &amp; Expense</button>
+            <button type="button" className={mode === 'trip_expense' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'trip_expense'} onClick={() => setMode('trip_expense')}>Trip Expense</button>
+            <button type="button" className={mode === 'petty_cash' ? 'btn-forest btn-sm' : 'btn-white btn-sm'} aria-pressed={mode === 'petty_cash'} onClick={() => setMode('petty_cash')}>Petty Cash</button>
           </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--forest)' }}>
-            <span>Month</span>
-            <input
-              type="month"
-              aria-label="Filter by month"
-              value={filterMonth}
-              onChange={(e) => setFilterMonth(e.target.value)}
-              style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF', fontWeight: 500 }}
-            />
-          </label>
-          {filterMonth && (
-            <button type="button" className="btn-white btn-sm" onClick={() => setFilterMonth('')}>All months</button>
+          {mode !== 'petty_cash' && (
+            <>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--forest)' }}>
+                <span>Month</span>
+                <input
+                  type="month"
+                  aria-label="Filter by month"
+                  value={filterMonth}
+                  onChange={(e) => setFilterMonth(e.target.value)}
+                  style={{ height: '38px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 10px', background: '#FFF', fontWeight: 500 }}
+                />
+              </label>
+              {filterMonth && (
+                <button type="button" className="btn-white btn-sm" onClick={() => setFilterMonth('')}>All months</button>
+              )}
+            </>
           )}
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
-          </span>
-          <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>View sample</button>
-          <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
-            {exporting === 'xlsx' ? 'Building XLSX...' : 'Export filled XLSX'}
-          </button>
-          <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
-            {exporting === 'pdf' ? 'Building PDF...' : 'Export PDF'}
-          </button>
-          <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export CSV</button>
-        </div>
+        {mode !== 'petty_cash' && (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
+              {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
+            </span>
+            <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>View sample</button>
+            <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
+              {exporting === 'xlsx' ? 'Building XLSX...' : 'Export filled XLSX'}
+            </button>
+            <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
+              {exporting === 'pdf' ? 'Building PDF...' : 'Export PDF'}
+            </button>
+            <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export CSV</button>
+          </div>
+        )}
       </div>
+
+      {mode === 'petty_cash' ? (
+        <PettyCashWorkbench />
+      ) : (
+        <>
 
       {/* Book Cashflow Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
@@ -345,6 +358,8 @@ export default function ExpenseTrackerWorkbench() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

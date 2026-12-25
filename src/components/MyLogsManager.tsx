@@ -22,6 +22,7 @@ interface PendingRestorePreview {
   vehicles: number;
   routes: number;
   bookEntries: number;
+  pettyCashEntries: number;
 }
 
 export default function MyLogsManager() {
@@ -95,6 +96,7 @@ export default function MyLogsManager() {
         vehicles: b.vehicles?.length ?? 0,
         routes: b.routes?.length ?? 0,
         bookEntries: b.bookEntries?.length ?? 0,
+        pettyCashEntries: b.pettyCashEntries?.length ?? 0,
       });
     } catch {
       setRestorePreview(null);
@@ -118,6 +120,8 @@ export default function MyLogsManager() {
         vehicles: b.vehicles && b.vehicles.length > 0 ? b.vehicles : ws.vehicles,
         routes: b.routes && b.routes.length > 0 ? b.routes : ws.routes,
         bookEntries: b.bookEntries ?? [],
+        pettyCashFundCents: b.pettyCashFundCents ?? ws.pettyCashFundCents,
+        pettyCashEntries: b.pettyCashEntries ?? [],
         autoSave: b.settings?.autoSave ?? ws.autoSave,
         companyRate: b.settings?.companyRate ?? ws.companyRate,
         mpg: b.settings?.mpg ?? ws.mpg,
@@ -143,6 +147,8 @@ export default function MyLogsManager() {
         `${r.date}|${r.type}|${r.category}|${r.amountCents}|${r.description.trim().toLowerCase()}`;
       const bookMap = new Map((ws.bookEntries ?? []).map((e) => [bookKey(e), e]));
       for (const e of b.bookEntries ?? []) bookMap.set(bookKey(e), e);
+      const pcMap = new Map((ws.pettyCashEntries ?? []).map((p) => [p.entryId, p]));
+      for (const p of b.pettyCashEntries ?? []) pcMap.set(p.entryId, p);
 
       next = {
         ...ws,
@@ -153,6 +159,8 @@ export default function MyLogsManager() {
         vehicles: [...vehMap.values()],
         routes: [...routeMap.values()],
         bookEntries: [...bookMap.values()],
+        pettyCashFundCents: b.pettyCashFundCents ?? ws.pettyCashFundCents,
+        pettyCashEntries: [...pcMap.values()],
         autoSave: b.settings?.autoSave ?? ws.autoSave,
         companyRate: b.settings?.companyRate ?? ws.companyRate,
         mpg: b.settings?.mpg ?? ws.mpg,
@@ -256,7 +264,7 @@ export default function MyLogsManager() {
           <div className="panel-top"><strong>Backup restore preview (not applied yet)</strong></div>
           <div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
             <div style={{ fontSize: 'var(--t-sm)', color: 'var(--ink)' }}>
-              New trips: <strong>{restorePreview.newTrips}</strong> · Conflicting IDs: <strong>{restorePreview.conflictTrips}</strong> · Claims: <strong>{restorePreview.claims}</strong> · Payout events: <strong>{restorePreview.reimbursements}</strong> · Expense entries: <strong>{restorePreview.bookEntries}</strong> · Vehicles: <strong>{restorePreview.vehicles}</strong> · Routes: <strong>{restorePreview.routes}</strong>
+              New trips: <strong>{restorePreview.newTrips}</strong> · Conflicting IDs: <strong>{restorePreview.conflictTrips}</strong> · Claims: <strong>{restorePreview.claims}</strong> · Payouts: <strong>{restorePreview.reimbursements}</strong> · Expenses: <strong>{restorePreview.bookEntries}</strong> · Petty cash: <strong>{restorePreview.pettyCashEntries}</strong> · Vehicles: <strong>{restorePreview.vehicles}</strong> · Routes: <strong>{restorePreview.routes}</strong>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button type="button" className="btn-forest btn-sm" onClick={() => applyRestore('merge')}>Merge &amp; deduplicate</button>

@@ -1,6 +1,7 @@
 import type { TripRecord, ExpenseTransferRecord } from './ledger';
 import type { ClaimRecord, ReimbursementEvent } from './claims';
 import type { IncomeExpenseCsvRow } from './exporters/csv';
+import type { PettyCashEntry } from './petty-cash';
 import { openWorkspaceDb, PRODUCT_ID, SCHEMA_VERSION, type WorkspaceBackup } from './storage';
 
 export interface VehicleProfile {
@@ -33,6 +34,8 @@ export interface WorkspaceState {
   mpg: number;
   gasPrice: number;
   bookEntries?: IncomeExpenseCsvRow[];
+  pettyCashFundCents?: number;
+  pettyCashEntries?: PettyCashEntry[];
 }
 
 export const DEFAULT_VEHICLES: VehicleProfile[] = [
@@ -47,11 +50,11 @@ export const DEFAULT_ROUTES: SavedRoute[] = [
 
 export const SAMPLE_DATASETS: Record<'sales' | 'gig' | 'roundtrip', TripRecord[]> = {
   sales: [
-    { tripId: 'smp-s1', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-30', route: 'Downtown office to Regional Client A', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 600, revision: 1 },
-    { tripId: 'smp-s2', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-01', route: 'Regional Client A to Warehouse B', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-s1', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-30', route: 'Downtown office to Regional Client A', client: 'Client A', project: 'Q2 Audit', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 600, revision: 1 },
+    { tripId: 'smp-s2', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-01', route: 'Regional Client A to Warehouse B', client: 'Client B', project: 'Q3 Rollout', purpose: 'business', inputMode: 'total', miles100: 10000, parkingTollsCents: 0, revision: 1 },
     { tripId: 'smp-s3', vehicleId: 'Outback Work', incurredDate: '2026-07-02', route: 'Medical clinic follow-up', purpose: 'medical', inputMode: 'total', miles100: 10000, parkingTollsCents: 450, revision: 1 },
     { tripId: 'smp-s4', vehicleId: 'Outback Work', incurredDate: '2026-07-03', route: 'Food bank supply delivery', purpose: 'charity', inputMode: 'total', miles100: 10000, parkingTollsCents: 0, revision: 1 },
-    { tripId: 'smp-s5', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-05', route: 'Odometer rollback example (120 to 110)', purpose: 'business', inputMode: 'odometer', miles100: 0, odometerStart100: 12000, odometerEnd100: 11000, parkingTollsCents: 0, revision: 1 },
+    { tripId: 'smp-s5', vehicleId: 'Camry Hybrid', incurredDate: '2026-07-05', route: 'Odometer rollback example (120 to 110)', client: 'Client A', project: 'Q3 Rollout', purpose: 'business', inputMode: 'odometer', miles100: 0, odometerStart100: 12000, odometerEnd100: 11000, parkingTollsCents: 0, revision: 1 },
   ],
   gig: [
     { tripId: 'smp-g1', vehicleId: 'Camry Hybrid', incurredDate: '2026-06-12', route: 'Short delivery 1 (per-trip rounding)', purpose: 'business', inputMode: 'total', miles100: 100, parkingTollsCents: 0, revision: 1 },
@@ -97,7 +100,7 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
     readAll<ReimbursementEvent>(tx.objectStore('reimbursements')),
     readAll<VehicleProfile>(tx.objectStore('vehicles')),
     readAll<SavedRoute>(tx.objectStore('routes')),
-    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number; bookEntries?: IncomeExpenseCsvRow[] }>(tx.objectStore('profiles')),
+    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number; bookEntries?: IncomeExpenseCsvRow[]; pettyCashFundCents?: number; pettyCashEntries?: PettyCashEntry[] }>(tx.objectStore('profiles')),
   ]);
   db.close();
   const settings = profiles.find((p) => p.profileId === 'default');
@@ -113,6 +116,8 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
     mpg: settings?.mpg ?? 25,
     gasPrice: settings?.gasPrice ?? 3.5,
     bookEntries: settings?.bookEntries,
+    pettyCashFundCents: settings?.pettyCashFundCents,
+    pettyCashEntries: settings?.pettyCashEntries,
   };
 }
 
@@ -171,6 +176,8 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
       mpg: state.mpg,
       gasPrice: state.gasPrice,
       bookEntries: state.bookEntries,
+      pettyCashFundCents: state.pettyCashFundCents,
+      pettyCashEntries: state.pettyCashEntries,
       updatedAt,
     });
     tx.oncomplete = () => resolve();
@@ -201,6 +208,8 @@ export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
     vehicles: state.vehicles,
     routes: state.routes,
     bookEntries: state.bookEntries ?? [],
+    pettyCashFundCents: state.pettyCashFundCents,
+    pettyCashEntries: state.pettyCashEntries ?? [],
     settings: {
       autoSave: state.autoSave,
       companyRate: state.companyRate,

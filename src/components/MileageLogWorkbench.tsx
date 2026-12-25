@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildAnnualVehicleReport,
+  filterTripsByCriteria,
+  previewBatchDateShift,
+  type BatchShiftPreview,
+  type TaxQuarter,
+} from '../core/advanced-ledger';
+import {
   DEFAULT_ROUTES,
   DEFAULT_VEHICLES,
   loadBrowserWorkspace,
@@ -24,12 +31,14 @@ import {
 import { formatCents, formatMiles, milesToHundredths } from '../core/money';
 import type { TripPurpose } from '../core/rates';
 
-type ColField = 'date' | 'vehicleId' | 'route' | 'purpose' | 'miles' | 'parking' | 'odometerStart' | 'odometerEnd';
+type ColField = 'date' | 'vehicleId' | 'route' | 'client' | 'project' | 'purpose' | 'miles' | 'parking' | 'odometerStart' | 'odometerEnd';
 
 const DEFAULT_MAPPING: Record<ColField, number> = {
   date: 0,
   vehicleId: 1,
   route: 2,
+  client: -1,
+  project: -1,
   purpose: 3,
   miles: 4,
   parking: 5,
@@ -68,7 +77,7 @@ function parseTable(text: string): { headers: string[]; hasHeader: boolean; data
   const delim = lines[0].includes('\t') ? '\t' : ',';
   const rows = lines.map((line) => splitDelimitedLine(line, delim));
   const firstRow = rows[0];
-  const hasHeader = firstRow.some((c) => /^(date|vehicle|route|purpose|miles|parking|odo)/i.test(c));
+  const hasHeader = firstRow.some((c) => /^(date|vehicle|route|client|project|purpose|miles|parking|odo)/i.test(c));
   const colCount = Math.max(...rows.map((r) => r.length));
   const headers = hasHeader
     ? Array.from({ length: colCount }, (_, i) => firstRow[i] || `Column ${i + 1}`)
@@ -81,6 +90,8 @@ function autoDetectMapping(headers: string[]): Record<ColField, number> {
     date: -1,
     vehicleId: -1,
     route: -1,
+    client: -1,
+    project: -1,
     purpose: -1,
     miles: -1,
     parking: -1,
@@ -91,6 +102,8 @@ function autoDetectMapping(headers: string[]): Record<ColField, number> {
     const low = h.toLowerCase();
     if (m.date === -1 && low.includes('date')) m.date = idx;
     else if (m.vehicleId === -1 && low.includes('vehicle')) m.vehicleId = idx;
+    else if (m.client === -1 && low.includes('client')) m.client = idx;
+    else if (m.project === -1 && low.includes('project')) m.project = idx;
     else if (m.route === -1 && (low.includes('route') || low.includes('dest') || low.includes('trip'))) m.route = idx;
     else if (m.purpose === -1 && low.includes('purpose')) m.purpose = idx;
     else if (m.odometerStart === -1 && low.includes('start')) m.odometerStart = idx;
@@ -118,9 +131,23 @@ export default function MileageLogWorkbench() {
   const [exporting, setExporting] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [tabConflict, setTabConflict] = useState<string | null>(null);
+
+  // Filters: Year, Quarter, Client, Project
+  const [filterYear, setFilterYear] = useState('ALL');
+  const [filterQuarter, setFilterQuarter] = useState<TaxQuarter>('ALL');
+  const [filterClient, setFilterClient] = useState('ALL');
+  const [filterProject, setFilterProject] = useState('ALL');
+
+  // Batch Shift (+1 week or target month with cross-rate-period diff preview)
+  const [shiftMode, setShiftMode] = useState<'week' | 'month'>('week');
+  const [shiftTargetMonth, setShiftTargetMonth] = useState('2026-07');
+  const [shiftPreview, setShiftPreview] = useState<BatchShiftPreview | null>(null);
+
+  // Saved route copy target
   const [copyTargetMonth, setCopyTargetMonth] = useState('2026-08');
   const [copyTargetDay, setCopyTargetDay] = useState('31');
 
+  // Vehicle & Route creation form state
   const [newVehAlias, setNewVehAlias] = useState('');
   const [newVehMpg, setNewVehMpg] = useState('30');
   const [newVehRate, setNewVehRate] = useState('0.50');
@@ -143,9 +170,7 @@ export default function MileageLogWorkbench() {
       })
       .catch(() => setSaveStatus('error'));
 
-    return subscribeWorkspaceUpdates((updatedAt) => {
-      setTabConflict(updatedAt);
-    });
+    return subscribeWorkspaceUpdates((updatedAt) => setTabConflict(updatedAt));
   }, []);
 
   const parsedTable = useMemo(() => parseTable(pasteText), [pasteText]);
@@ -175,28 +200,31 @@ export default function MileageLogWorkbench() {
       .catch(() => setSaveStatus('error'));
   };
 
-  const odoIssues = useMemo(() => auditOdometerByVehicle(trips), [trips]);
+  const clientOptions = useMemo(() => [...new Set(trips.map((t) => t.client).filter(Boolean) as string[])].sort(), [trips]);
+  const projectOptions = useMemo(() => [...new Set(trips.map((t) => t.project).filter(Boolean) as string[])].sort(), [trips]);
+  const yearOptions = useMemo(() => [...new Set(trips.map((t) => t.incurredDate.slice(0, 4)).filter(Boolean))].sort().reverse(), [trips]);
 
-  const vehicleRollup = useMemo(() => {
-    const names = new Set<string>([...vehicles.map((v) => v.alias), ...trips.map((t) => t.vehicleId)]);
-    return [...names].map((alias) => {
-      const vTrips = trips.filter((t) => t.vehicleId === alias);
-      let business = 0;
-      let commute = 0;
-      let personal = 0;
-      let medCharity = 0;
-      for (const t of vTrips) {
-        if (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) continue;
-        const m = t.roundTrip ? t.miles100 * 2 : t.miles100;
-        if (t.purpose === 'business') business += m;
-        else if (t.purpose === 'commute') commute += m;
-        else if (t.purpose === 'personal') personal += m;
-        else medCharity += m;
-      }
-      const gapCount = odoIssues.filter((i) => i.vehicleId === alias && i.type === 'gap').length;
-      return { alias, business, commute, personal, medCharity, total: business + commute + personal + medCharity, gapCount };
-    });
-  }, [vehicles, trips, odoIssues]);
+  const filteredTrips = useMemo(
+    () =>
+      filterTripsByCriteria(trips, {
+        year: filterYear,
+        quarter: filterQuarter,
+        client: filterClient,
+        project: filterProject,
+      }),
+    [trips, filterYear, filterQuarter, filterClient, filterProject]
+  );
+
+  const odoIssues = useMemo(() => auditOdometerByVehicle(filteredTrips), [filteredTrips]);
+  const annualReport = useMemo(() => buildAnnualVehicleReport(trips, filterYear), [trips, filterYear]);
+
+  const exportSuffix = useMemo(() => {
+    const parts: string[] = [];
+    if (filterYear !== 'ALL') parts.push(filterYear);
+    if (filterQuarter !== 'ALL') parts.push(filterQuarter);
+    if (filterClient !== 'ALL') parts.push(filterClient.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    return parts.length > 0 ? parts.join('-') : '2026';
+  }, [filterYear, filterQuarter, filterClient]);
 
   const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -221,6 +249,8 @@ export default function MileageLogWorkbench() {
       date: col(row, mapping.date),
       vehicleId: col(row, mapping.vehicleId) || vehicles[0]?.alias || 'Camry Hybrid',
       route: col(row, mapping.route) || 'Imported trip',
+      client: mapping.client >= 0 ? col(row, mapping.client) || undefined : undefined,
+      project: mapping.project >= 0 ? col(row, mapping.project) || undefined : undefined,
       purpose: col(row, mapping.purpose) || 'business',
       miles: mapping.miles >= 0 ? col(row, mapping.miles) : undefined,
       parking: mapping.parking >= 0 ? col(row, mapping.parking) : '0',
@@ -256,6 +286,35 @@ export default function MileageLogWorkbench() {
     setLastBatchId(null);
   };
 
+  const handlePreviewBatchShift = () => {
+    const validForShift = filteredTrips.filter(
+      (t) => !(t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0))
+    );
+    if (validForShift.length === 0) {
+      setStatusMsg('No valid trips in current filter to shift.');
+      return;
+    }
+    const res = previewBatchDateShift(
+      validForShift,
+      shiftMode === 'week'
+        ? { mode: 'days', deltaDays: 7 }
+        : { mode: 'month', targetYearMonth: shiftTargetMonth }
+    );
+    setShiftPreview(res);
+    setStatusMsg(
+      `Shift preview ready for ${res.items.length} trip(s): ${res.ratePeriodChangeCount} cross-rate-period change(s), ${res.clampedDateCount} month-end date adjustment(s). Review before confirming.`
+    );
+  };
+
+  const handleConfirmBatchShift = () => {
+    if (!shiftPreview) return;
+    const drafts = shiftPreview.items.map((i) => i.draftTrip);
+    const base = viewingSample ? [] : trips;
+    persistTripsSlice([...drafts, ...base]);
+    setShiftPreview(null);
+    setStatusMsg(`Confirmed and added ${drafts.length} shifted draft trip(s) (odometer & claim links cleared).`);
+  };
+
   const handleReloadFromTab = async () => {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
@@ -269,11 +328,6 @@ export default function MileageLogWorkbench() {
     setStatusMsg('Reloaded latest changes from the other browser tab.');
   };
 
-  const handleStartBlankLog = () => {
-    persistTripsSlice([]);
-    setStatusMsg('Started a clean blank mileage log (sample preview cleared).');
-  };
-
   const handleDuplicateLastMonth = () => {
     const [yStr, mStr] = copyTargetMonth.split('-');
     const year = Number(yStr) || 2026;
@@ -283,7 +337,7 @@ export default function MileageLogWorkbench() {
     const clampedDay = Math.min(requestedDay, maxDayInMonth);
     const targetDate = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
     const monthEndNotice = requestedDay > maxDayInMonth
-      ? ` Note: ${copyTargetMonth} has only ${maxDayInMonth} days, so day ${requestedDay} was adjusted to ${targetDate} — confirm before finalizing.`
+      ? ` Note: ${copyTargetMonth} has only ${maxDayInMonth} days, so day ${requestedDay} was adjusted to ${targetDate}.`
       : '';
 
     const drafts: TripRecord[] = routes.map((r, i) => ({
@@ -291,6 +345,7 @@ export default function MileageLogWorkbench() {
       vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
       incurredDate: targetDate,
       route: `${r.name} (draft copy)`,
+      client: r.client,
       purpose: r.purpose,
       inputMode: 'oneway',
       miles100: r.oneWayMiles100,
@@ -300,7 +355,7 @@ export default function MileageLogWorkbench() {
     }));
     const base = viewingSample ? [] : trips;
     persistTripsSlice([...drafts, ...base]);
-    setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips for ${targetDate} (no odometer, payment, or signatures carried over).${monthEndNotice}`);
+    setStatusMsg(`Copied ${drafts.length} saved route(s) as unconfirmed draft trips for ${targetDate}.${monthEndNotice}`);
   };
 
   const handleAddVehicle = () => {
@@ -352,9 +407,9 @@ export default function MileageLogWorkbench() {
     setExporting('xlsx');
     try {
       const { buildMileageLogWorkbook } = await import('../core/exporters/xlsx');
-      const buf = await buildMileageLogWorkbook(trips, { companyRate: ws?.companyRate ?? 0.5 });
-      triggerBinaryDownload('mileage-log-filled-2026.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      setStatusMsg('Downloaded filled XLSX workbook with live SUM and SUMIF formulas.');
+      const buf = await buildMileageLogWorkbook(filteredTrips, { companyRate: ws?.companyRate ?? 0.5 });
+      triggerBinaryDownload(`mileage-log-${exportSuffix}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      setStatusMsg(`Downloaded filled XLSX workbook (${filteredTrips.length} filtered trips).`);
     } finally {
       setExporting(null);
     }
@@ -365,39 +420,63 @@ export default function MileageLogWorkbench() {
     try {
       const { buildMileagePdf } = await import('../core/exporters/pdf');
       const bytes = await buildMileagePdf({
-        title: 'IRS Mileage Log (Filled Export)',
+        title: `IRS Mileage Log (${exportSuffix.toUpperCase()})`,
         subtitle: 'Generated locally by Mileage & Expense Studio. Per-trip rounding half-up to $0.01.',
-        trips,
+        trips: filteredTrips,
         companyRate: ws?.companyRate ?? 0.5,
         includeSignature: false,
       });
-      triggerBinaryDownload('mileage-log-filled-2026.pdf', bytes, 'application/pdf');
-      setStatusMsg('Downloaded filled US Letter PDF mileage log.');
+      triggerBinaryDownload(`mileage-log-${exportSuffix}.pdf`, bytes, 'application/pdf');
+      setStatusMsg(`Downloaded filled US Letter PDF (${filteredTrips.length} filtered trips).`);
     } finally {
       setExporting(null);
     }
   };
 
   const handleExportCsv = () => {
-    triggerTextDownload('mileage-log-filled-2026.csv', exportMileageLogCsv(trips, { companyRate: ws?.companyRate ?? 0.5 }));
-    setStatusMsg('Downloaded UTF-8 BOM formula-safe CSV.');
+    triggerTextDownload(`mileage-log-${exportSuffix}.csv`, exportMileageLogCsv(filteredTrips, { companyRate: ws?.companyRate ?? 0.5 }));
+    setStatusMsg(`Downloaded UTF-8 BOM CSV (${filteredTrips.length} filtered trips).`);
   };
 
-  const updatePurpose = (id: string, p: TripPurpose) => {
+  const handleExportVehicleReportCsv = () => {
+    const header = 'Vehicle,Trips,Business (mi),Medical (mi),Charity (mi),Commute (mi),Personal (mi),Recorded Subtotal (mi),Business %,Odo Span (mi),Unclassified Gap (mi),IRS Estimate ($)';
+    const rows = annualReport.map((r) =>
+      [
+        `"${r.vehicleId.replace(/"/g, '""')}"`,
+        r.tripCount,
+        formatMiles(r.businessMiles100),
+        formatMiles(r.medicalMiles100),
+        formatMiles(r.charityMiles100),
+        formatMiles(r.commuteMiles100),
+        formatMiles(r.personalMiles100),
+        formatMiles(r.recordedSubtotal100),
+        `${r.businessSharePct}%`,
+        r.odometerSpan100 !== null ? formatMiles(r.odometerSpan100) : '',
+        formatMiles(r.unclassifiedGapMiles100),
+        (r.irsEstimateCents / 100).toFixed(2),
+      ].join(',')
+    );
+    triggerTextDownload(`annual-vehicle-report-${filterYear === 'ALL' ? 'all' : filterYear}.csv`, `\uFEFF${header}\r\n${rows.join('\r\n')}\r\n`);
+    setStatusMsg('Downloaded Annual Vehicle Mileage Report CSV.');
+  };
+
+  const updateTripField = (id: string, patch: Partial<TripRecord>) => {
     if (viewingSample) {
-      setTrips(trips.map((t) => (t.tripId === id ? { ...t, purpose: p } : t)));
-      setStatusMsg('Preview updated in memory only. Add a row or import CSV to start saving your own log.');
+      setTrips(trips.map((t) => (t.tripId === id ? { ...t, ...patch } : t)));
+      setStatusMsg('Sample preview updated in memory only. Add a row or import CSV to start saving your own log.');
       return;
     }
-    persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, purpose: p, revision: t.revision + 1 } : t)));
+    persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, ...patch, revision: t.revision + 1 } : t)));
   };
 
-  const totalMiles = trips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
+  const totalMiles = filteredTrips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
 
   const mappingFields: Array<{ key: ColField; label: string }> = [
     { key: 'date', label: 'Date' },
     { key: 'vehicleId', label: 'Vehicle' },
     { key: 'route', label: 'Route' },
+    { key: 'client', label: 'Client' },
+    { key: 'project', label: 'Project' },
     { key: 'purpose', label: 'Purpose' },
     { key: 'miles', label: 'Miles' },
     { key: 'parking', label: 'Parking' },
@@ -409,7 +488,7 @@ export default function MileageLogWorkbench() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {tabConflict && (
         <div className="banner banner-warn" role="alert">
-          <span><strong>Cross-tab edit detected:</strong> Another tab saved newer workspace data. Reload latest changes or keep editing this tab.</span>
+          <span><strong>Cross-tab edit detected:</strong> Another tab saved newer workspace data.</span>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
             <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep my copy</button>
@@ -418,36 +497,125 @@ export default function MileageLogWorkbench() {
       )}
       {viewingSample && (
         <div className="banner banner-warn" role="status">
-          <span><strong>Sample preview:</strong> Sample trips are not saved to your browser storage. Adding a row or importing CSV automatically starts your clean personal log.</span>
-          <button type="button" className="btn-white btn-sm" onClick={handleStartBlankLog}>Start blank log</button>
+          <span><strong>Sample preview:</strong> Sample trips are not saved to browser storage. Adding a row, shifting trips, or importing CSV automatically starts your clean personal log.</span>
+          <button type="button" className="btn-white btn-sm" onClick={() => persistTripsSlice([])}>Start blank log</button>
         </div>
       )}
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
 
-      {/* Export & Blank Templates Bar */}
+      {/* Quarterly, Client & Project Filters + Scoped Export */}
       <div className="panel">
         <div className="panel-top">
-          <strong>Export filled log or download blank templates</strong>
+          <strong>Filter by quarter, client, or project &amp; export</strong>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {trips.length} trips · {formatMiles(totalMiles)} mi · {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
+            {filteredTrips.length} of {trips.length} trips · {formatMiles(totalMiles)} mi · {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
           </span>
         </div>
-        <div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
-              {exporting === 'xlsx' ? 'Building XLSX...' : 'Export filled XLSX'}
-            </button>
-            <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
-              {exporting === 'pdf' ? 'Building PDF...' : 'Export filled PDF'}
-            </button>
-            <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export filled CSV</button>
-          </div>
+        <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Blank templates:</span>
-            <a className="btn-white btn-sm" href="/downloads/irs-mileage-log-template.xlsx" download>Blank XLSX</a>
-            <a className="btn-white btn-sm" href="/downloads/irs-mileage-log-printable-blank.pdf" download>Blank PDF</a>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--t-sm)', fontWeight: 600 }}>
+              Year
+              <select value={filterYear} onChange={(e) => setFilterYear(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }}>
+                <option value="ALL">All years</option>
+                {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--t-sm)', fontWeight: 600 }}>
+              Quarter
+              <select value={filterQuarter} onChange={(e) => setFilterQuarter(e.target.value as TaxQuarter)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }}>
+                <option value="ALL">All quarters</option>
+                <option value="Q1">Q1 (Jan–Mar)</option>
+                <option value="Q2">Q2 (Apr–Jun)</option>
+                <option value="Q3">Q3 (Jul–Sep)</option>
+                <option value="Q4">Q4 (Oct–Dec)</option>
+              </select>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--t-sm)', fontWeight: 600 }}>
+              Client
+              <select value={filterClient} onChange={(e) => setFilterClient(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }}>
+                <option value="ALL">All clients</option>
+                {clientOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--t-sm)', fontWeight: 600 }}>
+              Project
+              <select value={filterProject} onChange={(e) => setFilterProject(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }}>
+                <option value="ALL">All projects</option>
+                {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+            {(filterYear !== 'ALL' || filterQuarter !== 'ALL' || filterClient !== 'ALL' || filterProject !== 'ALL') && (
+              <button type="button" className="btn-white btn-sm" onClick={() => { setFilterYear('ALL'); setFilterQuarter('ALL'); setFilterClient('ALL'); setFilterProject('ALL'); }}>
+                Clear filters
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>
+                {exporting === 'xlsx' ? 'Building XLSX...' : `Export filtered XLSX (${filteredTrips.length})`}
+              </button>
+              <button type="button" className="btn-white btn-sm" onClick={handleExportPdf} disabled={exporting !== null}>
+                {exporting === 'pdf' ? 'Building PDF...' : 'Export filtered PDF'}
+              </button>
+              <button type="button" className="btn-white btn-sm" onClick={handleExportCsv}>Export filtered CSV</button>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>Blank templates:</span>
+              <a className="btn-white btn-sm" href="/downloads/irs-mileage-log-template.xlsx" download>Blank XLSX</a>
+              <a className="btn-white btn-sm" href="/downloads/irs-mileage-log-printable-blank.pdf" download>Blank PDF</a>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Batch Shift (+1 Week / Target Month) with Cross-Rate-Period Diff Preview */}
+      <div className="panel">
+        <div className="panel-top">
+          <strong>Batch shift routes (+1 week or target month) with rate-change preview</strong>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <select aria-label="Batch shift mode" value={shiftMode} onChange={(e) => { setShiftMode(e.target.value as 'week' | 'month'); setShiftPreview(null); }} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }}>
+              <option value="week">Shift filtered trips +1 week (+7 days)</option>
+              <option value="month">Adjust filtered trips to target month</option>
+            </select>
+            {shiftMode === 'month' && (
+              <input type="month" aria-label="Batch shift target month" value={shiftTargetMonth} onChange={(e) => { setShiftTargetMonth(e.target.value); setShiftPreview(null); }} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} />
+            )}
+            <button type="button" className="btn-forest btn-sm" onClick={handlePreviewBatchShift}>Preview shift &amp; rate diff</button>
+          </div>
+        </div>
+        {shiftPreview && (
+          <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="banner banner-warn">
+              <span>
+                <strong>{shiftPreview.items.length}</strong> draft trip(s) · Cross-rate-period changes: <strong>{shiftPreview.ratePeriodChangeCount}</strong> · Net IRS estimate diff: <strong>{shiftPreview.netIrsDiffCents >= 0 ? '+' : ''}{formatCents(shiftPreview.netIrsDiffCents)}</strong>
+              </span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-forest btn-sm" onClick={handleConfirmBatchShift}>Confirm &amp; add drafts</button>
+                <button type="button" className="btn-white btn-sm" onClick={() => setShiftPreview(null)}>Cancel</button>
+              </div>
+            </div>
+            <div className="table-wrap" style={{ maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px' }}>
+              <table className="data-table table-compact">
+                <thead><tr><th>Route</th><th>Old → New Date</th><th>Rate Period Transition</th><th className="num">Old Est.</th><th className="num">New Est.</th><th className="num">Diff</th></tr></thead>
+                <tbody>
+                  {shiftPreview.items.map((it) => (
+                    <tr key={it.originalTripId} className={it.ratePeriodChanged ? 'is-hl' : ''}>
+                      <td><strong>{it.route}</strong>{it.dateClampedNote && <div style={{ color: 'var(--warn)' }}>{it.dateClampedNote}</div>}</td>
+                      <td className="tnum">{it.originalDate} → {it.newDate}</td>
+                      <td>{it.ratePeriodChanged ? <strong>{it.oldRateLabel} → {it.newRateLabel}</strong> : it.newRateLabel}</td>
+                      <td className="num">{it.oldIrsCents !== null ? formatCents(it.oldIrsCents) : 'No rate'}</td>
+                      <td className="num">{it.newIrsCents !== null ? formatCents(it.newIrsCents) : 'No rate'}</td>
+                      <td className="num" style={{ fontWeight: 700, color: it.diffCents && it.diffCents !== 0 ? 'var(--copper)' : 'var(--muted)' }}>
+                        {it.diffCents === null ? '-' : `${it.diffCents >= 0 ? '+' : ''}${formatCents(it.diffCents)}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* CSV Upload / Excel Paste Importer */}
@@ -475,7 +643,7 @@ export default function MileageLogWorkbench() {
             style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-input)', fontFamily: 'inherit', fontSize: 'var(--t-sm)' }}
           />
           {parsedTable.headers.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px', background: 'var(--sand-soft)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '8px', background: 'var(--sand-soft)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
               {mappingFields.map(({ key, label }) => (
                 <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: 'var(--t-sm)' }}>
                   <strong>{label}</strong>
@@ -528,22 +696,26 @@ export default function MileageLogWorkbench() {
         </div>
       </div>
 
-      {/* Per-Vehicle Mileage Rollup & Route Management */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+      {/* Annual Vehicle Report & Saved Routes */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' }}>
         <div className="panel">
-          <div className="panel-top"><strong>Vehicles &amp; mileage rollup ({vehicles.length})</strong></div>
+          <div className="panel-top">
+            <strong>Annual vehicle report ({filterYear === 'ALL' ? 'All years' : filterYear})</strong>
+            <button type="button" className="btn-white btn-sm" onClick={handleExportVehicleReportCsv}>Export report CSV</button>
+          </div>
           <div className="table-wrap">
             <table className="data-table table-compact">
-              <thead><tr><th>Vehicle</th><th className="num">Biz</th><th className="num">Med/Char</th><th className="num">Commute</th><th className="num">Total</th><th>Gaps</th></tr></thead>
+              <thead><tr><th>Vehicle</th><th className="num">Biz</th><th className="num">Med/Char</th><th className="num">Total</th><th className="num">Biz %</th><th className="num">Unclass.</th><th className="num">IRS Est.</th></tr></thead>
               <tbody>
-                {vehicleRollup.map((v) => (
-                  <tr key={v.alias}>
-                    <td><strong>{v.alias}</strong></td>
-                    <td className="num">{formatMiles(v.business)}</td>
-                    <td className="num">{formatMiles(v.medCharity)}</td>
-                    <td className="num">{formatMiles(v.commute + v.personal)}</td>
-                    <td className="num" style={{ fontWeight: 700 }}>{formatMiles(v.total)}</td>
-                    <td style={{ fontSize: 'var(--t-sm)', color: v.gapCount > 0 ? 'var(--warn)' : 'var(--muted)' }}>{v.gapCount > 0 ? `${v.gapCount} gap` : 'OK'}</td>
+                {annualReport.map((v) => (
+                  <tr key={v.vehicleId}>
+                    <td><strong>{v.vehicleId}</strong></td>
+                    <td className="num">{formatMiles(v.businessMiles100)}</td>
+                    <td className="num">{formatMiles(v.medicalMiles100 + v.charityMiles100)}</td>
+                    <td className="num" style={{ fontWeight: 700 }}>{formatMiles(v.recordedSubtotal100)}</td>
+                    <td className="num">{v.businessSharePct}%</td>
+                    <td className="num" style={{ color: v.unclassifiedGapMiles100 > 0 ? 'var(--warn)' : 'var(--muted)' }}>{formatMiles(v.unclassifiedGapMiles100)}</td>
+                    <td className="num" style={{ fontWeight: 700 }}>{formatCents(v.irsEstimateCents)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -601,10 +773,10 @@ export default function MileageLogWorkbench() {
         </div>
       )}
 
-      {/* Full Trip Table */}
+      {/* Full Trip Table with Client & Project */}
       <div className="panel">
         <div className="panel-top">
-          <strong>Editable mileage log</strong>
+          <strong>Editable mileage log ({filteredTrips.length})</strong>
           <button
             type="button"
             className="btn-white btn-sm"
@@ -616,6 +788,8 @@ export default function MileageLogWorkbench() {
                   vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
                   incurredDate: '2026-07-15',
                   route: 'New client trip',
+                  client: filterClient !== 'ALL' ? filterClient : '',
+                  project: filterProject !== 'ALL' ? filterProject : '',
                   purpose: 'business',
                   inputMode: 'total',
                   miles100: milesToHundredths(15),
@@ -624,7 +798,7 @@ export default function MileageLogWorkbench() {
                 },
                 ...base,
               ]);
-              setStatusMsg(viewingSample ? 'Started your personal log with a new trip row (sample preview cleared).' : 'Added a new trip row.');
+              setStatusMsg(viewingSample ? 'Started your personal log with a new trip row.' : 'Added a new trip row.');
             }}
           >
             Add blank row
@@ -637,6 +811,7 @@ export default function MileageLogWorkbench() {
                 <th>Date</th>
                 <th>Vehicle</th>
                 <th>Route</th>
+                <th>Client / Project</th>
                 <th>Purpose</th>
                 <th className="num">Miles</th>
                 <th className="num">Parking</th>
@@ -644,10 +819,10 @@ export default function MileageLogWorkbench() {
               </tr>
             </thead>
             <tbody>
-              {trips.length === 0 ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>No trips yet. Add a row above or paste/upload CSV rows.</td></tr>
+              {filteredTrips.length === 0 ? (
+                <tr><td colSpan={8} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>No trips match the current filter.</td></tr>
               ) : (
-                trips.map((t) => {
+                filteredTrips.map((t) => {
                   const isBad = t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0);
                   return (
                     <tr key={t.tripId} className={isBad ? 'has-err' : ''}>
@@ -655,7 +830,25 @@ export default function MileageLogWorkbench() {
                       <td>{t.vehicleId}</td>
                       <td><strong>{t.route}</strong></td>
                       <td>
-                        <select value={t.purpose} onChange={(e) => updatePurpose(t.tripId, e.target.value as TripPurpose)} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                          <input
+                            aria-label="Client"
+                            placeholder="Client"
+                            value={t.client ?? ''}
+                            onChange={(e) => updateTripField(t.tripId, { client: e.target.value })}
+                            style={{ width: '88px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '2px 6px', fontSize: 'var(--t-sm)' }}
+                          />
+                          <input
+                            aria-label="Project"
+                            placeholder="Project"
+                            value={t.project ?? ''}
+                            onChange={(e) => updateTripField(t.tripId, { project: e.target.value })}
+                            style={{ width: '88px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '2px 6px', fontSize: 'var(--t-sm)' }}
+                          />
+                        </div>
+                      </td>
+                      <td>
+                        <select value={t.purpose} onChange={(e) => updateTripField(t.tripId, { purpose: e.target.value as TripPurpose })} style={{ border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', background: '#FFF' }}>
                           <option value="business">Business</option>
                           <option value="medical">Medical</option>
                           <option value="charity">Charity</option>

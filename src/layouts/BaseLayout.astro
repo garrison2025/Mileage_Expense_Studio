@@ -49,6 +49,9 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={`${siteBase}/assets/hero-atlas.jpg`} />
+    <meta name="theme-color" content="#163A2B" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
@@ -120,6 +123,9 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
         </div>
         {!hideFooterLinks && (
           <div class="footer-links">
+            <a href="/petty-cash-log-template/">Petty cash</a>
+            <a href="/california-mileage-reimbursement/">California guide</a>
+            <a href="/bookkeeping-price-calculator/">Bookkeeping estimator</a>
             <a href="/private/">Private mode</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
@@ -131,5 +137,12 @@ const robotsDirective = IS_PREVIEW_HOST ? 'noindex, nofollow' : noindex ? 'noind
         )}
       </div>
     </footer>
+    <script is:inline>
+      if ('serviceWorker' in navigator && !window.location.pathname.startsWith('/private')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

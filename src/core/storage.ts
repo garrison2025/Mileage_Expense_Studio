@@ -2,6 +2,7 @@ import { getRemainingSourceQuota, type ClaimRecord, type ReimbursementEvent } fr
 import type { IncomeExpenseCsvRow } from './exporters/csv';
 import type { ExpenseTransferRecord, TripRecord } from './ledger';
 import type { Cents } from './money';
+import type { PettyCashEntry } from './petty-cash';
 
 export const PRODUCT_ID = 'mileage-expense-studio';
 export const SCHEMA_VERSION = 1;
@@ -54,6 +55,8 @@ export interface WorkspaceBackup {
   vehicles?: BackupVehicle[];
   routes?: BackupRoute[];
   bookEntries?: IncomeExpenseCsvRow[];
+  pettyCashFundCents?: Cents;
+  pettyCashEntries?: PettyCashEntry[];
   settings?: BackupSettings;
   /** Optional explicit references from claims to expenses for integrity verification (M21). */
   claimExpenseRefs?: Array<{ claimId: string; expenseId: string }>;

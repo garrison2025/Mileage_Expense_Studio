@@ -47,6 +47,8 @@ jobs:
             dist/downloads/small-business-income-expense-printable.pdf \
             dist/downloads/trip-expense-report-template.xlsx \
             dist/downloads/employee-mileage-reimbursement-form.pdf \
-            dist/downloads/employee-mileage-reimbursement-form.xlsx; do
+            dist/downloads/employee-mileage-reimbursement-form.xlsx \
+            dist/downloads/petty-cash-log-template.pdf \
+            dist/downloads/petty-cash-log-template.xlsx; do
             test -s "$f" || (echo "Missing or empty: $f" && exit 1)
           done

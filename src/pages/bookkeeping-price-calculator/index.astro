@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BookkeepingCalculator from '../../components/BookkeepingCalculator';
+---
+
+<BaseLayout
+  title="Bookkeeping Price Calculator (2026 Small Business Cost Estimator) | Mileage & Expense Studio"
+  description="Estimate monthly bookkeeping and catch-up cleanup costs by transaction volume, bank accounts, payroll, and cash vs. accrual accounting. Free browser-local tool."
+  canonicalPath="/bookkeeping-price-calculator/"
+  activeNav="expenses"
+>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Bookkeeping price calculator</h1>
+        <p>Estimate typical US monthly bookkeeping and catch-up costs based on transaction volume, account count, payroll, and service tier. Planning benchmark only — not a vendor quote.</p>
+      </div>
+      <a class="btn-white" href="/business-expense-tracker/">Open free expense tracker →</a>
+    </div>
+
+    <BookkeepingCalculator client:load />
+
+    <section class="panel" style="margin-top:28px;">
+      <div class="panel-top"><strong>What drives small-business bookkeeping prices?</strong></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Monthly transaction &amp; account count</h3>
+          <p style="margin:0; color:var(--muted);">Bookkeepers price primarily around how many bank feeds, credit cards, and monthly transactions must be categorized and reconciled each month.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Cash vs. accrual accounting</h3>
+          <p style="margin:0; color:var(--muted);">Tracking accounts receivable, accounts payable, and deferred revenue requires extra monthly journal work compared to straightforward cash-basis books.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Clean monthly records lower catch-up fees</h3>
+          <p style="margin:0; color:var(--muted);">Organizing mileage and receipts continuously using our free <a href="/irs-mileage-log-template/" style="color:var(--copper); font-weight:600;">mileage log</a> and <a href="/business-expense-tracker/" style="color:var(--copper); font-weight:600;">income and expense sheet</a> prevents costly year-end cleanup backlogs.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

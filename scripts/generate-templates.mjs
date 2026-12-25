@@ -235,4 +235,51 @@ await writeBlankPdf(
   false
 );
 
-console.log('Generated all 7 static blank templates in public/downloads/');
+// 8. petty-cash-log-template.xlsx
+{
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Petty Cash Log');
+  ws.columns = [
+    { header: 'Date (YYYY-MM-DD)', width: 18 },
+    { header: 'Voucher #', width: 14 },
+    { header: 'Payee', width: 22 },
+    { header: 'Category', width: 20 },
+    { header: 'Description', width: 32 },
+    { header: 'Receipt (Yes/No)', width: 16 },
+    { header: 'Cash In ($)', width: 14 },
+    { header: 'Cash Out ($)', width: 14 },
+    { header: 'Running Balance ($)', width: 18 },
+  ];
+  ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
+  ws.getRow(2).values = ['', 'OPENING', 'Custodian', 'Imprest Fund', 'Opening cash balance', 'N/A', 250, 0, 250];
+  ws.getRow(2).font = { bold: true };
+  ws.getRow(2).getCell(7).numFmt = '$#,##0.00';
+  ws.getRow(2).getCell(8).numFmt = '$#,##0.00';
+  ws.getRow(2).getCell(9).numFmt = '$#,##0.00';
+  for (let r = 3; r <= 32; r++) {
+    ws.getCell(`I${r}`).value = { formula: `IF(AND(G${r}="",H${r}=""),"",I${r - 1}+IF(G${r}="",0,G${r})-IF(H${r}="",0,H${r}))` };
+    ws.getCell(`G${r}`).numFmt = '$#,##0.00';
+    ws.getCell(`H${r}`).numFmt = '$#,##0.00';
+    ws.getCell(`I${r}`).numFmt = '$#,##0.00';
+  }
+  ws.getRow(33).values = ['', '', '', '', 'TOTALS / ENDING BALANCE', '', { formula: 'SUM(G2:G32)' }, { formula: 'SUM(H2:H32)' }, { formula: 'G33-H33' }];
+  ws.getRow(33).font = { bold: true };
+  ws.getRow(33).getCell(7).numFmt = '$#,##0.00';
+  ws.getRow(33).getCell(8).numFmt = '$#,##0.00';
+  ws.getRow(33).getCell(9).numFmt = '$#,##0.00';
+  addRatesAndNotes(wb, 'Petty Cash Log Template (Blank)');
+  await wb.xlsx.writeFile(path.join(outDir, 'petty-cash-log-template.xlsx'));
+}
+
+// 9. petty-cash-log-template.pdf
+await writeBlankPdf(
+  'petty-cash-log-template.pdf',
+  'Petty Cash Log Template (Printable Blank)',
+  'Custodian: ___________________   Opening Fund: $_________   Period: ____________   Box #: ______',
+  [['Date', 62], ['Voucher', 50], ['Payee & Description', 208], ['Rcpt', 34], ['In ($)', 60], ['Out ($)', 60], ['Balance', 66]],
+  24,
+  true
+);
+
+console.log('Generated all 9 static blank templates in public/downloads/');

@@ -1,0 +1,24 @@
+{
+  "name": "Mileage & Expense Studio",
+  "short_name": "Mileage Studio",
+  "description": "Free browser-local IRS mileage calculator, logbook, reimbursement claim form, expense tracker, and petty cash ledger.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#163A2B",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

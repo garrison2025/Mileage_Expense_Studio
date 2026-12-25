@@ -6,6 +6,8 @@ export interface TripRecord {
   vehicleId: string;
   incurredDate: string;
   route: string;
+  client?: string;
+  project?: string;
   purpose: TripPurpose;
   inputMode: 'oneway' | 'total' | 'odometer';
   miles100: Miles100;
@@ -104,6 +106,8 @@ export interface RawImportRow {
   date: string;
   vehicleId: string;
   route: string;
+  client?: string;
+  project?: string;
   purpose: string;
   miles?: string | number;
   odometerStart?: string | number;
@@ -195,6 +199,8 @@ export function previewImportBatch(
         vehicleId: raw.vehicleId,
         incurredDate: raw.date,
         route: raw.route,
+        client: raw.client?.trim() || undefined,
+        project: raw.project?.trim() || undefined,
         purpose,
         inputMode,
         miles100,

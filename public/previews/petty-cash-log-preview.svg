@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 500" width="980" height="500" role="img" aria-labelledby="t5 d5">
+  <title id="t5">Petty Cash Log Template Preview (PDF &amp; XLSX)</title>
+  <desc id="d5">Sample imprest petty cash log sheet showing opening balance, numbered vouchers, disbursements, receipt verification, running balance, and custodian signature block.</desc>
+  <defs>
+    <style>
+      .serif { font-family: Georgia, 'Times New Roman', serif; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: 'Segoe UI', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    </style>
+  </defs>
+  <rect width="980" height="500" rx="16" fill="#FAF6EE" stroke="#E2D7C3" stroke-width="2"/>
+  <rect x="24" y="24" width="932" height="452" rx="12" fill="#FFFFFF" stroke="#D9CEB8"/>
+  <rect x="24" y="24" width="932" height="64" rx="12" fill="#163A2B"/>
+  <rect x="24" y="72" width="932" height="16" fill="#163A2B"/>
+  <text x="48" y="54" class="serif" font-size="22" font-weight="700" fill="#FFFFFF">Petty Cash Log Template (Imprest Running Balance)</text>
+  <text x="48" y="74" class="sans" font-size="12" fill="#D9E6DF">Printable PDF &amp; live-formula XLSX · Custodian tracking with receipt verification · Fictitious sample</text>
+
+  <g transform="translate(48,106)">
+    <rect width="208" height="62" rx="8" fill="#EDF3EE" stroke="#C6D9CB"/>
+    <text x="14" y="23" class="sans" font-size="11" fill="#465A4F">Opening Fund</text>
+    <text x="14" y="48" class="mono" font-size="22" font-weight="700" fill="#163A2B">$250.00</text>
+
+    <rect x="224" y="0" width="208" height="62" rx="8" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="238" y="23" class="sans" font-size="11" fill="#6E6557">Total Disbursed</text>
+    <text x="238" y="48" class="mono" font-size="22" font-weight="700" fill="#163A2B">$59.30</text>
+
+    <rect x="448" y="0" width="208" height="62" rx="8" fill="#FAF6EE" stroke="#E2D7C3"/>
+    <text x="462" y="23" class="sans" font-size="11" fill="#6E6557">Ending Cash Balance</text>
+    <text x="462" y="48" class="mono" font-size="22" font-weight="700" fill="#163A2B">$190.70</text>
+
+    <rect x="672" y="0" width="212" height="62" rx="8" fill="#FFF7ED" stroke="#F6C99E"/>
+    <text x="686" y="23" class="sans" font-size="11" font-weight="600" fill="#9A3412">Replenish to Restore</text>
+    <text x="686" y="48" class="mono" font-size="22" font-weight="700" fill="#9A3412">$59.30</text>
+  </g>
+
+  <g transform="translate(48,186)">
+    <rect width="884" height="32" rx="4" fill="#F2EADB"/>
+    <text x="12" y="20" class="sans" font-size="11" font-weight="700" fill="#163A2B">Date</text>
+    <text x="102" y="20" class="sans" font-size="11" font-weight="700" fill="#163A2B">Voucher</text>
+    <text x="184" y="20" class="sans" font-size="11" font-weight="700" fill="#163A2B">Payee &amp; Description</text>
+    <text x="510" y="20" class="sans" font-size="11" font-weight="700" fill="#163A2B">Receipt</text>
+    <text x="640" y="20" text-anchor="end" class="sans" font-size="11" font-weight="700" fill="#163A2B">Cash In</text>
+    <text x="745" y="20" text-anchor="end" class="sans" font-size="11" font-weight="700" fill="#163A2B">Cash Out</text>
+    <text x="870" y="20" text-anchor="end" class="sans" font-size="11" font-weight="700" fill="#163A2B">Balance</text>
+
+    <text x="12" y="56" class="mono" font-size="11.5">2026-07-02</text><text x="102" y="56" class="mono" font-size="11.5">PC-101</text><text x="184" y="56" class="sans" font-size="11.5" font-weight="600">Postal Annex — Certified contract mail</text><text x="510" y="56" class="sans" font-size="11.5" fill="#15803D">Yes</text><text x="640" y="56" text-anchor="end" class="mono" font-size="11.5">-</text><text x="745" y="56" text-anchor="end" class="mono" font-size="11.5">$14.50</text><text x="870" y="56" text-anchor="end" class="mono" font-size="11.5" font-weight="700">$235.50</text>
+    <line x1="0" y1="70" x2="884" y2="70" stroke="#EBE3D3"/>
+
+    <text x="12" y="96" class="mono" font-size="11.5">2026-07-05</text><text x="102" y="96" class="mono" font-size="11.5">PC-102</text><text x="184" y="96" class="sans" font-size="11.5" font-weight="600">Office Depot — Paper and folders</text><text x="510" y="96" class="sans" font-size="11.5" fill="#15803D">Yes</text><text x="640" y="96" text-anchor="end" class="mono" font-size="11.5">-</text><text x="745" y="96" text-anchor="end" class="mono" font-size="11.5">$32.80</text><text x="870" y="96" text-anchor="end" class="mono" font-size="11.5" font-weight="700">$202.70</text>
+    <line x1="0" y1="110" x2="884" y2="110" stroke="#EBE3D3"/>
+
+    <text x="12" y="136" class="mono" font-size="11.5">2026-07-08</text><text x="102" y="136" class="mono" font-size="11.5">PC-103</text><text x="184" y="136" class="sans" font-size="11.5" font-weight="600">Downtown Garage — Courier parking</text><text x="510" y="136" class="sans" font-size="11.5" font-weight="700" fill="#9A3412">Missing</text><text x="640" y="136" text-anchor="end" class="mono" font-size="11.5">-</text><text x="745" y="136" text-anchor="end" class="mono" font-size="11.5">$12.00</text><text x="870" y="136" text-anchor="end" class="mono" font-size="11.5" font-weight="700">$190.70</text>
+    <line x1="0" y1="150" x2="884" y2="150" stroke="#EBE3D3"/>
+
+    <rect x="0" y="172" width="884" height="68" rx="8" fill="#FAF7F0" stroke="#D9CEB8" stroke-dasharray="5 3"/>
+    <text x="18" y="198" class="sans" font-size="11.5" font-weight="700" fill="#163A2B">CUSTODIAN RECONCILIATION &amp; SIGN-OFF</text>
+    <text x="18" y="222" class="sans" font-size="11" fill="#6E6557">Custodian Signature: _____________________________   Date: __________     Reviewer Signature: _____________________________   Date: __________</text>
+  </g>
+</svg>
