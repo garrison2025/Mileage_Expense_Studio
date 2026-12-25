@@ -15,10 +15,12 @@ import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
         <h1>Business expense tracker</h1>
         <p>Switch between Income &amp; Expense and Trip Expense modes. Income minus actual recorded expenses displays book cashflow difference, not taxable profit.</p>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a class="btn-forest" href="/downloads/small-business-income-expense-tracker.xlsx" download>Blank Income &amp; Expense XLSX</a>
-        <a class="btn-white" href="/downloads/trip-expense-report-template.xlsx" download>Blank Trip Expense XLSX</a>
-        <a class="btn-white" href="/downloads/small-business-income-expense-printable.pdf" download>Blank Printable PDF</a>
+      <div class="page-actions">
+        <a class="btn-forest" href="/downloads/small-business-income-expense-tracker.xlsx" download>Download blank XLSX</a>
+        <div class="page-dl-links">
+          <a href="/downloads/trip-expense-report-template.xlsx" download>Trip Expense XLSX</a>
+          <a href="/downloads/small-business-income-expense-printable.pdf" download>Printable PDF</a>
+        </div>
       </div>
     </div>
 
@@ -26,7 +28,7 @@ import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
 
     <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
-        <strong>Spreadsheet previews — Income &amp; Expense vs. Trip Expense Report</strong>
+        <strong>Spreadsheet previews: Income &amp; Expense vs. Trip Expense Report</strong>
         <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · Live SUMIFS formulas</span>
       </div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
@@ -60,10 +62,10 @@ import ExpenseTrackerWorkbench from '../../components/ExpenseTrackerWorkbench';
         <div class="panel-top"><strong>Schedule C labels &amp; duplicate-expense safeguards</strong></div>
         <div class="panel-body">
           <p style="margin-top:0; color:var(--muted);">
-            Built for freelancers, 1099 contractors, and small businesses, this income and expense worksheet organizes actual revenue and receipts under standard Schedule C categories (Vehicle, Travel, Meals, Parking, Tolls, Office, Supplies, Software, and Contract Labor). Income minus actual recorded expenses displays <strong>book cashflow difference</strong> — not taxable profit.
+            Built for freelancers, 1099 contractors, and small businesses, this income and expense worksheet organizes actual revenue and receipts under standard Schedule C categories (Vehicle, Travel, Meals, Parking, Tolls, Office, Supplies, Software, and Contract Labor). Income minus actual recorded expenses displays <strong>book cashflow difference</strong>, not taxable profit.
           </p>
           <p style="margin-top:10px; color:var(--muted);">
-            Every exported Excel spreadsheet (<code>.xlsx</code>) recalculates subtotals with live <code>SUM</code> and <code>SUMIFS</code> formulas — zero macros and zero external links. Switch to <em>Trip Expense</em> mode when you only need a clean travel, meals, parking, and tolls report.
+            Every exported Excel spreadsheet (<code>.xlsx</code>) recalculates subtotals with live <code>SUM</code> and <code>SUMIFS</code> formulas, with zero macros and zero external links. Switch to <em>Trip Expense</em> mode when you only need a clean travel, meals, parking, and tolls report.
           </p>
           <p style="margin-bottom:0; color:var(--muted);">
             <strong>Common mistake:</strong> combining standard mileage estimates with actual gasoline receipts for the same vehicle and period. Keep IRS mileage estimates separate, and confirm parking or tolls are not duplicated between your <a href="/irs-mileage-log-template/" style="color:var(--copper); font-weight:600;">mileage log</a> and this expense tracker.

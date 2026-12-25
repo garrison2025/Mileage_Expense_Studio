@@ -280,6 +280,8 @@ export default function TripCalculatorWorkbench() {
   const animEmployerCents = useAnimatedCents(quickCalc.errors.length ? null : quickCalc.employer.totalCents);
   const animIrsCents = useAnimatedCents(quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? null : quickCalc.irs.cents);
   const animFuelCents = useAnimatedCents(quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? null : quickCalc.fuel.cents);
+  const animLedgerEmployer = useAnimatedCents(summary.employerTotalCents);
+  const animLedgerIrs = useAnimatedCents(summary.irsTotalCents);
 
   return (
     <>
@@ -565,11 +567,11 @@ export default function TripCalculatorWorkbench() {
             </div>
             <div className="live-metric">
               <span className="live-metric-lbl">Employer total</span>
-              <span className="live-metric-val">{formatCents(summary.employerTotalCents)}</span>
+              <span className="live-metric-val">{formatCents(animLedgerEmployer)}</span>
             </div>
             <div className="live-metric">
               <span className="live-metric-lbl">IRS estimate</span>
-              <span className="live-metric-val">{formatCents(summary.irsTotalCents)}</span>
+              <span className="live-metric-val">{formatCents(animLedgerIrs)}</span>
             </div>
           </div>
           <div className="live-metric">

@@ -470,6 +470,8 @@ export default function MileageLogWorkbench() {
   };
 
   const totalMiles = filteredTrips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
+  const businessMiles = filteredTrips.reduce((acc, t) => acc + (t.purpose !== 'business' || (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0)) ? 0 : t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
+  const businessShare = totalMiles > 0 ? Math.round((businessMiles / totalMiles) * 100) : 0;
 
   const mappingFields: Array<{ key: ColField; label: string }> = [
     { key: 'date', label: 'Date' },
@@ -502,6 +504,32 @@ export default function MileageLogWorkbench() {
         </div>
       )}
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
+
+      {/* Unified Plausible-Style Mileage Log KPI Strip */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-label">Filtered trips</div>
+          <strong className="kpi-value">{filteredTrips.length}</strong>
+          <div className="kpi-sub">of {trips.length} total recorded</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Business miles</div>
+          <strong className="kpi-value">{formatMiles(businessMiles)} mi</strong>
+          <div className="kpi-sub">{businessShare}% business share</div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Total valid miles</div>
+          <strong className="kpi-value">{formatMiles(totalMiles)} mi</strong>
+          <div className="kpi-sub">{vehicles.length} vehicle profile(s)</div>
+        </div>
+        <div className="kpi-card is-accent">
+          <div className="kpi-label">Odometer audit</div>
+          <strong className="kpi-value" style={{ color: odoIssues.length > 0 ? 'var(--err)' : 'var(--ok)' }}>
+            {odoIssues.length === 0 ? 'Clean' : `${odoIssues.length} flag${odoIssues.length === 1 ? '' : 's'}`}
+          </strong>
+          <div className="kpi-sub">{odoIssues.length === 0 ? 'No continuity errors' : 'Review highlighted below'}</div>
+        </div>
+      </div>
 
       {/* Quarterly, Client & Project Filters + Scoped Export */}
       <div className="panel">

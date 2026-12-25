@@ -18,6 +18,7 @@ import type { PaperSize } from '../core/exporters/pdf';
 import type { TripRecord } from '../core/ledger';
 import { calculateTrip } from '../core/calculator';
 import { formatCents, formatMiles } from '../core/money';
+import { useAnimatedCents } from './useAnimatedCents';
 
 function createClaimId(): string {
   return `cl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -174,6 +175,15 @@ export default function ClaimFormWorkbench() {
   const activeEvents = events.filter((e) => e.claimId === effectiveActiveClaim.claimId);
   const reconciliation = reconcileClaim(effectiveActiveClaim, activeEvents);
   const hasSelectionDiff = !draftMode && claims.length > 0 && effectiveActiveClaim.claimedCents !== claimedTotalCents;
+
+  const animClaimed = useAnimatedCents(reconciliation.claimedCents);
+  const animApproved = useAnimatedCents(reconciliation.approvedCents);
+  const animPaid = useAnimatedCents(reconciliation.netPaidCents);
+  const animDue = useAnimatedCents(reconciliation.overpaidCents ? reconciliation.overpaidCents : reconciliation.dueCents);
+  const targetBasisCents = reconciliation.approvedCents ?? reconciliation.claimedCents;
+  const paidPct = targetBasisCents > 0
+    ? Math.max(0, Math.min(100, Math.round((reconciliation.netPaidCents / targetBasisCents) * 100)))
+    : 0;
 
   const ensureRealDataAndExclusions = () => {
     if (viewingSample) {
@@ -456,20 +466,40 @@ export default function ClaimFormWorkbench() {
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label">Claimed (A)</div>
-          <strong className="kpi-value">{formatCents(reconciliation.claimedCents)}</strong>
+          <strong className="kpi-value">{formatCents(animClaimed)}</strong>
           {hasSelectionDiff && (
             <div className="kpi-sub" style={{ color: 'var(--copper)', fontWeight: 600 }}>
               Selected trips: {formatCents(claimedTotalCents)}
             </div>
           )}
         </div>
-        <div className="kpi-card"><div className="kpi-label">Approved (B)</div><strong className="kpi-value">{reconciliation.approvedCents === null ? 'Pending' : formatCents(reconciliation.approvedCents)}</strong></div>
-        <div className="kpi-card"><div className="kpi-label">Net paid (N)</div><strong className="kpi-value">{formatCents(reconciliation.netPaidCents)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Approved (B)</div><strong className="kpi-value">{reconciliation.approvedCents === null ? 'Pending' : formatCents(animApproved)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Net paid (N)</div><strong className="kpi-value">{formatCents(animPaid)}</strong></div>
         <div className="kpi-card is-accent">
           <div className="kpi-label">Due / Overpaid</div>
           <strong className="kpi-value" style={{ color: reconciliation.status === 'pending_reconciliation' ? 'var(--warn)' : 'var(--forest)' }}>
-            {reconciliation.status === 'pending_reconciliation' ? 'Reconcile' : reconciliation.overpaidCents ? `Over ${formatCents(reconciliation.overpaidCents)}` : reconciliation.dueCents === null ? 'Pending' : formatCents(reconciliation.dueCents)}
+            {reconciliation.status === 'pending_reconciliation' ? 'Reconcile' : reconciliation.overpaidCents ? `Over ${formatCents(animDue)}` : reconciliation.dueCents === null ? 'Pending' : formatCents(animDue)}
           </strong>
+        </div>
+      </div>
+
+      {/* Payout Reconciliation Progress */}
+      <div className="panel">
+        <div className="panel-body" style={{ padding: '14px 20px' }}>
+          <div className="progress-meta">
+            <span>
+              <strong>Reimbursement progress</strong> ({paidPct}% settled against {reconciliation.approvedCents !== null ? 'approved' : 'claimed'} amount)
+            </span>
+            <span className="tnum">
+              {formatCents(reconciliation.netPaidCents)} paid / {formatCents(targetBasisCents)}
+            </span>
+          </div>
+          <div className="bar-track" aria-hidden="true">
+            <div
+              className={`bar-fill ${reconciliation.overpaidCents ? 'is-copper' : ''}`}
+              style={{ width: `${paidPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -577,8 +607,10 @@ export default function ClaimFormWorkbench() {
                       <td><strong>{t.route}</strong></td>
                       <td className="num">{formatMiles(t.roundTrip ? t.miles100 * 2 : t.miles100)}</td>
                       <td className="num">{formatCents(t.parkingTollsCents)}</td>
-                      <td style={{ fontSize: 'var(--t-sm)', color: lockedElsewhere ? 'var(--warn)' : 'var(--muted)' }}>
-                        {lockedElsewhere ? `Locked by ${t.linkedClaimId}` : t.linkedClaimId === effectiveActiveClaim.claimId ? 'Linked to this claim' : 'Available'}
+                      <td>
+                        <span className={`status-cell ${lockedElsewhere ? 'is-warn' : t.linkedClaimId === effectiveActiveClaim.claimId ? 'is-ok' : 'is-neutral'}`}>
+                          {lockedElsewhere ? `Locked by ${t.linkedClaimId}` : t.linkedClaimId === effectiveActiveClaim.claimId ? 'Linked to this claim' : 'Available'}
+                        </span>
                       </td>
                     </tr>
                   );

@@ -10,6 +10,7 @@ import { triggerBinaryDownload } from '../core/exporters/download';
 import { calculateBookCashflow } from '../core/ledger';
 import { formatCents } from '../core/money';
 import PettyCashWorkbench from './PettyCashWorkbench';
+import { useAnimatedCents } from './useAnimatedCents';
 
 const SCHEDULE_C_LABELS = ['Vehicle', 'Travel', 'Meals', 'Parking', 'Tolls', 'Office', 'Supplies', 'Software', 'Contract Labor', 'Other'];
 const TRIP_CATEGORIES = ['Travel', 'Meals', 'Vehicle', 'Parking', 'Tolls'];
@@ -44,6 +45,13 @@ export default function ExpenseTrackerWorkbench() {
   const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [warnMsg, setWarnMsg] = useState<string | null>(null);
+  const [newestSig, setNewestSig] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (text: string) => {
+    setToast(text);
+    window.setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 2400);
+  };
 
   useEffect(() => {
     loadBrowserWorkspace()
@@ -102,6 +110,11 @@ export default function ExpenseTrackerWorkbench() {
     return calculateBookCashflow({ incomeCents, actualExpensesCents, mileageEstimateCents: estCents });
   }, [monthFilteredRows, mileageEstimateDollars]);
 
+  const animIncome = useAnimatedCents(totals.incomeCents);
+  const animExpenses = useAnimatedCents(totals.actualExpensesCents);
+  const animNet = useAnimatedCents(totals.bookNetCents);
+  const animMileage = useAnimatedCents(totals.mileageEstimateSeparateCents);
+
   const hasVehicleDoubleCountRisk = useMemo(() => {
     const hasVehicleExpense = monthFilteredRows.some((r) => r.type === 'expense' && r.category === 'Vehicle');
     return hasVehicleExpense && totals.mileageEstimateSeparateCents > 0;
@@ -137,12 +150,13 @@ export default function ExpenseTrackerWorkbench() {
       return;
     }
     persistRows([candidate, ...base]);
+    setNewestSig(sig);
     setEntryDesc('');
-    setMsg(
-      viewingSample
-        ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
-        : `Added ${entryType} entry for ${formatCents(cents)}.`
-    );
+    const feedback = viewingSample
+      ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
+      : `Added ${entryType} entry for ${formatCents(cents)}.`;
+    setMsg(feedback);
+    showToast(feedback);
   };
 
   const handleDelete = (rowToDelete: IncomeExpenseCsvRow) => {
@@ -287,16 +301,18 @@ export default function ExpenseTrackerWorkbench() {
       </div>
 
       {mode === 'petty_cash' ? (
-        <PettyCashWorkbench />
+        <div key="petty_cash" className="tab-stage">
+          <PettyCashWorkbench />
+        </div>
       ) : (
-        <>
+        <div key={mode} className="tab-stage" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
       {/* Book Cashflow Summary */}
       <div className="kpi-grid">
-        <div className="kpi-card"><div className="kpi-label">Income recorded</div><strong className="kpi-value">{formatCents(totals.incomeCents)}</strong></div>
-        <div className="kpi-card"><div className="kpi-label">Actual expenses</div><strong className="kpi-value">{formatCents(totals.actualExpensesCents)}</strong></div>
-        <div className="kpi-card"><div className="kpi-label">Book cashflow difference</div><strong className="kpi-value">{formatCents(totals.bookNetCents)}</strong><div className="kpi-sub">Not taxable profit</div></div>
-        <div className="kpi-card is-accent"><div className="kpi-label">Mileage estimate (separate)</div><strong className="kpi-value">{formatCents(totals.mileageEstimateSeparateCents)}</strong><div className="kpi-sub">Not added to actual fuel</div></div>
+        <div className="kpi-card"><div className="kpi-label">Income recorded</div><strong className="kpi-value">{formatCents(animIncome)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Actual expenses</div><strong className="kpi-value">{formatCents(animExpenses)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Book cashflow difference</div><strong className="kpi-value">{formatCents(animNet)}</strong><div className="kpi-sub">Not taxable profit</div></div>
+        <div className="kpi-card is-accent"><div className="kpi-label">Mileage estimate (separate)</div><strong className="kpi-value">{formatCents(animMileage)}</strong><div className="kpi-sub">Not added to actual fuel</div></div>
       </div>
 
       {/* Quick Entry */}
@@ -324,20 +340,27 @@ export default function ExpenseTrackerWorkbench() {
                 {visibleRows.length === 0 ? (
                   <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No entries match this mode or month filter.</td></tr>
                 ) : (
-                  visibleRows.map((r, i) => (
-                    <tr key={`${entrySignature(r)}-${i}`}>
-                      <td className="tnum">{r.date}</td>
-                      <td style={{ textTransform: 'capitalize' }}>{r.type}</td>
-                      <td>{r.category}</td>
-                      <td><strong>{r.description}</strong></td>
-                      <td className="num" style={{ fontWeight: 700, color: r.type === 'income' ? 'var(--ok)' : 'var(--ink)' }}>
-                        {r.type === 'expense' ? '-' : '+'}{formatCents(r.amountCents)}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button type="button" className="btn-white btn-sm" onClick={() => handleDelete(r)}>Remove</button>
-                      </td>
-                    </tr>
-                  ))
+                  visibleRows.map((r, i) => {
+                    const rowSig = entrySignature(r);
+                    return (
+                      <tr key={`${rowSig}-${i}`} className={newestSig === rowSig && i === 0 ? 'row-new' : undefined}>
+                        <td className="tnum">{r.date}</td>
+                        <td>
+                          <span className={`status-cell ${r.type === 'income' ? 'is-ok' : 'is-neutral'}`} style={{ textTransform: 'capitalize' }}>
+                            {r.type}
+                          </span>
+                        </td>
+                        <td>{r.category}</td>
+                        <td><strong>{r.description}</strong></td>
+                        <td className="num" style={{ fontWeight: 700, color: r.type === 'income' ? 'var(--ok)' : 'var(--ink)' }}>
+                          {r.type === 'expense' ? '-' : '+'}{formatCents(r.amountCents)}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button type="button" className="btn-white btn-sm" onClick={() => handleDelete(r)}>Remove</button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -350,14 +373,25 @@ export default function ExpenseTrackerWorkbench() {
             {byLabel.length === 0 ? (
               <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>No expense entries in current view.</span>
             ) : (
-              byLabel.map(([label, cents]) => (
-                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px dashed var(--border)' }}>
-                  <span>{label}</span>
-                  <strong className="tnum">{formatCents(cents)}</strong>
-                </div>
-              ))
+              byLabel.map(([label, cents], idx) => {
+                const pct = totals.actualExpensesCents > 0 ? Math.round((cents / totals.actualExpensesCents) * 100) : 0;
+                return (
+                  <div key={label} className="cat-row">
+                    <div className="cat-row-head">
+                      <span>
+                        <strong>{label}</strong>
+                        <span className="cat-row-pct">{pct}%</span>
+                      </span>
+                      <strong className="tnum" style={{ color: 'var(--forest)' }}>{formatCents(cents)}</strong>
+                    </div>
+                    <div className="bar-track" aria-hidden="true">
+                      <div className={`bar-fill ${idx === 0 ? 'is-copper' : ''}`} style={{ width: `${Math.max(pct, 3)}%` }} />
+                    </div>
+                  </div>
+                );
+              })
             )}
-            <label className="cf" style={{ marginTop: '10px' }}>
+            <label className="cf" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
               Separate mileage estimate ($)
               <div className="input-unit"><input type="number" step="0.01" min="0" value={mileageEstimateDollars} onChange={(e) => setMileageEstimateDollars(e.target.value)} className="tnum" /></div>
             </label>
@@ -367,7 +401,16 @@ export default function ExpenseTrackerWorkbench() {
           </div>
         </div>
       </div>
-        </>
+        </div>
+      )}
+
+      {toast && (
+        <div className="toast" role="status">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2CE8C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>{toast}</span>
+        </div>
       )}
     </div>
   );

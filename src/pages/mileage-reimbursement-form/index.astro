@@ -15,9 +15,11 @@ import ClaimFormWorkbench from '../../components/ClaimFormWorkbench';
         <h1>Mileage reimbursement form</h1>
         <p>Self-recorded claim tracker and multi-page printable PDF generator with signature block. User confirmation here does not execute online employer approval.</p>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a class="btn-forest" href="/downloads/employee-mileage-reimbursement-form.pdf" download>Blank PDF form</a>
-        <a class="btn-white" href="/downloads/employee-mileage-reimbursement-form.xlsx" download>Blank XLSX form</a>
+      <div class="page-actions">
+        <a class="btn-forest" href="/downloads/employee-mileage-reimbursement-form.pdf" download>Download blank PDF form</a>
+        <div class="page-dl-links">
+          <a href="/downloads/employee-mileage-reimbursement-form.xlsx" download>Blank XLSX form</a>
+        </div>
       </div>
     </div>
     <ClaimFormWorkbench client:load />

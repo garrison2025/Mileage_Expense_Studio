@@ -15,6 +15,7 @@ import {
   SAMPLE_PETTY_CASH_ENTRIES,
   type PettyCashEntry,
 } from '../core/petty-cash';
+import { useAnimatedCents } from './useAnimatedCents';
 
 const PC_CATEGORIES = ['Office Supplies', 'Postage & Shipping', 'Parking & Courier', 'Refreshments', 'Small Repairs', 'Replenishment', 'Other'];
 
@@ -28,6 +29,7 @@ export default function PettyCashWorkbench() {
   const [exporting, setExporting] = useState<string | null>(null);
   const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [newestEntryId, setNewestEntryId] = useState<string | null>(null);
 
   const [date, setDate] = useState('2026-07-10');
   const [voucherNo, setVoucherNo] = useState('PC-104');
@@ -57,6 +59,13 @@ export default function PettyCashWorkbench() {
 
   const openingFundCents = Math.max(0, Math.round((Number(openingFundDollars) || 0) * 100));
   const summary = useMemo(() => calculatePettyCashLedger(openingFundCents, entries), [openingFundCents, entries]);
+  const animOpening = useAnimatedCents(summary.openingFundCents);
+  const animDisbursed = useAnimatedCents(summary.totalDisbursedCents);
+  const animEnding = useAnimatedCents(summary.endingBalanceCents);
+  const animReplenish = useAnimatedCents(summary.replenishmentNeededCents);
+  const cashRemainingPct = summary.openingFundCents > 0
+    ? Math.max(0, Math.min(100, Math.round((summary.endingBalanceCents / summary.openingFundCents) * 100)))
+    : 0;
 
   const persist = (nextEntries: PettyCashEntry[], nextFundCents = openingFundCents) => {
     setEntries(nextEntries);
@@ -106,6 +115,7 @@ export default function PettyCashWorkbench() {
       receiptAttached: type === 'replenishment' ? true : receiptAttached,
     };
     persist([...base, item]);
+    setNewestEntryId(item.entryId);
     setPayee('');
     setDescription('');
     setVoucherNo(`PC-${base.length + 102}`);
@@ -190,10 +200,26 @@ export default function PettyCashWorkbench() {
 
       {/* Summary Cards */}
       <div className="kpi-grid">
-        <div className="kpi-card"><div className="kpi-label">Opening imprest fund</div><strong className="kpi-value">{formatCents(summary.openingFundCents)}</strong></div>
-        <div className="kpi-card"><div className="kpi-label">Total disbursed</div><strong className="kpi-value">{formatCents(summary.totalDisbursedCents)}</strong></div>
-        <div className="kpi-card"><div className="kpi-label">Ending cash balance</div><strong className="kpi-value" style={{ color: summary.isNegative ? 'var(--err)' : 'var(--forest)' }}>{formatCents(summary.endingBalanceCents)}</strong></div>
-        <div className="kpi-card is-accent"><div className="kpi-label">Replenishment needed</div><strong className="kpi-value">{formatCents(summary.replenishmentNeededCents)}</strong><div className="kpi-sub">{summary.missingReceiptCount} missing receipt(s)</div></div>
+        <div className="kpi-card"><div className="kpi-label">Opening imprest fund</div><strong className="kpi-value">{formatCents(animOpening)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Total disbursed</div><strong className="kpi-value">{formatCents(animDisbursed)}</strong></div>
+        <div className="kpi-card"><div className="kpi-label">Ending cash balance</div><strong className="kpi-value" style={{ color: summary.isNegative ? 'var(--err)' : 'var(--forest)' }}>{formatCents(animEnding)}</strong></div>
+        <div className="kpi-card is-accent"><div className="kpi-label">Replenishment needed</div><strong className="kpi-value">{formatCents(animReplenish)}</strong><div className="kpi-sub">{summary.missingReceiptCount} missing receipt(s)</div></div>
+      </div>
+
+      {/* Imprest Cash Box Level Indicator */}
+      <div className="panel">
+        <div className="panel-body" style={{ padding: '14px 20px' }}>
+          <div className="progress-meta">
+            <span><strong>Imprest cash remaining</strong> ({cashRemainingPct}% of opening fund)</span>
+            <span className="tnum">{formatCents(summary.endingBalanceCents)} on hand / {formatCents(summary.openingFundCents)} target</span>
+          </div>
+          <div className="bar-track" aria-hidden="true">
+            <div
+              className={`bar-fill ${summary.isNegative ? 'is-err' : cashRemainingPct < 30 ? 'is-copper' : ''}`}
+              style={{ width: `${summary.isNegative ? 100 : cashRemainingPct}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Fund Setup & Export Bar */}
@@ -249,13 +275,18 @@ export default function PettyCashWorkbench() {
                 <tr><td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No vouchers logged yet.</td></tr>
               ) : (
                 summary.rows.map((r) => (
-                  <tr key={r.entryId} className={r.runningBalanceCents < 0 ? 'has-err' : ''}>
+                  <tr key={r.entryId} className={`${r.runningBalanceCents < 0 ? 'has-err' : ''} ${newestEntryId === r.entryId ? 'row-new' : ''}`}>
                     <td className="tnum">{r.date}</td>
                     <td className="tnum">{r.voucherNo}</td>
                     <td><strong>{r.payee}</strong><div style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>{r.description}</div></td>
                     <td>{r.category}</td>
                     <td>
-                      <button type="button" className="btn-white btn-sm" onClick={() => handleToggleReceipt(r.entryId)} style={{ color: r.receiptAttached ? 'var(--ok)' : 'var(--warn)' }}>
+                      <button
+                        type="button"
+                        className="btn-white btn-sm"
+                        onClick={() => handleToggleReceipt(r.entryId)}
+                        style={{ color: r.receiptAttached ? 'var(--ok)' : 'var(--warn)', borderColor: r.receiptAttached ? '#ABEFC6' : '#F1D399' }}
+                      >
                         {r.receiptAttached ? 'On file' : 'Missing'}
                       </button>
                     </td>
