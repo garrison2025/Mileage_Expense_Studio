@@ -2,10 +2,17 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout title="Changelog | Mileage & Expense Studio" description="Version history and rate verification updates for Mileage & Expense Studio." canonicalPath="/changelog/">
-  <main class="shell">
+  <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.2.0 (2026-12-25)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.3.0 (2026-12-26)</h2>
+      <ul>
+        <li>Self-hosted <code>Fraunces</code> and <code>Plus Jakarta Sans</code> variable <code>.woff2</code> webfonts under <code>/fonts/</code> for zero third-party network requests across all 17 routes.</li>
+        <li>Added Astro View Transitions (excluding memory-only <code>/private/</code>), gliding header nav pill, scroll-progress hairline, live 3-way comparison meter, floating slider bubbles, quick distance presets, one-click trip summary copy, and clean <code>@media print</code> styles.</li>
+        <li>Published <code>/build-info.json</code> release provenance, dynamic <code>/llms.txt</code>, HSTS and <code>/_astro/*</code> immutable caching, plus full automated SEO, GEO, golden-calculation, keyword-coverage, export-artifact, design-lock, and multi-browser (Chromium/Firefox/WebKit) CI gates.</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.2.0 (2026-12-25)</h2>
       <ul>
         <li>Added batch route shifting (+1 week and target month adjustment) with cross-rate-period difference previews before confirmation.</li>
         <li>Added quarterly (Q1–Q4), client, and project filtering plus scoped exports and annual per-vehicle mileage reports (business %, odometer span, and unclassified gaps).</li>

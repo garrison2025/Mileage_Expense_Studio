@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mileage-expense-studio-v6';
+const CACHE_NAME = 'mileage-expense-studio-v7';
 const PRECACHE_URLS = [
   '/',
   '/irs-mileage-log-template/',
@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Strictly never cache or intercept Private Mode (/private/)
-  if (url.pathname.startsWith('/private')) return;
+  // Strictly never cache or intercept Private Mode (/private/) or live deployment provenance
+  if (url.pathname.startsWith('/private') || url.pathname === '/build-info.json') return;
 
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/previews/') || url.pathname.startsWith('/_astro/')) {
     event.respondWith(

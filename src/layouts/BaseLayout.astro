@@ -14,6 +14,7 @@ interface Props {
   noindex?: boolean;
   strictPrivate?: boolean;
   hideFooterLinks?: boolean;
+  preloadHeroImage?: boolean;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
@@ -25,6 +26,7 @@ const {
   noindex = false,
   strictPrivate = false,
   hideFooterLinks = false,
+  preloadHeroImage = false,
   jsonLd,
 } = Astro.props;
 
@@ -59,6 +61,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         <ClientRouter />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin-var.woff2" crossorigin />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/fraunces-latin-var.woff2" crossorigin />
+        {preloadHeroImage && <link rel="preload" as="image" href="/assets/hero-atlas.jpg" fetchpriority="high" />}
       </>
     )}
     <link rel="manifest" href="/manifest.webmanifest" />

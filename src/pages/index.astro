@@ -98,6 +98,7 @@ const templates = [
   description="Calculate employer mileage reimbursement, IRS 2026 standard mileage estimates (72.5¢ H1 / 76¢ H2), and fuel cost side by side. Free and local to your browser."
   canonicalPath="/"
   activeNav="calculator"
+  preloadHeroImage={true}
   jsonLd={jsonLd}
 >
   <TripCalculatorWorkbench client:load />
@@ -588,25 +589,53 @@ const templates = [
     background: var(--forest-tint);
     border: 1px solid rgba(18, 55, 42, 0.12);
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     font-size: var(--t-sm);
     color: var(--forest);
     line-height: 1.4;
   }
-  .basis-callout svg { flex-shrink: 0; margin-top: 2px; color: var(--ok); }
+  .basis-callout-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .basis-callout-main svg { flex-shrink: 0; margin-top: 2px; color: var(--ok); }
+  .copy-summary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--forest);
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 140ms var(--ease);
+  }
+  .copy-summary-btn:hover { background: #FFFFFF; color: var(--copper); }
+  .copy-summary-btn:active { transform: scale(0.97); }
+  .copy-summary-btn.is-copied { color: var(--ok); background: #FFFFFF; }
   .basis-callout.is-warn {
     background: var(--warn-bg);
     border-color: #F1D399;
     color: var(--warn);
   }
-  .basis-callout.is-warn svg { color: var(--copper-fill); }
+  .basis-callout.is-warn .basis-callout-main svg { color: var(--copper-fill); }
   .basis-callout.is-err {
     background: var(--err-bg);
     border-color: #F5C2BE;
     color: var(--err);
   }
-  .basis-callout.is-err svg { color: var(--err); }
+  .basis-callout.is-err .basis-callout-main svg { color: var(--err); }
   .cc-actions { margin-top: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   /* Supabase / Animdock Tool Deck */
@@ -880,6 +909,7 @@ const templates = [
   }
   @media (max-width: 1120px) {
     .mes-hero-inner { grid-template-columns: 1fr; grid-template-areas: "intro" "card" "actions"; gap: 22px; }
+    .hero-primary-cta { display: none; }
     .tool-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .methods-grid { grid-template-columns: 1fr; }
     .wb-grid { grid-template-columns: 1fr; }

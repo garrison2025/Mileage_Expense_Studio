@@ -53,6 +53,7 @@ export default function TripCalculatorWorkbench() {
   const [tabConflict, setTabConflict] = useState<string | null>(null);
   const [newestTripId, setNewestTripId] = useState<string | null>(null);
   const [addedConfirm, setAddedConfirm] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [sliderDragging, setSliderDragging] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimer = useRef<number | null>(null);
@@ -267,6 +268,40 @@ export default function TripCalculatorWorkbench() {
     showToast('Downloaded filled CSV with UTF-8 BOM.');
   };
 
+  const handleCopySummary = async () => {
+    if (quickCalc.errors.length > 0) return;
+    const empStr = quickCalc.employer.totalCents !== null ? formatCents(quickCalc.employer.totalCents) : 'N/A';
+    const irsStr = quickCalc.irs.status === 'ok' && quickCalc.irs.cents !== null ? formatCents(quickCalc.irs.cents) : 'N/A';
+    const fuelStr = quickCalc.fuel.status === 'ok' && quickCalc.fuel.cents !== null ? formatCents(quickCalc.fuel.cents) : 'N/A';
+    const text = [
+      `Trip summary (${date || '2026'}, ${formatMiles(quickCalc.effectiveMiles100)} mi, ${purpose}):`,
+      `- Employer reimbursement: ${empStr}`,
+      `- IRS standard mileage estimate: ${irsStr}`,
+      `- Gasoline fuel cost: ${fuelStr}`,
+      `Note: Three independent estimates for records only; never summed together.`,
+    ].join('\n');
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 1600);
+      showToast('Copied 3-mode trip summary to clipboard.');
+    } catch {
+      showToast('Clipboard unavailable in this browser context.');
+    }
+  };
+
   const sameBasisText = useMemo(() => {
     if (quickCalc.errors.length > 0) return 'Fix the distance input above to compare all three estimates.';
     if (quickCalc.fuel.status === 'unavailable') return 'Fuel paused because MPG is 0. Employer and IRS estimates stay active.';
@@ -314,7 +349,7 @@ export default function TripCalculatorWorkbench() {
 
           <div className="mes-hero-actions hero-enter-2">
             <div className="hero-cta-row">
-              <a className="btn-forest" href="#calcCard">Calculate a trip</a>
+              <a className="btn-forest hero-primary-cta" href="#calcCard">Calculate a trip</a>
               <a className="hero-text-link" href="#how-it-works">See how the three methods compare →</a>
             </div>
             <div className="mes-hero-checks">
@@ -647,18 +682,29 @@ export default function TripCalculatorWorkbench() {
               className={`basis-callout ${quickCalc.errors.length > 0 ? 'is-err' : quickCalc.fuel.status === 'unavailable' ? 'is-warn' : ''}`}
               role="status"
             >
-              {quickCalc.errors.length > 0 || quickCalc.fuel.status === 'unavailable' ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+              <div className="basis-callout-main">
+                {quickCalc.errors.length > 0 || quickCalc.fuel.status === 'unavailable' ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+                <span>{sameBasisText}</span>
+              </div>
+              {quickCalc.errors.length === 0 && (
+                <button
+                  type="button"
+                  className={`copy-summary-btn ${copiedSummary ? 'is-copied' : ''}`}
+                  onClick={handleCopySummary}
+                >
+                  {copiedSummary ? '✓ Copied' : 'Copy summary'}
+                </button>
               )}
-              <span>{sameBasisText}</span>
             </div>
 
             <div className="cc-actions">
