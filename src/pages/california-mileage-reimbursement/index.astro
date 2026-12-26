@@ -9,9 +9,20 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'Article',
+    '@id': `${SITE_ORIGIN}/california-mileage-reimbursement/#article`,
     headline: 'California Mileage Reimbursement Rules (Labor Code 2802 & 2026 IRS Rate)',
     description: 'Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims.',
+    url: `${SITE_ORIGIN}/california-mileage-reimbursement/`,
+    inLanguage: 'en-US',
+    datePublished: '2026-12-25',
     dateModified: rates.verifiedDate,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    publisher: {
+      '@type': 'WebSite',
+      '@id': `${SITE_ORIGIN}/#website`,
+      name: 'Mileage & Expense Studio',
+      url: `${SITE_ORIGIN}/`,
+    },
     mainEntityOfPage: `${SITE_ORIGIN}/california-mileage-reimbursement/`,
   },
   {
@@ -33,6 +44,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">California mileage reimbursement</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">California mileage reimbursement guide</h1>
@@ -62,7 +78,7 @@ const jsonLd = [
 
     <div class="panel" style="margin-bottom:24px;">
       <div class="panel-top">
-        <strong>Key rules for California employees &amp; employers</strong>
+        <h2>Key rules for California employees &amp; employers</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">Benchmark verified {rates.verifiedDate}</span>
       </div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap:22px;">
@@ -83,7 +99,7 @@ const jsonLd = [
 
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap:20px;">
       <section class="panel">
-        <div class="panel-top"><strong>2026 California mileage quick presets</strong></div>
+        <div class="panel-top"><h2>2026 California mileage quick presets</h2></div>
         <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
           <a class="btn-forest" href="/?period=2026-h2">Calculate Jul–Dec 2026 business trip (76¢/mi)</a>
           <a class="btn-white" href="/?period=2026-h1">Calculate Jan–Jun 2026 business trip (72.5¢/mi)</a>
@@ -92,7 +108,7 @@ const jsonLd = [
       </section>
 
       <section class="panel">
-        <div class="panel-top"><strong>Official references</strong></div>
+        <div class="panel-top"><h2>Official references</h2></div>
         <div class="panel-body">
           <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
             <li set:html={caLaborCodeLinkHtml} />
@@ -102,5 +118,21 @@ const jsonLd = [
         </div>
       </section>
     </div>
+
+    <section class="panel reveal" style="margin-top:20px;">
+      <div class="panel-top"><h2>Worked 2026 California split-year example</h2></div>
+      <div class="panel-body">
+        <p style="margin:0; color:var(--muted);">
+          An employee drives <strong>100 business miles on 2026-06-25</strong> (H1 IRS benchmark <strong>72.5¢/mi</strong> = <strong>$72.50</strong>, even if paid in July under the mid-year rule) and <strong>100 business miles on 2026-07-15</strong> plus <strong>$6.00</strong> documented parking (H2 IRS benchmark <strong>76¢/mi</strong> = <strong>$76.00 + $6.00 = $82.00</strong>). Confirm whether your employer policy or actual-cost calculation exceeds these benchmarks.
+        </p>
+      </div>
+    </section>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Related tools:</strong>
+      <a href="/irs-mileage-log-template/">IRS mileage log template</a>
+      <a href="/mileage-reimbursement-form/">Employee claim form</a>
+      <a href="/business-expense-tracker/">Business expense tracker</a>
+    </nav>
   </main>
 </BaseLayout>

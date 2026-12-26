@@ -7,12 +7,21 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': `${SITE_ORIGIN}/business-expense-tracker/#app`,
     name: 'Small Business Income & Expense Tracker',
     url: `${SITE_ORIGIN}/business-expense-tracker/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description: 'Track small business income, Schedule C expense categories, trip costs, and petty cash locally with live SUMIFS Excel and printable PDF exports.',
+    featureList: [
+      'Income & Expense, Trip Expense, and embedded Petty Cash modes',
+      'Inline row editing with duplicate protection and Schedule C labels',
+      'Separate IRS mileage estimate safeguard against double-counting fuel',
+      'Live SUM/SUMIFS Excel (.xlsx), printable PDF, and UTF-8 BOM CSV exports',
+    ],
   },
   {
     '@context': 'https://schema.org',
@@ -33,6 +42,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Business expense tracker</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">Business expense tracker</h1>
@@ -51,7 +65,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
-        <strong>Spreadsheet previews: Income &amp; Expense vs. Trip Expense Report</strong>
+        <h2>Spreadsheet previews: Income &amp; Expense vs. Trip Expense Report</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · Live SUMIFS formulas</span>
       </div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:20px;">
@@ -82,7 +96,7 @@ const jsonLd = [
 
     <div class="reveal" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:20px; margin-top:24px;">
       <section class="panel">
-        <div class="panel-top"><strong>Schedule C labels &amp; duplicate-expense safeguards</strong></div>
+        <div class="panel-top"><h2>Schedule C labels &amp; duplicate-expense safeguards</h2></div>
         <div class="panel-body">
           <p style="margin-top:0; color:var(--muted);">
             Built for freelancers, 1099 contractors, and small businesses, this income and expense worksheet organizes actual revenue and receipts under standard Schedule C categories (Vehicle, Travel, Meals, Parking, Tolls, Office, Supplies, Software, and Contract Labor). Income minus actual recorded expenses displays <strong>book cashflow difference</strong>, not taxable profit.
@@ -97,7 +111,7 @@ const jsonLd = [
       </section>
 
       <section class="panel">
-        <div class="panel-top"><strong>Importing into Google Sheets</strong></div>
+        <div class="panel-top"><h2>Importing into Google Sheets</h2></div>
         <div class="panel-body">
           <p style="margin-top:0; color:var(--muted);">
             To open the downloaded Excel workbook as a Google Sheets income and expense sheet:
@@ -114,5 +128,12 @@ const jsonLd = [
         </div>
       </section>
     </div>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Related tools:</strong>
+      <a href="/petty-cash-log-template/">Petty cash log template</a>
+      <a href="/bookkeeping-price-calculator/">Bookkeeping price calculator</a>
+      <a href="/mileage-reimbursement-form/">Mileage reimbursement form</a>
+    </nav>
   </main>
 </BaseLayout>

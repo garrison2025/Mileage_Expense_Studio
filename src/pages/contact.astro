@@ -1,8 +1,20 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CONTACT_EMAIL } from '../config/site';
+import { CONTACT_EMAIL, SITE_ORIGIN } from '../config/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  '@id': `${SITE_ORIGIN}/contact/#contactpage`,
+  name: 'Contact Mileage & Expense Studio',
+  url: `${SITE_ORIGIN}/contact/`,
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  inLanguage: 'en-US',
+  description: 'Contact and bug reporting information for Mileage & Expense Studio.',
+  email: CONTACT_EMAIL,
+};
 ---
-<BaseLayout title="Contact | Mileage & Expense Studio" description="Contact and bug reporting information for Mileage & Expense Studio." canonicalPath="/contact/">
+<BaseLayout title="Contact | Mileage & Expense Studio" description="Contact and bug reporting information for Mileage & Expense Studio." canonicalPath="/contact/" jsonLd={jsonLd}>
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Contact</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">

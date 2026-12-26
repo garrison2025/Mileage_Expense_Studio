@@ -6,13 +6,31 @@ import { SITE_ORIGIN } from '../config/site';
 const jsonLd = [
   {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
+    '@type': 'WebSite',
+    '@id': `${SITE_ORIGIN}/#website`,
     name: 'Mileage & Expense Studio',
     url: `${SITE_ORIGIN}/`,
+    inLanguage: 'en-US',
+    description: 'Free browser-local US mileage reimbursement calculator, 2026 IRS mileage rate reference, mileage logbook, claim form builder, expense tracker, and petty cash ledger.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${SITE_ORIGIN}/#webapp`,
+    name: 'Mileage & Expense Studio',
+    url: `${SITE_ORIGIN}/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description: 'Free browser-local mileage reimbursement calculator, IRS 2026 rate estimator, mileage log, and claim form builder.',
+    featureList: [
+      'Three independent mileage calculations (employer reimbursement, IRS 2026 estimate, fuel cost)',
+      '2025 full-year and 2026 H1/H2 IRS standard mileage rate lookup',
+      'Local browser IndexedDB trip log and odometer rollback validation',
+      'Formula-safe CSV, XLSX, and printable PDF exports',
+    ],
   },
   {
     '@context': 'https://schema.org',
@@ -188,7 +206,7 @@ const templates = [
 
     <div class="panel reveal">
       <div class="panel-top">
-        <strong>Worked 100-mile same-basis example (July 2026)</strong>
+        <h2>Worked 100-mile same-basis example (July 2026)</h2>
         <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">100 mi · $0.50/mi company rate · 25 MPG · $3.50/gal · $6.00 parking</span>
       </div>
       <div class="table-wrap">

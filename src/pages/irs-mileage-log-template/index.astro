@@ -7,12 +7,21 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': `${SITE_ORIGIN}/irs-mileage-log-template/#app`,
     name: 'IRS Mileage Log Template Workbench',
     url: `${SITE_ORIGIN}/irs-mileage-log-template/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description: 'Free browser-local IRS mileage log template editor with CSV/Excel paste import, odometer gap audit, and XLSX, PDF, and CSV exports.',
+    featureList: [
+      'Editable browser-local mileage log with CSV and Excel TSV paste import',
+      'Per-vehicle odometer continuity and rollback auditing',
+      'Quarterly, client, and project filters with annual vehicle report CSV',
+      'Blank and filled XLSX (SUM/SUMIF), PDF, and UTF-8 BOM CSV exports',
+    ],
   },
   {
     '@context': 'https://schema.org',
@@ -33,6 +42,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">IRS mileage log template</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">Free IRS mileage log template</h1>
@@ -50,7 +64,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
-        <strong>Blank vs. filled IRS mileage log template preview</strong>
+        <h2>Blank vs. filled IRS mileage log template preview</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · No watermark</span>
       </div>
       <div class="panel-body">
@@ -69,7 +83,7 @@ const jsonLd = [
     </section>
 
     <section class="panel reveal" style="margin-top:24px;">
-      <div class="panel-top"><strong>Common odometer gap &amp; rollback example</strong></div>
+      <div class="panel-top"><h2>Common odometer gap &amp; rollback example</h2></div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Handling a 25-mile odometer gap</h3>
@@ -81,5 +95,36 @@ const jsonLd = [
         </div>
       </div>
     </section>
+
+    <section class="panel reveal" style="margin-top:24px;">
+      <div class="panel-top"><h2>What must an IRS mileage log include? (Publication 463)</h2></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Required recordkeeping fields</h3>
+          <ul style="margin:0; padding-left:18px; color:var(--muted); display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Date</strong> of each business trip (<code>YYYY-MM-DD</code>)</li>
+            <li><strong>Destination or route</strong> traveled</li>
+            <li><strong>Business purpose</strong> (meeting, client visit, delivery)</li>
+            <li><strong>Miles driven</strong> (or start/end odometer readings) plus separate parking/tolls</li>
+          </ul>
+          <p style="margin:10px 0 0; font-size:var(--t-sm); color:var(--muted);">
+            Primary reference: <a href="https://www.irs.gov/publications/p463" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">IRS Publication 463 (Travel, Gift, and Car Expenses)</a>.
+          </p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Worked 2026 split-year example</h3>
+          <p style="margin:0; color:var(--muted);">
+            A vehicle logs <strong>100 business miles on 2026-06-30</strong> (H1 rate <strong>72.5¢/mi</strong> = <strong>$72.50</strong>) and <strong>100 business miles on 2026-07-01</strong> (H2 rate <strong>76¢/mi</strong> = <strong>$76.00</strong>). Combined IRS estimate: <strong>$148.50</strong>. Each trip is rounded half-up to $0.01 before summing.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Next step:</strong>
+      <a href="/mileage-reimbursement-form/">Create signed claim form</a>
+      <a href="/irs-mileage-rate/">2026 IRS mileage rates</a>
+      <a href="/business-expense-tracker/">Business expense tracker</a>
+    </nav>
   </main>
 </BaseLayout>

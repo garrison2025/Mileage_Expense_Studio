@@ -7,12 +7,21 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': `${SITE_ORIGIN}/bookkeeping-price-calculator/#app`,
     name: 'Bookkeeping Price Calculator',
     url: `${SITE_ORIGIN}/bookkeeping-price-calculator/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description: 'Estimate US monthly small-business bookkeeping and catch-up costs by monthly transactions, account count, payroll, and accounting basis.',
+    featureList: [
+      'DIY Software, Assisted Bookkeeper, and Full-Service Firm tier comparisons',
+      'Transaction volume, bank/card account, accrual, and payroll cost breakdown',
+      'One-time catch-up cleanup backlog estimator (0 to 36 months)',
+      'Instant browser-local range calculation with zero signup or vendor spam',
+    ],
   },
   {
     '@context': 'https://schema.org',
@@ -33,6 +42,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Bookkeeping price calculator</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">Bookkeeping price calculator</h1>
@@ -44,7 +58,7 @@ const jsonLd = [
     <BookkeepingCalculator client:load />
 
     <section class="panel reveal" style="margin-top:28px;">
-      <div class="panel-top"><strong>What drives small-business bookkeeping prices?</strong></div>
+      <div class="panel-top"><h2>What drives small-business bookkeeping prices?</h2></div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Monthly transaction &amp; account count</h3>
@@ -60,5 +74,53 @@ const jsonLd = [
         </div>
       </div>
     </section>
+
+    <section class="panel reveal" style="margin-top:24px;">
+      <div class="panel-top"><h2>2026 US bookkeeping model benchmarks &amp; worked example</h2></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Service tier</th>
+              <th class="num">Base monthly rate</th>
+              <th>Volume &amp; account scaling</th>
+              <th>Catch-up multiplier</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DIY Software</strong></td>
+              <td class="num">$35/mo</td>
+              <td>+$30/mo above 200 tx/mo · optional payroll add-on</td>
+              <td>~50% of monthly mid per backlog month</td>
+            </tr>
+            <tr>
+              <td><strong>Assisted Bookkeeper</strong></td>
+              <td class="num">$185/mo</td>
+              <td>+$35 per 50-tx block above 50 · +$25 per extra account above 2</td>
+              <td>~75% of monthly mid per backlog month</td>
+            </tr>
+            <tr>
+              <td><strong>Full-Service Firm</strong></td>
+              <td class="num">$350/mo</td>
+              <td>+$65 per 50-tx block above 50 · +$40 per extra account above 2</td>
+              <td>~75% of monthly mid per backlog month</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body" style="padding-top:12px;">
+        <p style="margin:0; font-size:var(--t-sm); color:var(--muted);">
+          <strong>Worked example:</strong> 120 monthly transactions, 3 bank/card accounts, Assisted Bookkeeper, cash basis, no payroll = <strong>$185 base + $70 volume (2 blocks) + $25 extra account = $280/mo midpoint</strong> (typical range <strong>$224 to $350/mo</strong>; <strong>$3,360/yr</strong>). Market planning benchmark only, not a binding vendor quote.
+        </p>
+      </div>
+    </section>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Related tools:</strong>
+      <a href="/business-expense-tracker/">Business expense tracker</a>
+      <a href="/irs-mileage-log-template/">IRS mileage log template</a>
+      <a href="/petty-cash-log-template/">Petty cash log template</a>
+    </nav>
   </main>
 </BaseLayout>

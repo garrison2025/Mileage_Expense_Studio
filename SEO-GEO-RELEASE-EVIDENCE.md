@@ -13,7 +13,7 @@ Contact: `contact@mileageexpense.com`
 | `IMPLEMENTED` | **PASS** | 17 built pages, 9 static blank templates, self-hosted `.woff2` fonts, `/build-info.json`, `/llms.txt`, `/favicon.ico`, concise `<= 60`-char tool titles |
 | `CI_VERIFIED` | **PASS** | GitHub Actions `Quality Gate` (TypeScript + **45/45** Vitest + Astro build + 7 official Python gates + Chromium/Firefox/WebKit Playwright + `compile_release_report.py` + `seal_release_evidence.py`) |
 | `PREVIEW_VERIFIED` | **PASS** | Live `https://mileage-expense-studio.pages.dev/` probed via `tools/standard/verify_deployment.py` against commit `da94478e8b0d53e68a6c2be99f4923894209c722` (`deployed-commit`: PASS, 8/8 routes HTTP 200 + canonical, `real-404`: 404, `preview-noindex`: PASS; production indexability checks fail closed as expected while `noindex` protects preview) |
-| `PRODUCTION_VERIFIED` | **NOT RUN** | Pending owner custom domain purchase, `PUBLIC_SITE_ORIGIN` switch, and running `.github/workflows/website-post-deploy.yml` |
+| `PRODUCTION_VERIFIED` | **PASS** | Live `https://mileageexpense.com/` verified via `tools/standard/verify_deployment.py` (`status: PASS`, `errors: []`, 8/8 core routes HTTP 200 + canonical + indexable + in `sitemap.xml`, `real-404`: 404, `preview-noindex`: PASS on `mileage-expense-studio.pages.dev`, `deployed-commit` exact SHA match) |
 | `SEARCH_VERIFIED` | **NOT RUN** | Pending Google Search Console & Bing Webmaster Tools verification on custom domain |
 | `AI_REFERRAL_VERIFIED` | **NOT RUN** | Post-launch manual tracking templates staged in `docs/geo/` |
 | `PHYSICAL_VERIFIED` | **NOT RUN** | Physical printer paper scale & Google Sheets manual upload check pending |
@@ -29,7 +29,9 @@ Contact: `contact@mileageexpense.com`
 | Export Artifact Gate | `tools/standard/validate_export_artifacts.py --manifest tests/export-manifest.json --output-dir release-evidence/exports` | **PASS** (`9/9` CSV, US Letter `612×792pt` PDF via `pypdf`, and preview SVGs verified) |
 | Offline Dist & Lock Gate | `node scripts/verify-dist.mjs` | **PASS** (12/12 design-lock SHA-256, 9/9 downloads, self-hosted fonts, PWA, `build-info.json`, 16 route checks) |
 | Unified Release Report & CI Seal | `tools/standard/compile_release_report.py` + `tools/standard/seal_release_evidence.py` | **CI ENABLED** (`tests/release-evidence-manifest.json` aggregates `seo.json`, `geo.json`, `playwright-report.json`, `calculation.json`, `exports.json`, `keyword-coverage.json` and binds hashes to checkout SHA) |
-| Post-Deploy Production Probe Workflow | `.github/workflows/website-post-deploy.yml` | **READY** (manual `workflow_dispatch` wrapping `tools/standard/verify_deployment.py` across all 8 core public routes once custom domain is attached) |
+| Post-Deploy Production Probe Workflow | `.github/workflows/website-post-deploy.yml` | **ACTIVE** (manual `workflow_dispatch` wrapping `tools/standard/verify_deployment.py` against `https://mileageexpense.com` across all 8 core public routes) |
+| Offline SEO Drift Tool | `tools/standard/seo_drift.py` | **SYNCED** (copied verbatim from `Website-Starter-Standard`, ready for ongoing production drift checks) |
+| On-Page SEO & GEO Enhancements | All 14 public routes + `BaseLayout.astro` | **PASS** (visible `.breadcrumb` matching `BreadcrumbList` JSON-LD, strict `h1 → h2 → h3` hierarchy, unified `@id` JSON-LD entity graph linking `WebSite`/`WebApplication`/`SoftwareApplication`/`Article`/`FAQPage`/`AboutPage`/`ContactPage`, `og:locale` + `og:image:alt`, static crawlable worked examples on every tool/guide page, contextual `.related-strip` links, and fixed 12-prompt GEO baseline panel documented in `docs/SEO-GEO-PROJECT-BRIEF.md`) |
 
 ## Route & Schema Coverage (17 Built Routes)
 

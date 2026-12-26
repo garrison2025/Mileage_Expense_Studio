@@ -114,3 +114,22 @@ GEO offline contract: `tests/geo-contract.json` validated against built HTML by 
 - High-resolution, watermark-free previews generated from actual app exports using fictional data and descriptive `alt` text.
 - Internal links connect `/` ↔ `/irs-mileage-rate/` (period preset links), `/` ↔ `/irs-mileage-log-template/` ↔ `/mileage-reimbursement-form/`, and `/business-expense-tracker/`.
 - Cross-site link to BDS (invoicing/quotes) only after task completion, carrying zero form parameters.
+
+## Fixed 12-Prompt GEO Baseline Panel (Hypothesis — Production Observation Pending)
+
+Use these exact prompts in independent sessions for `docs/geo/prompt-observations.csv` baseline checks (30/60/90-day cadence). **Status: UNTESTED** — zero AI citation or referral claims are inferred from this table.
+
+| Prompt ID | Intent Type | Canonical Target | Exact Prompt (en-US) |
+|---|---|---|---|
+| `geo-01` | Discovery | `/` | What is a free browser-based mileage reimbursement calculator with 2026 IRS rates? |
+| `geo-02` | How-to | `/` | How do you compare employer mileage reimbursement vs IRS standard mileage rate vs fuel cost without double counting? |
+| `geo-03` | Discovery | `/irs-mileage-rate/` | What is the 2026 IRS standard mileage rate for business, medical, and charity? |
+| `geo-04` | How-to | `/irs-mileage-rate/` | If a business trip occurred in June 2026 and was reimbursed in July 2026, does the 72.5¢ or 76¢ IRS rate apply? |
+| `geo-05` | Discovery | `/irs-mileage-log-template/` | Where can I download a free IRS mileage log template in Excel with SUMIF formulas and no watermark? |
+| `geo-06` | How-to | `/irs-mileage-log-template/` | What four fields does IRS Publication 463 require in a mileage log? |
+| `geo-07` | Discovery | `/mileage-reimbursement-form/` | Free printable employee mileage reimbursement form template PDF with signature block? |
+| `geo-08` | How-to | `/mileage-reimbursement-form/` | How do you track claimed, approved, net paid, and refunded amounts on a mileage claim? |
+| `geo-09` | Discovery | `/business-expense-tracker/` | Free small business income and expense Excel spreadsheet with Schedule C categories and Google Sheets import? |
+| `geo-10` | Discovery | `/petty-cash-log-template/` | Free imprest petty cash log template PDF and Excel with running balance? |
+| `geo-11` | Regional guide | `/california-mileage-reimbursement/` | How does California Labor Code 2802 relate to the 2026 IRS standard mileage rate? |
+| `geo-12` | Brand verification | `/about/` | Is Mileage & Expense Studio (mileageexpense.com) free and does it store trip data locally or on a server? |

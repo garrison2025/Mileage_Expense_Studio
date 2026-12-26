@@ -6,6 +6,17 @@ import { SITE_ORIGIN } from '../../config/site';
 const jsonLd = [
   {
     '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${SITE_ORIGIN}/irs-mileage-rate/#webpage`,
+    name: 'IRS mileage rate 2026 & 2025 history',
+    url: `${SITE_ORIGIN}/irs-mileage-rate/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
+    dateModified: rates.verifiedDate,
+    description: 'Official 2025 and 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2026 mid-year adjustment rule and calculate any period.',
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
       {
@@ -53,6 +64,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">IRS mileage rate 2026 &amp; 2025</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">IRS mileage rate 2026 &amp; 2025 history</h1>
@@ -87,7 +103,7 @@ const jsonLd = [
     </div>
 
     <div class="panel" style="margin-bottom:24px;">
-      <div class="panel-top"><strong>Rates table (cents per mile)</strong></div>
+      <div class="panel-top"><h2>Rates table (cents per mile)</h2></div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -121,7 +137,7 @@ const jsonLd = [
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(290px, 100%), 1fr))', gap: '20px' }}>
       <section class="panel">
-        <div class="panel-top"><strong>2026 mid-year employee reimbursement rule</strong></div>
+        <div class="panel-top"><h2>2026 mid-year employee reimbursement rule</h2></div>
         <div class="panel-body">
           <p style="margin-top:0; color:var(--muted);">
             When an employer reimburses employees referencing the IRS standard rate across the 2026 mid-year adjustment, <strong>both the expense incurred date and the payment date</strong> must be on or after <strong>2026-07-01</strong> to apply 76¢/mi. A June 2026 trip paid in July 2026 still uses 72.5¢/mi.
@@ -133,7 +149,7 @@ const jsonLd = [
       </section>
 
       <section class="panel">
-        <div class="panel-top"><strong>Official IRS primary sources</strong></div>
+        <div class="panel-top"><h2>Official IRS primary sources</h2></div>
         <div class="panel-body">
           <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
             {rates.sources.map((src) => (
@@ -145,7 +161,7 @@ const jsonLd = [
     </div>
 
     <section class="panel reveal" style="margin-top:24px;">
-      <div class="panel-top"><strong>Grounded questions (official guidance only)</strong></div>
+      <div class="panel-top"><h2>Grounded questions (official guidance only)</h2></div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:16px;">
         <div>
           <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the IRS mileage rate for 2026?</h3>
@@ -169,5 +185,13 @@ const jsonLd = [
         </div>
       </div>
     </section>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Related tools:</strong>
+      <a href="/irs-mileage-log-template/">IRS mileage log template</a>
+      <a href="/mileage-reimbursement-form/">Mileage reimbursement form</a>
+      <a href="/california-mileage-reimbursement/">California §2802 guide</a>
+      <a href="/methodology/">Calculation methodology</a>
+    </nav>
   </main>
 </BaseLayout>

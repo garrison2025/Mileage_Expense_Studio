@@ -7,12 +7,21 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': `${SITE_ORIGIN}/mileage-reimbursement-form/#app`,
     name: 'Employee Mileage Reimbursement Form Builder',
     url: `${SITE_ORIGIN}/mileage-reimbursement-form/`,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    inLanguage: 'en-US',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description: 'Create printable US Letter or A4 signed mileage reimbursement forms and track claimed, approved, net paid, and balance due locally.',
+    featureList: [
+      'US Letter and A4 multi-page PDF export with atomic signature block',
+      'Claimed (A), Approved (B), Net Paid (N), and refund reconciliation ledger',
+      'Trip-to-claim locking to prevent duplicate reimbursement submissions',
+      'Excluded non-business trip confirmation guard for PDF and XLSX exports',
+    ],
   },
   {
     '@context': 'https://schema.org',
@@ -33,6 +42,11 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <main class="shell" data-layout-group="page" data-layout-region="main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Mileage reimbursement form</span>
+    </nav>
     <div class="page-head">
       <div>
         <h1 data-type-role="display">Mileage reimbursement form</h1>
@@ -49,7 +63,7 @@ const jsonLd = [
 
     <section class="panel reveal" style="margin-top:28px;">
       <div class="panel-top">
-        <strong>Printable mileage reimbursement form preview (PDF &amp; XLSX)</strong>
+        <h2>Printable mileage reimbursement form preview (PDF &amp; XLSX)</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">US Letter &amp; A4 · Atomic signature block</span>
       </div>
       <div class="panel-body">
@@ -65,7 +79,7 @@ const jsonLd = [
     </section>
 
     <section class="panel reveal" style="margin-top:24px;">
-      <div class="panel-top"><strong>Reimbursement template guide &amp; common mistake correction</strong></div>
+      <div class="panel-top"><h2>Reimbursement template guide &amp; common mistake correction</h2></div>
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
         <div>
           <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Claimed (A), Approved (B), and Net Paid (N)</h3>
@@ -81,5 +95,48 @@ const jsonLd = [
         </div>
       </div>
     </section>
+
+    <section class="panel reveal" style="margin-top:24px;">
+      <div class="panel-top"><h2>Worked claim reconciliation example</h2></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th class="num">Claimed (A)</th>
+              <th class="num">Approved (B)</th>
+              <th class="num">Net Paid (N)</th>
+              <th class="num">Unapproved (A−B)</th>
+              <th class="num">Balance Due (B−N)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Initial partial payout</strong></td>
+              <td class="num">$106.00</td>
+              <td class="num">$90.00</td>
+              <td class="num">$50.00</td>
+              <td class="num">$16.00</td>
+              <td class="num" style="font-weight:700;">$40.00</td>
+            </tr>
+            <tr>
+              <td><strong>After $10.00 refund recorded</strong></td>
+              <td class="num">$106.00</td>
+              <td class="num">$90.00</td>
+              <td class="num">$40.00</td>
+              <td class="num">$16.00</td>
+              <td class="num" style="font-weight:700;">$50.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <nav class="related-strip" aria-label="Related tools and guides">
+      <strong>Related tools:</strong>
+      <a href="/irs-mileage-log-template/">IRS mileage log template</a>
+      <a href="/irs-mileage-rate/">2026 IRS mileage rates</a>
+      <a href="/california-mileage-reimbursement/">California §2802 guide</a>
+    </nav>
   </main>
 </BaseLayout>

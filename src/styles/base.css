@@ -335,14 +335,62 @@ body.is-scrolled .site-header {
   gap: 12px;
   flex-wrap: wrap;
 }
-.panel-top strong {
+.panel-top strong,
+.panel-top h2 {
+  margin: 0;
   font-family: var(--font-serif);
   font-size: var(--t-h);
   font-weight: 600;
   color: var(--forest);
   letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 .panel-body { padding: 20px; }
+
+/* Semantic visible breadcrumbs (parity with BreadcrumbList JSON-LD) */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--t-sm);
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.breadcrumb a {
+  color: var(--copper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.breadcrumb a:hover {
+  color: var(--forest);
+  text-decoration: underline;
+}
+.related-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--sand-soft);
+  font-size: var(--t-sm);
+}
+.related-strip strong {
+  color: var(--forest);
+  white-space: nowrap;
+}
+.related-strip a {
+  color: var(--copper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.related-strip a:hover {
+  color: var(--forest);
+  text-decoration: underline;
+}
 
 /* Plausible-Inspired Unified Ledger KPI Strip */
 .kpi-grid {
