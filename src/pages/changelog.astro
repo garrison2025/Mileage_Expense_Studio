@@ -5,7 +5,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.3.0 (2026-12-26)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.3.1 (2026-12-26)</h2>
+      <ul>
+        <li>Completed four rounds of functional, accessibility, export-security, and edge-case QA: isolated negative company rate and gas price warnings, added inline editing across Expense Tracker and Petty Cash logs, fixed collapsed accordion Tab focus traps, added keyboard arrow support on segmented toggles, and enforced the excluded-trip confirmation gate on Claim Form XLSX exports.</li>
+        <li>Hardened Annual Vehicle Report CSV exports against formula injection, unified UTC month-end clamping, blocked 0-mile trip saves, separated red validation alerts from green success banners, tightened all 8 tool page <code>&lt;title&gt;</code> tags to ≤ 60 characters, and expanded automated unit tests to 45/45 passing.</li>
+        <li>Aligned CI with Website-Starter-Standard V4 unified release-evidence compilation (<code>compile_release_report.py</code>), checkout-SHA provenance sealing (<code>seal_release_evidence.py</code>), and a ready-to-run post-deploy production verification workflow (<code>website-post-deploy.yml</code>).</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.3.0 (2026-12-26)</h2>
       <ul>
         <li>Self-hosted <code>Fraunces</code> and <code>Plus Jakarta Sans</code> variable <code>.woff2</code> webfonts under <code>/fonts/</code> for zero third-party network requests across all 17 routes.</li>
         <li>Added Astro View Transitions (excluding memory-only <code>/private/</code>), gliding header nav pill, scroll-progress hairline, live 3-way comparison meter, floating slider bubbles, quick distance presets, one-click trip summary copy, and clean <code>@media print</code> styles.</li>

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "project": "garrison2025/Mileage_Expense_Studio (Mileage & Expense Studio V4)",
+  "checks": [
+    { "id": "seo", "type": "seo", "required": true, "file": "seo.json" },
+    { "id": "geo", "type": "geo", "required": true, "file": "geo.json" },
+    { "id": "browser", "type": "playwright", "required": true, "file": "playwright-report.json" },
+    { "id": "calculation", "type": "calculation", "required": true, "file": "calculation.json" },
+    { "id": "exports", "type": "exports", "required": true, "file": "exports.json" },
+    { "id": "keyword-coverage", "type": "keyword-coverage", "required": true, "file": "keyword-coverage.json" },
+    { "id": "deployment", "type": "deployment", "required": false, "file": "http-release.json" },
+    { "id": "physical-print", "type": "manual", "required": false, "file": "physical-print.json" },
+    { "id": "search-indexing", "type": "manual", "required": false, "file": "search-indexing.json" }
+  ]
+}

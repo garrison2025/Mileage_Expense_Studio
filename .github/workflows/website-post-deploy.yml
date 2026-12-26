@@ -1,0 +1,77 @@
+# Manual, READ-ONLY verification AFTER Cloudflare Pages production deployment succeeds.
+# Adapted from Website-Starter-Standard templates/github-actions/website-post-deploy.yml.
+name: Verify live production release
+on:
+  workflow_dispatch:
+    inputs:
+      production_url:
+        description: Full HTTPS production origin (e.g. https://yourdomain.com)
+        required: true
+        type: string
+      expected_sha:
+        description: Full 40-char source commit SHA deployed by Cloudflare Pages
+        required: true
+        type: string
+      preview_url:
+        description: Preview HTTPS origin to verify noindex isolation
+        required: false
+        default: https://mileage-expense-studio.pages.dev
+        type: string
+      critical_route:
+        description: Extra critical route to probe (optional)
+        required: false
+        default: /
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run read-only live HTTP checks
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf8") as fp:
+              inputs = json.load(fp)["inputs"]
+          routes = [
+              "/",
+              "/irs-mileage-log-template/",
+              "/mileage-reimbursement-form/",
+              "/business-expense-tracker/",
+              "/irs-mileage-rate/",
+              "/petty-cash-log-template/",
+              "/california-mileage-reimbursement/",
+              "/bookkeeping-price-calculator/",
+          ]
+          extra = (inputs.get("critical_route") or "").strip()
+          if extra and extra not in routes:
+              routes.append(extra)
+          cmd = [
+              sys.executable,
+              "tools/standard/verify_deployment.py",
+              "--url", inputs["production_url"],
+              "--expected-sha", inputs["expected_sha"],
+              "--output", "release-evidence/http-release.json",
+          ]
+          for r in routes:
+              cmd += ["--route", r]
+          if inputs.get("preview_url"):
+              cmd += ["--preview-url", inputs["preview_url"]]
+          code = subprocess.call(cmd)
+          if os.path.exists("release-evidence/http-release.json"):
+              print(open("release-evidence/http-release.json", encoding="utf8").read())
+          raise SystemExit(code)
+          PY
+      - name: Preserve live release evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-http-release-evidence
+          path: release-evidence/http-release.json
+          if-no-files-found: warn
+          retention-days: 14

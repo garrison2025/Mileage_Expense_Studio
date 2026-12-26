@@ -1,6 +1,6 @@
 # SEO & GEO Release Evidence — Mileage & Expense Studio V4
 
-Date: 2026-12-25  
+Date: 2026-12-26  
 Locale: `en-US` (single-language approved scope; copy separated in `src/i18n/en-US.json`; decision documented in `docs/LANGUAGE-DECISION.md`)  
 Preview URL: `https://mileage-expense-studio.pages.dev/` (strict `noindex, nofollow` & `Disallow: /` until custom domain connected)
 
@@ -8,10 +8,10 @@ Preview URL: `https://mileage-expense-studio.pages.dev/` (strict `noindex, nofol
 
 | Dimension | Status | Evidence / Basis |
 |---|---|---|
-| `IMPLEMENTED` | **PASS** | 17 built pages, 9 static blank templates, self-hosted `.woff2` fonts, `/build-info.json`, `/llms.txt`, `/favicon.ico` |
-| `CI_VERIFIED` | **PASS** | GitHub Actions `Quality Gate` (TypeScript + 38 Vitest + Astro build + 7 official Python gates + Chromium/Firefox/WebKit Playwright 162 tests) |
-| `PREVIEW_VERIFIED` | **PASS** | Live `https://mileage-expense-studio.pages.dev/` verified via `verify_deployment.py` (`/build-info.json` SHA parity + headers) and browser QA |
-| `PRODUCTION_VERIFIED` | **NOT RUN** | Pending owner custom domain purchase & `PUBLIC_SITE_ORIGIN` switch in Cloudflare Pages |
+| `IMPLEMENTED` | **PASS** | 17 built pages, 9 static blank templates, self-hosted `.woff2` fonts, `/build-info.json`, `/llms.txt`, `/favicon.ico`, concise `<= 60`-char tool titles |
+| `CI_VERIFIED` | **PASS** | GitHub Actions `Quality Gate` (TypeScript + **45/45** Vitest + Astro build + 7 official Python gates + Chromium/Firefox/WebKit Playwright + `compile_release_report.py` + `seal_release_evidence.py`) |
+| `PREVIEW_VERIFIED` | **PASS** | Live `https://mileage-expense-studio.pages.dev/` probed via `tools/standard/verify_deployment.py` against commit `da94478e8b0d53e68a6c2be99f4923894209c722` (`deployed-commit`: PASS, 8/8 routes HTTP 200 + canonical, `real-404`: 404, `preview-noindex`: PASS; production indexability checks fail closed as expected while `noindex` protects preview) |
+| `PRODUCTION_VERIFIED` | **NOT RUN** | Pending owner custom domain purchase, `PUBLIC_SITE_ORIGIN` switch, and running `.github/workflows/website-post-deploy.yml` |
 | `SEARCH_VERIFIED` | **NOT RUN** | Pending Google Search Console & Bing Webmaster Tools verification on custom domain |
 | `AI_REFERRAL_VERIFIED` | **NOT RUN** | Post-launch manual tracking templates staged in `docs/geo/` |
 | `PHYSICAL_VERIFIED` | **NOT RUN** | Physical printer paper scale & Google Sheets manual upload check pending |
@@ -26,6 +26,8 @@ Preview URL: `https://mileage-expense-studio.pages.dev/` (strict `noindex, nofol
 | Golden Calculation Gate | `tools/standard/validate_calculation_cases.py --cases tests/golden-cases.json --observed release-evidence/observed-cases.json` | **PASS** (`15/15` normal/boundary/invalid cases across 5 engines; `formula_source_review: DOCUMENTED`) |
 | Export Artifact Gate | `tools/standard/validate_export_artifacts.py --manifest tests/export-manifest.json --output-dir release-evidence/exports` | **PASS** (`9/9` CSV, US Letter `612×792pt` PDF via `pypdf`, and preview SVGs verified) |
 | Offline Dist & Lock Gate | `node scripts/verify-dist.mjs` | **PASS** (12/12 design-lock SHA-256, 9/9 downloads, self-hosted fonts, PWA, `build-info.json`, 16 route checks) |
+| Unified Release Report & CI Seal | `tools/standard/compile_release_report.py` + `tools/standard/seal_release_evidence.py` | **CI ENABLED** (`tests/release-evidence-manifest.json` aggregates `seo.json`, `geo.json`, `playwright-report.json`, `calculation.json`, `exports.json`, `keyword-coverage.json` and binds hashes to checkout SHA) |
+| Post-Deploy Production Probe Workflow | `.github/workflows/website-post-deploy.yml` | **READY** (manual `workflow_dispatch` wrapping `tools/standard/verify_deployment.py` across all 8 core public routes once custom domain is attached) |
 
 ## Route & Schema Coverage (17 Built Routes)
 

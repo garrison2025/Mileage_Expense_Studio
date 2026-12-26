@@ -8,16 +8,20 @@
 - **Monetization Mode**: Initial launch **ad-free** (USD 0 recurring infra). Future ad placement (Adsterra-first when approved) restricted to eligible public areas outside editing/history/private contexts.
 - **Cost & Infrastructure Cap**: USD 0 recurring infrastructure (excluding approved domain renewal). GitHub + Cloudflare Pages static hosting, 100% browser-local IndexedDB computation, no cloud accounts, no paid APIs, no server database, no link buying.
 
-## Approved P0 Routes & Tasks
+## Shipped Routes & Tasks
 
 | Route | Indexation | Core User Task |
 |---|---|---|
 | `/` | `index, follow` | Instant 3-mode mileage calculator (Employer Reimbursement / IRS Mileage Estimate / Fuel Cost Estimate) + multi-trip expansion into log/claim |
-| `/irs-mileage-log-template/` | `index, follow` | Edit, paste/CSV import, audit odometer gaps/duplicates, export filled XLSX/CSV/PDF + blank templates |
-| `/mileage-reimbursement-form/` | `index, follow` | Period/trip selection, company/employee/department/approval/signature fields, partial approval & reimbursement ledger, multi-page PDF |
-| `/business-expense-tracker/` | `index, follow` | `Income & Expense` & `Trip Expense` modes, monthly/category summaries, Schedule C organizing labels, Sheets import instructions |
+| `/irs-mileage-log-template/` | `index, follow` | Edit, paste/CSV import, batch route shift, quarterly/client/project filters, annual vehicle report, audit odometer gaps/duplicates, export filled XLSX/CSV/PDF + blank templates |
+| `/mileage-reimbursement-form/` | `index, follow` | Period/trip selection, company/employee/department/approval/signature fields, partial approval & reimbursement ledger, excluded-trip confirmation gate, multi-page PDF & XLSX |
+| `/business-expense-tracker/` | `index, follow` | `Income & Expense`, `Trip Expense`, and embedded `Petty Cash` modes, inline row editing, monthly/category summaries, Schedule C organizing labels, Sheets import instructions |
 | `/irs-mileage-rate/` | `index, follow` | Current & historical IRS rate tables (2025, 2026 H1/H2), payment-date vs incurred-date rule, jump back to calculator with period preset |
-| `/my-logs/` | `noindex` (excluded from sitemap) | Browser-local history lookup by month/vehicle, restore, duplicate, JSON backup/restore, delete |
+| `/petty-cash-log-template/` | `index, follow` | Imprest petty cash voucher register, running balance, receipt tracking, inline editing, PDF/XLSX/CSV filled & blank templates |
+| `/california-mileage-reimbursement/` | `index, follow` | California Labor Code §2802 indemnification & 2026 IRS H1/H2 benchmark guide |
+| `/bookkeeping-price-calculator/` | `index, follow` | US small-business monthly bookkeeping and catch-up cleanup cost range estimator |
+| `/my-logs/` | `noindex, follow` (excluded from sitemap) | Browser-local history lookup, asset counts, JSON backup export/restore preview, delete all local records |
+| `/private/` | `noindex, follow` (excluded from sitemap) | Isolated RAM-only session (no IndexedDB, localStorage, Service Worker, or third-party requests) |
 
 ## Authoritative Rate Baseline (Cents per Mile)
 

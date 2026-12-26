@@ -1,6 +1,6 @@
 # UI Release Evidence — Mileage & Expense Studio V4
 
-Date: 2026-12-25  
+Date: 2026-12-26  
 Design lock manifest: `tests/design-lock.json` (12 SHA-256 hashed artifacts including `DESIGN.md`, `docs/ART-DIRECTION.json`, `docs/design-approval.md`, desktop & mobile captures, and original artwork)
 
 ## Verified Checks
@@ -11,9 +11,9 @@ Design lock manifest: `tests/design-lock.json` (12 SHA-256 hashed artifacts incl
 | Art Direction & WCAG AA Contrast | **PASS** | `tools/standard/validate_art_direction.py` (`>= 4.5:1` text, `>= 3:1` focus, lock bound) |
 | Typography & Self-Hosted Fonts | **PASS** | Self-hosted `Fraunces` (67 KB) + `Plus Jakarta Sans` (27 KB) under `public/fonts/`; `0` external font requests |
 | Multi-Viewport & Reflow QA (Local Edge/Chromium) | **PASS** | `tests/e2e/site-quality.spec.ts` (`54/54` passed across 10 routes × `360/390/768/1024/1440px` + `320px` reflow + text-spacing + `200%` root zoom + `<= 2px` layout rail edges + accessible control names) |
-| Multi-Browser CI Matrix (Chromium / Firefox / WebKit) | **CI AUTOMATED** | `.github/workflows/quality-gate.yml` `browser-qa` job (`162` assertions across 3 browser engines on Ubuntu) |
-| Live Preview Visual & Interactive QA | **PASS** | Live `https://mileage-expense-studio.pages.dev/` audited on Desktop `1280×900` & Mobile `390×844` across all 17 routes (`0` console errors, `0` failed requests, `0` horizontal overflow) |
-| Executable Core & Golden Calculations | **PASS** | `npx vitest run` (`38/38` passed) + `validate_calculation_cases.py` (`15/15` independent golden cases across 5 engines) |
+| Multi-Browser CI Matrix (Chromium / Firefox / WebKit) | **PASS** | `.github/workflows/quality-gate.yml` `browser-qa` job passed on Linux CI (Runs `51871455091`, `51907296952`, `51909380253` across 3 engines × 5 viewports) |
+| Live Preview Visual & Interactive QA | **PASS** | Live `https://mileage-expense-studio.pages.dev/` audited across 4 rounds on Desktop & Mobile `390×844` covering all 17 routes (`0` console errors, `0` failed requests, `0` page-level horizontal overflow) |
+| Executable Core & Golden Calculations | **PASS** | `npx vitest run` (**45/45** passed) + `validate_calculation_cases.py` (`15/15` independent golden cases across 5 engines) |
 | Exporters & Excel Formula Verification | **PASS** | Local Microsoft Excel COM recalculated all 5 `.xlsx` workbooks (`0` formula errors) + `validate_export_artifacts.py` (`9/9` CSV, PDF via `pypdf`, and SVG passed) |
 | 9 Static Blank Templates | **PASS** | All 9 blank `.xlsx` and `.pdf` files verified non-empty in `dist/downloads/` and live HTTP `200 OK` |
 
@@ -25,6 +25,7 @@ Design lock manifest: `tests/design-lock.json` (12 SHA-256 hashed artifacts incl
 4. **320px reflow, 200% zoom & layout rails** (`base.css`, `index.astro`, `MileageLogWorkbench.tsx`, `BookkeepingCalculator.tsx`, `california-mileage-reimbursement/index.astro`): Unified `.footer-inner` rail padding (`0px` edge mismatch), hardened `minmax(min(..., 100%), 1fr)`, and added accessible names to all `<select>` and payment/refund inputs.
 5. **Private mode strict zero third-party network & mobile centering** (`BaseLayout.astro`, `PrivateWorkbench.tsx`): Self-hosted fonts + skipped SW on `/private/` + `.table-compact`.
 6. **Schedule C percentage sum & banner stacking** (`money.ts`, `ExpenseTrackerWorkbench.tsx`): Added Hamilton Largest Remainder `allocatePercentages` (strictly sums to `100%`) and mutually exclusive success/warning banners.
+7. **Rounds 1–4 comprehensive QA hardening** (`03a64a2` → `c1c3b32` → `c576f6a` → `da94478`): Fixed `.btn-forest` hover contrast flash; enabled inline editing across Mileage Log, Expense Tracker, and Petty Cash; isolated negative company rate & negative gas price errors; made collapsed accordion `inert` with zero phantom Tab stops and added `ArrowLeft`/`ArrowRight` segmented toggle keys; enforced Claim Form `Export XLSX` excluded-trip confirmation gate and inline red error banners; neutralized CSV formula injection in annual vehicle report exports; unified UTC month-end clamping; blocked 0-mile saves and flagged blank route / 0-mile log rows; tightened all 8 tool `<title>` tags to `<= 60` characters.
 
 ## Honest Untested Scope (`NOT RUN`)
 

@@ -103,13 +103,13 @@ GEO offline contract: `tests/geo-contract.json` validated against built HTML by 
 | `income spreadsheet template` | 720 | 37 | $5.58 | `Income & Expense` |
 | `expense spreadsheets` | — | — | $5.40 | `Income & Expense` |
 
-*Excluded / deferred*: `petty cash log` ($6.54 CPC) is P1 candidate only; not claimed on P0 routes.
+*Expanded shipped scope (v1.2.0+, verified in `tests/approved-keywords.json` 35/35)*: `/petty-cash-log-template/` (`petty cash log template`, `petty cash log`), `/california-mileage-reimbursement/` (`california mileage reimbursement`), and `/bookkeeping-price-calculator/` (`bookkeeping price calculator`) are live and mapped cleanly to their own canonical routes.
 
 ## Content, Schema & GEO Guardrails
 
 - Distinguish **estimate vs tax advice**: never claim audit-proof guarantees, guaranteed tax refunds, or live online employer approval.
-- Only include structured data that matches visible page content (`WebApplication` on tool pages where accurate, `Table`/`BreadcrumbList` where visible; no fabricated `AggregateRating`, reviews, or fake authors).
-- `llms.txt`: `N/A` (not required for Google Search or AI Overviews).
+- Only include structured data that matches visible page content (`WebApplication` / `SoftwareApplication` / `FAQPage` / `Article` / `BreadcrumbList` where visible; no fabricated `AggregateRating`, reviews, or fake authors).
+- `/llms.txt` is dynamically generated from `src/pages/llms.txt.ts` and verified by `tools/standard/geo_audit.py` against `tests/geo-contract.json` (supplemental discovery aid; not required for Google Search rankings).
 - High-resolution, watermark-free previews generated from actual app exports using fictional data and descriptive `alt` text.
 - Internal links connect `/` ↔ `/irs-mileage-rate/` (period preset links), `/` ↔ `/irs-mileage-log-template/` ↔ `/mileage-reimbursement-form/`, and `/business-expense-tracker/`.
 - Cross-site link to BDS (invoicing/quotes) only after task completion, carrying zero form parameters.
