@@ -283,7 +283,7 @@ export default function MyLogsManager() {
         </div>
         <div className="panel-body" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className="btn-forest btn-sm" onClick={handleExportBackup}>Download JSON backup</button>
-          <input ref={backupFileRef} type="file" accept="application/json" onChange={handleImportBackup} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+          <input ref={backupFileRef} type="file" accept="application/json" aria-label="Restore JSON backup file" onChange={handleImportBackup} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
           <button type="button" className="btn-white btn-sm" onClick={() => backupFileRef.current?.click()}>Restore JSON backup</button>
           <button type="button" className="btn-white btn-sm" onClick={handleWipeAll} style={{ color: 'var(--err)' }}>Delete all local records</button>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>

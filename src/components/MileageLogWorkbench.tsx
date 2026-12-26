@@ -676,7 +676,7 @@ export default function MileageLogWorkbench() {
         <div className="panel-top">
           <strong>CSV file upload or Excel paste importer</strong>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <input ref={csvFileRef} type="file" accept=".csv,.txt,text/csv" onChange={handleCsvFileUpload} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+            <input ref={csvFileRef} type="file" accept=".csv,.txt,text/csv" aria-label="Import CSV file" onChange={handleCsvFileUpload} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
             <button type="button" className="btn-white btn-sm" onClick={() => csvFileRef.current?.click()}>Upload .csv file</button>
             <input type="month" aria-label="Target month for route copy" value={copyTargetMonth} onChange={(e) => setCopyTargetMonth(e.target.value)} style={{ height: '34px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} />
             <input type="number" min={1} max={31} aria-label="Target day of month" value={copyTargetDay} onChange={(e) => setCopyTargetDay(e.target.value)} style={{ height: '34px', width: '60px', borderRadius: '8px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} title="Day of month (1-31)" />

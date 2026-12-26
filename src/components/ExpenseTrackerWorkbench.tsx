@@ -48,6 +48,16 @@ export default function ExpenseTrackerWorkbench() {
   const [warnMsg, setWarnMsg] = useState<string | null>(null);
   const [newestSig, setNewestSig] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<{
+    date: string;
+    type: 'income' | 'expense';
+    category: string;
+    description: string;
+    amountDollars: string;
+  } | null>(null);
+
+  const MAX_ENTRY_CENTS = 1_000_000_000; // $10,000,000.00 per-entry sanity limit
 
   const showToast = (text: string) => {
     setToast(text);
@@ -138,6 +148,11 @@ export default function ExpenseTrackerWorkbench() {
 
   const handleSwitchMode = (nextMode: 'income_expense' | 'trip_expense' | 'petty_cash') => {
     setMode(nextMode);
+    if (nextMode === 'trip_expense' && !TRIP_CATEGORIES.includes(entryCat)) {
+      setEntryCat('Travel');
+    }
+    setEditingIdx(null);
+    setEditDraft(null);
     setMsg(null);
     setWarnMsg(null);
   };
@@ -148,6 +163,11 @@ export default function ExpenseTrackerWorkbench() {
     if (cents <= 0 || !entryDesc.trim()) {
       setMsg(null);
       setWarnMsg('Enter a description and positive dollar amount.');
+      return;
+    }
+    if (cents > MAX_ENTRY_CENTS) {
+      setMsg(null);
+      setWarnMsg('Amount exceeds the $10,000,000.00 per-entry limit. Check for extra digits.');
       return;
     }
     const candidate: IncomeExpenseCsvRow = {
@@ -167,30 +187,103 @@ export default function ExpenseTrackerWorkbench() {
     persistRows([candidate, ...base]);
     setNewestSig(sig);
     setEntryDesc('');
+    setEditingIdx(null);
+    setEditDraft(null);
+    setWarnMsg(null);
+    setMsg(null);
     const feedback = viewingSample
       ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
       : `Added ${entryType} entry for ${formatCents(cents)}.`;
-    setWarnMsg(null);
-    setMsg(feedback);
     showToast(feedback);
+  };
+
+  const startEdit = (rowToEdit: IncomeExpenseCsvRow) => {
+    const idx = rows.indexOf(rowToEdit);
+    if (idx === -1) return;
+    setWarnMsg(null);
+    setMsg(null);
+    setEditingIdx(idx);
+    setEditDraft({
+      date: rowToEdit.date,
+      type: rowToEdit.type,
+      category: rowToEdit.category,
+      description: rowToEdit.description,
+      amountDollars: (rowToEdit.amountCents / 100).toFixed(2),
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingIdx(null);
+    setEditDraft(null);
+  };
+
+  const saveEdit = () => {
+    if (editingIdx === null || !editDraft) return;
+    const cents = Math.round((Number(editDraft.amountDollars) || 0) * 100);
+    if (cents <= 0 || !editDraft.description.trim()) {
+      setMsg(null);
+      setWarnMsg('Enter a description and positive dollar amount.');
+      return;
+    }
+    if (cents > MAX_ENTRY_CENTS) {
+      setMsg(null);
+      setWarnMsg('Amount exceeds the $10,000,000.00 per-entry limit. Check for extra digits.');
+      return;
+    }
+    const updated: IncomeExpenseCsvRow = {
+      ...rows[editingIdx],
+      date: editDraft.date,
+      type: editDraft.type,
+      category: editDraft.category,
+      description: editDraft.description.trim(),
+      amountCents: cents,
+    };
+    const sig = entrySignature(updated);
+    if (rows.some((r, idx) => idx !== editingIdx && entrySignature(r) === sig)) {
+      setMsg(null);
+      setWarnMsg(`Duplicate blocked: "${updated.description}" (${formatCents(cents)} on ${updated.date}) already exists in this ledger.`);
+      return;
+    }
+    const next = rows.map((r, idx) => (idx === editingIdx ? updated : r));
+    setEditingIdx(null);
+    setEditDraft(null);
+    setWarnMsg(null);
+    setMsg(null);
+    if (viewingSample) {
+      setRows(next);
+      showToast(`Updated "${updated.description}" in sample preview.`);
+      return;
+    }
+    persistRows(next);
+    showToast(`Updated "${updated.description}" (${formatCents(cents)}).`);
   };
 
   const handleDelete = (rowToDelete: IncomeExpenseCsvRow) => {
     const targetIdx = rows.indexOf(rowToDelete);
     if (targetIdx === -1) return;
     const next = rows.filter((_, i) => i !== targetIdx);
+    if (editingIdx === targetIdx) {
+      setEditingIdx(null);
+      setEditDraft(null);
+    } else if (editingIdx !== null && targetIdx < editingIdx) {
+      setEditingIdx(editingIdx - 1);
+    }
+    setWarnMsg(null);
+    setMsg(null);
     if (viewingSample) {
       setRows(next);
-      setMsg(`Removed "${rowToDelete.description}" from sample preview.`);
+      showToast(`Removed "${rowToDelete.description}" from sample preview.`);
       return;
     }
     persistRows(next);
-    setMsg(`Removed "${rowToDelete.description}".`);
+    showToast(`Removed "${rowToDelete.description}".`);
   };
 
   const handleStartBlank = () => {
     persistRows([]);
     setFilterMonth('');
+    setEditingIdx(null);
+    setEditDraft(null);
     setWarnMsg(null);
     setMsg('Started a clean blank expense tracker.');
   };
@@ -199,6 +292,8 @@ export default function ExpenseTrackerWorkbench() {
     setRows(INITIAL_ROWS);
     setViewingSample(true);
     setFilterMonth('');
+    setEditingIdx(null);
+    setEditDraft(null);
     setWarnMsg(null);
     setMsg('Loaded sample preview (saved personal ledger was not overwritten).');
   };
@@ -337,7 +432,7 @@ export default function ExpenseTrackerWorkbench() {
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(145px, 100%), 1fr))', gap: '10px', alignItems: 'end' }}>
           <label className="cf">Date<div className="input-unit"><input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} /></div></label>
           <label className="cf">Type<div className="input-unit"><select value={entryType} onChange={(e) => setEntryType(e.target.value as 'income' | 'expense')}><option value="expense">Expense</option><option value="income">Income</option></select></div></label>
-          <label className="cf">Category label<div className="input-unit"><select value={entryCat} onChange={(e) => setEntryCat(e.target.value)}>{SCHEDULE_C_LABELS.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
+          <label className="cf">Category label<div className="input-unit"><select value={entryCat} onChange={(e) => setEntryCat(e.target.value)}>{(mode === 'trip_expense' ? TRIP_CATEGORIES : SCHEDULE_C_LABELS).map((c) => <option key={c} value={c}>{c}</option>)}</select></div></label>
           <label className="cf">Description<div className="input-unit"><input placeholder="Vendor or client" value={entryDesc} onChange={(e) => setEntryDesc(e.target.value)} /></div></label>
           <label className="cf">Amount ($)<div className="input-unit"><input type="number" step="0.01" min="0" value={entryAmt} onChange={(e) => setEntryAmt(e.target.value)} className="tnum" /></div></label>
           <button type="button" className="btn-forest" onClick={handleAdd}>Add entry</button>
@@ -357,7 +452,35 @@ export default function ExpenseTrackerWorkbench() {
                   <tr><td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>No entries match this mode or month filter.</td></tr>
                 ) : (
                   visibleRows.map((r, i) => {
+                    const rowIdx = rows.indexOf(r);
+                    const isEditing = editingIdx !== null && rowIdx === editingIdx && editDraft !== null;
                     const rowSig = entrySignature(r);
+                    if (isEditing && editDraft) {
+                      return (
+                        <tr key={`edit-${rowIdx}`}>
+                          <td><input type="date" aria-label="Edit entry date" value={editDraft.date} onChange={(e) => setEditDraft({ ...editDraft, date: e.target.value })} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 6px', width: '132px', background: '#FFF' }} /></td>
+                          <td>
+                            <select aria-label="Edit entry type" value={editDraft.type} onChange={(e) => setEditDraft({ ...editDraft, type: e.target.value as 'income' | 'expense' })} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 6px', background: '#FFF' }}>
+                              <option value="expense">Expense</option>
+                              <option value="income">Income</option>
+                            </select>
+                          </td>
+                          <td>
+                            <select aria-label="Edit entry category" value={editDraft.category} onChange={(e) => setEditDraft({ ...editDraft, category: e.target.value })} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 6px', background: '#FFF' }}>
+                              {(mode === 'trip_expense' ? TRIP_CATEGORIES : SCHEDULE_C_LABELS).map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                          </td>
+                          <td><input aria-label="Edit entry description" value={editDraft.description} onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })} style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 8px', width: '100%', minWidth: '120px', background: '#FFF' }} /></td>
+                          <td className="num"><input type="number" step="0.01" min="0" aria-label="Edit entry amount" value={editDraft.amountDollars} onChange={(e) => setEditDraft({ ...editDraft, amountDollars: e.target.value })} className="tnum" style={{ height: '32px', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '0 6px', width: '92px', textAlign: 'right', background: '#FFF' }} /></td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', gap: '6px' }}>
+                              <button type="button" className="btn-forest btn-sm" onClick={saveEdit}>Save</button>
+                              <button type="button" className="btn-white btn-sm" onClick={cancelEdit}>Cancel</button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
                     return (
                       <tr key={`${rowSig}-${i}`} className={newestSig === rowSig && i === 0 ? 'row-new' : undefined}>
                         <td className="tnum">{r.date}</td>
@@ -371,8 +494,11 @@ export default function ExpenseTrackerWorkbench() {
                         <td className="num" style={{ fontWeight: 700, color: r.type === 'income' ? 'var(--ok)' : 'var(--ink)' }}>
                           {r.type === 'expense' ? '-' : '+'}{formatCents(r.amountCents)}
                         </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button type="button" className="btn-white btn-sm" onClick={() => handleDelete(r)}>Remove</button>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', gap: '6px' }}>
+                            <button type="button" className="btn-white btn-sm" onClick={() => startEdit(r)}>Edit</button>
+                            <button type="button" className="btn-white btn-sm" onClick={() => handleDelete(r)}>Remove</button>
+                          </div>
                         </td>
                       </tr>
                     );

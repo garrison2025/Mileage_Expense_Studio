@@ -34,7 +34,15 @@ export default function BookkeepingCalculator() {
     () => allocatePercentages(estimate.breakdown.map((b) => b.monthlyMidCents)),
     [estimate.breakdown]
   );
-  const txSliderVal = Math.min(600, Math.max(10, Math.round(Number(monthlyTransactions) || 0)));
+  const clampInt = (raw: string, min: number, max: number, fallback: number): string => {
+    const n = Math.trunc(Number(raw));
+    if (!Number.isFinite(n)) return String(fallback);
+    return String(Math.min(max, Math.max(min, n)));
+  };
+
+  const effectiveTx = Math.max(0, Math.min(5000, Math.trunc(Number(monthlyTransactions) || 0)));
+  const effectiveCatchUp = Math.max(0, Math.min(36, Math.trunc(Number(catchUpMonths) || 0)));
+  const txSliderVal = Math.min(600, Math.max(10, effectiveTx));
   const txSliderPct = `${Math.min(100, Math.max(0, ((txSliderVal - 10) / 590) * 100))}%`;
   const tierIdx = serviceTier === 'diy_software' ? 0 : serviceTier === 'assisted_bookkeeper' ? 1 : 2;
 
@@ -72,21 +80,21 @@ export default function BookkeepingCalculator() {
               <label className="cf">
                 Monthly transactions
                 <div className="input-unit">
-                  <input type="number" min="10" max="5000" step="10" value={monthlyTransactions} onChange={(e) => setMonthlyTransactions(e.target.value)} className="tnum" />
+                  <input type="number" min="10" max="5000" step="10" value={monthlyTransactions} onChange={(e) => setMonthlyTransactions(e.target.value)} onBlur={() => setMonthlyTransactions((v) => clampInt(v, 10, 5000, 120))} className="tnum" />
                   <span className="unit-suffix">/mo</span>
                 </div>
               </label>
               <label className="cf">
                 Bank &amp; credit accounts
                 <div className="input-unit">
-                  <input type="number" min="1" max="30" value={bankAndCardAccounts} onChange={(e) => setBankAndCardAccounts(e.target.value)} className="tnum" />
+                  <input type="number" min="1" max="30" value={bankAndCardAccounts} onChange={(e) => setBankAndCardAccounts(e.target.value)} onBlur={() => setBankAndCardAccounts((v) => clampInt(v, 1, 30, 1))} className="tnum" />
                   <span className="unit-suffix">accts</span>
                 </div>
               </label>
               <label className="cf">
                 Catch-up / cleanup backlog
                 <div className="input-unit">
-                  <input type="number" min="0" max="36" value={catchUpMonths} onChange={(e) => setCatchUpMonths(e.target.value)} className="tnum" />
+                  <input type="number" min="0" max="36" value={catchUpMonths} onChange={(e) => setCatchUpMonths(e.target.value)} onBlur={() => setCatchUpMonths((v) => clampInt(v, 0, 36, 0))} className="tnum" />
                   <span className="unit-suffix">months</span>
                 </div>
               </label>
@@ -98,7 +106,7 @@ export default function BookkeepingCalculator() {
                 className={`range-wrap ${sliderDragging ? 'is-dragging' : ''}`}
                 style={{ '--slider-pct': txSliderPct } as React.CSSProperties}
               >
-                <span className="range-bubble" aria-hidden="true">{monthlyTransactions || 0} /mo</span>
+                <span className="range-bubble" aria-hidden="true">{effectiveTx} /mo</span>
                 <input
                   type="range"
                   className="range-craft"
@@ -115,7 +123,7 @@ export default function BookkeepingCalculator() {
                   aria-label="Monthly transaction volume slider"
                 />
               </div>
-              <span className="tnum" style={{ fontWeight: 700, color: 'var(--forest)' }}>{monthlyTransactions || 0} /mo</span>
+              <span className="tnum" style={{ fontWeight: 700, color: 'var(--forest)' }}>{effectiveTx} /mo</span>
             </div>
 
             <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
@@ -130,7 +138,7 @@ export default function BookkeepingCalculator() {
               {includePayroll && (
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--t-sm)' }}>
                   Employees:
-                  <input type="number" min="1" max="100" value={payrollEmployees} onChange={(e) => setPayrollEmployees(e.target.value)} style={{ width: '68px', height: '34px', borderRadius: '7px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} className="tnum" />
+                  <input type="number" min="1" max="100" value={payrollEmployees} onChange={(e) => setPayrollEmployees(e.target.value)} onBlur={() => setPayrollEmployees((v) => clampInt(v, 1, 100, 1))} style={{ width: '68px', height: '34px', borderRadius: '7px', border: '1px solid var(--border-input)', padding: '0 8px', background: '#FFF' }} className="tnum" />
                 </label>
               )}
             </div>
@@ -152,7 +160,7 @@ export default function BookkeepingCalculator() {
 
             {estimate.catchUpOneTimeMidCents > 0 && (
               <div className="banner banner-warn">
-                <span>Estimated one-time catch-up ({catchUpMonths} mo): <strong>{formatCents(estimate.catchUpOneTimeMidCents)}</strong></span>
+                <span>Estimated one-time catch-up ({effectiveCatchUp} mo): <strong>{formatCents(estimate.catchUpOneTimeMidCents)}</strong></span>
               </div>
             )}
 

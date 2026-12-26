@@ -54,6 +54,7 @@ export interface IrsEstimateResult {
 
 export interface EmployerEstimateResult {
   status: 'ok' | 'unavailable' | 'invalid_distance';
+  reason?: 'invalid_distance' | 'negative_rate' | 'missing_rate' | 'uncovered_irs_rate';
   mileageCents: Cents | null;
   parkingAllowedCents: Cents;
   totalCents: Cents | null;
@@ -120,7 +121,7 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
       effectiveMiles100: 0,
       roundTripApplied: false,
       errors,
-      employer: { status: 'invalid_distance', mileageCents: null, parkingAllowedCents: 0, totalCents: null },
+      employer: { status: 'invalid_distance', reason: 'invalid_distance', mileageCents: null, parkingAllowedCents: 0, totalCents: null },
       irs: { status: 'invalid_distance', cents: null, rate: null },
       fuel: { status: 'unavailable', reason: 'invalid_distance', cents: null, cashTripWithParkingCents: null },
       sameBasisDeltaExclParkingCents: null,
@@ -139,7 +140,7 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
         table: input.rateTable,
       });
       if (!empIrs) {
-        employer = { status: 'unavailable', mileageCents: null, parkingAllowedCents, totalCents: null, provisional: false, rateLabel: null };
+        employer = { status: 'unavailable', reason: 'uncovered_irs_rate', mileageCents: null, parkingAllowedCents, totalCents: null, provisional: false, rateLabel: null };
       } else {
         const mileageCents = roundHalfUpDiv(BigInt(effectiveMiles100) * BigInt(empIrs.rateCents100), BigInt(HALF_UP_SCALE));
         employer = {
@@ -153,12 +154,11 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
       }
     }
   } else if (input.companyRateDollarsPerMile === null || input.companyRateDollarsPerMile === undefined || input.companyRateDollarsPerMile === '') {
-    employer = { status: 'unavailable', mileageCents: null, parkingAllowedCents, totalCents: null };
+    employer = { status: 'unavailable', reason: 'missing_rate', mileageCents: null, parkingAllowedCents, totalCents: null };
   } else {
     const rateD10000 = rateDollarsToTenThousandths(input.companyRateDollarsPerMile);
     if (rateD10000 < 0) {
-      errors.push('Company rate cannot be negative.');
-      employer = { status: 'unavailable', mileageCents: null, parkingAllowedCents, totalCents: null };
+      employer = { status: 'unavailable', reason: 'negative_rate', mileageCents: null, parkingAllowedCents, totalCents: null };
     } else {
       const mileageCents =
         input.purpose === 'business'

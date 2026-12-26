@@ -500,4 +500,24 @@ describe('Mileage & Expense Studio V4 — Acceptance Cases M01–M22', () => {
     expect(undone.trips.length).toBe(2);
     expect(undone.blockedConflicts).toEqual([{ tripId: 'b22-1', linkedClaimId: 'claim-22' }]);
   });
+
+  it('Negative company rate isolates Employer error without failing distance, IRS, or Fuel calculations', () => {
+    const res = calculateTrip({
+      incurredDate: '2026-07-15',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 100,
+      companyRateDollarsPerMile: -0.5,
+      mpg: 25,
+      gasPriceDollarsPerGallon: 3.5,
+    });
+    expect(res.errors).toEqual([]);
+    expect(res.employer.status).toBe('unavailable');
+    expect(res.employer.reason).toBe('negative_rate');
+    expect(res.employer.totalCents).toBeNull();
+    expect(res.irs.status).toBe('ok');
+    expect(res.irs.cents).toBe(7600);
+    expect(res.fuel.status).toBe('ok');
+    expect(res.fuel.cents).toBe(1400);
+  });
 });

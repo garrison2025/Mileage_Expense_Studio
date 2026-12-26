@@ -57,7 +57,16 @@ export default function TripCalculatorWorkbench() {
   const [sliderDragging, setSliderDragging] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimer = useRef<number | null>(null);
+  const accInnerRef = useRef<HTMLDivElement | null>(null);
+  const segDistBtnRef = useRef<HTMLButtonElement | null>(null);
+  const segOdoBtnRef = useRef<HTMLButtonElement | null>(null);
   const latestCoveredDate = useMemo(() => getLatestCoveredDate(), []);
+
+  useEffect(() => {
+    if (accInnerRef.current) {
+      accInnerRef.current.inert = !accOpen;
+    }
+  }, [accOpen]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -307,37 +316,44 @@ export default function TripCalculatorWorkbench() {
     }
   };
 
+  const hasDistanceErr = quickCalc.errors.length > 0;
+  const hasNegativeRate = !hasDistanceErr && quickCalc.employer.reason === 'negative_rate';
+
   const sameBasisText = useMemo(() => {
-    if (quickCalc.errors.length > 0) return 'Fix the distance input above to compare all three estimates.';
+    if (hasDistanceErr) return 'Fix the distance input above to compare all three estimates.';
+    if (hasNegativeRate) return 'Employer estimate paused because company rate is negative. IRS and fuel estimates stay active.';
     if (quickCalc.fuel.status === 'unavailable') return 'Fuel paused because MPG is 0. Employer and IRS estimates stay active.';
-    const empBase = quickCalc.employer.mileageCents ?? 0;
+    if (quickCalc.employer.status !== 'ok' || quickCalc.employer.mileageCents === null) {
+      return 'Employer estimate unavailable. IRS and fuel estimates remain independent.';
+    }
+    const empBase = quickCalc.employer.mileageCents;
     const fuel = quickCalc.fuel.cents ?? 0;
     const diff = empBase - fuel;
     return `Same-basis excluding parking: Employer ${formatCents(empBase)} vs. fuel ${formatCents(fuel)} (${diff >= 0 ? '+' : ''}${formatCents(diff)}).`;
-  }, [quickCalc]);
+  }, [quickCalc, hasDistanceErr, hasNegativeRate]);
 
   const sliderVal = inputMode === 'odometer'
     ? Math.min(500, Math.max(0, Math.round(quickCalc.effectiveMiles100 / 100)))
     : Math.min(500, Math.max(0, Math.round(Number(miles) || 0)));
   const sliderPct = `${Math.min(100, Math.max(0, (sliderVal / 500) * 100))}%`;
 
-  const animEmployerCents = useAnimatedCents(quickCalc.errors.length ? null : quickCalc.employer.totalCents);
-  const animIrsCents = useAnimatedCents(quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? null : quickCalc.irs.cents);
-  const animFuelCents = useAnimatedCents(quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? null : quickCalc.fuel.cents);
+  const animEmployerCents = useAnimatedCents(hasDistanceErr || quickCalc.employer.status !== 'ok' ? null : quickCalc.employer.totalCents);
+  const animIrsCents = useAnimatedCents(hasDistanceErr || quickCalc.irs.status !== 'ok' ? null : quickCalc.irs.cents);
+  const animFuelCents = useAnimatedCents(hasDistanceErr || quickCalc.fuel.status !== 'ok' ? null : quickCalc.fuel.cents);
   const animLedgerEmployer = useAnimatedCents(summary.employerTotalCents);
   const animLedgerIrs = useAnimatedCents(summary.irsTotalCents);
 
   const compareBars = useMemo(() => {
-    const emp = quickCalc.errors.length ? 0 : Math.max(0, quickCalc.employer.totalCents ?? 0);
-    const irs = quickCalc.errors.length || quickCalc.irs.status !== 'ok' ? 0 : Math.max(0, quickCalc.irs.cents ?? 0);
-    const fuel = quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? 0 : Math.max(0, quickCalc.fuel.cents ?? 0);
+    const emp = hasDistanceErr || quickCalc.employer.status !== 'ok' ? 0 : Math.max(0, quickCalc.employer.totalCents ?? 0);
+    const irs = hasDistanceErr || quickCalc.irs.status !== 'ok' ? 0 : Math.max(0, quickCalc.irs.cents ?? 0);
+    const fuel = hasDistanceErr || quickCalc.fuel.status !== 'ok' ? 0 : Math.max(0, quickCalc.fuel.cents ?? 0);
     const maxVal = Math.max(emp, irs, fuel, 1);
     return {
       empPct: emp > 0 ? Math.max(4, Math.round((emp / maxVal) * 100)) : 0,
       irsPct: irs > 0 ? Math.max(4, Math.round((irs / maxVal) * 100)) : 0,
       fuelPct: fuel > 0 ? Math.max(4, Math.round((fuel / maxVal) * 100)) : 0,
     };
-  }, [quickCalc]);
+  }, [quickCalc, hasDistanceErr]);
 
   return (
     <>
@@ -397,13 +413,36 @@ export default function TripCalculatorWorkbench() {
 
             <div className="seg-sliding" data-index={inputMode === 'odometer' ? '1' : '0'} role="group" aria-label="Distance input method" style={{ marginBottom: '14px' }}>
               <div className="seg-thumb" aria-hidden="true" />
-              <button type="button" aria-pressed={inputMode === 'distance'} onClick={() => setInputMode('distance')}>Trip distance</button>
               <button
+                ref={segDistBtnRef}
+                type="button"
+                aria-pressed={inputMode === 'distance'}
+                onClick={() => setInputMode('distance')}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setInputMode('odometer');
+                    setRoundTrip(false);
+                    segOdoBtnRef.current?.focus();
+                  }
+                }}
+              >
+                Trip distance
+              </button>
+              <button
+                ref={segOdoBtnRef}
                 type="button"
                 aria-pressed={inputMode === 'odometer'}
                 onClick={() => {
                   setInputMode('odometer');
                   setRoundTrip(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setInputMode('distance');
+                    segDistBtnRef.current?.focus();
+                  }
                 }}
               >
                 Odometer
@@ -530,27 +569,27 @@ export default function TripCalculatorWorkbench() {
                   </svg>
                 </span>
               </button>
-              <div className={`acc-collapse ${accOpen ? 'is-open' : ''}`}>
-                <div className="acc-collapse-inner">
+              <div className={`acc-collapse ${accOpen ? 'is-open' : ''}`} aria-hidden={!accOpen}>
+                <div ref={accInnerRef} className="acc-collapse-inner">
                   <div className="acc-body">
                     <div className="cf">
                       <label htmlFor="cPark">Parking and tolls</label>
                       <div className="input-unit">
-                        <input id="cPark" type="number" step="0.01" min="0" value={parking} onChange={(e) => setParking(e.target.value)} className="tnum" />
+                        <input id="cPark" type="number" step="0.01" min="0" tabIndex={accOpen ? undefined : -1} value={parking} onChange={(e) => setParking(e.target.value)} className="tnum" />
                         <span className="unit-suffix">$</span>
                       </div>
                     </div>
                     <div className="cf">
                       <label htmlFor="cMpg">Vehicle MPG</label>
                       <div className="input-unit">
-                        <input id="cMpg" type="number" step="0.1" min="0" value={mpg} onChange={(e) => setMpg(e.target.value)} className="tnum" />
+                        <input id="cMpg" type="number" step="0.1" min="0" tabIndex={accOpen ? undefined : -1} value={mpg} onChange={(e) => setMpg(e.target.value)} className="tnum" />
                         <span className="unit-suffix">MPG</span>
                       </div>
                     </div>
                     <div className="cf">
                       <label htmlFor="cGas">Gas price</label>
                       <div className="input-unit">
-                        <input id="cGas" type="number" step="0.001" min="0" value={gasPrice} onChange={(e) => setGasPrice(e.target.value)} className="tnum" />
+                        <input id="cGas" type="number" step="0.001" min="0" tabIndex={accOpen ? undefined : -1} value={gasPrice} onChange={(e) => setGasPrice(e.target.value)} className="tnum" />
                         <span className="unit-suffix">$/gal</span>
                       </div>
                     </div>
@@ -558,6 +597,7 @@ export default function TripCalculatorWorkbench() {
                       <label style={{ display: 'inline-flex', gap: '7px', alignItems: 'center', cursor: inputMode === 'odometer' ? 'not-allowed' : 'pointer' }}>
                         <input
                           type="checkbox"
+                          tabIndex={accOpen ? undefined : -1}
                           checked={roundTrip}
                           disabled={inputMode === 'odometer'}
                           onChange={(e) => setRoundTrip(e.target.checked)}
@@ -571,6 +611,7 @@ export default function TripCalculatorWorkbench() {
                       <label style={{ display: 'inline-flex', gap: '7px', alignItems: 'center', cursor: 'pointer' }}>
                         <input
                           type="checkbox"
+                          tabIndex={accOpen ? undefined : -1}
                           checked={employerUsesIrsRate}
                           onChange={(e) => setEmployerUsesIrsRate(e.target.checked)}
                           style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }}
@@ -582,6 +623,7 @@ export default function TripCalculatorWorkbench() {
                           <span style={{ color: 'var(--muted)' }}>Paid date:</span>
                           <input
                             type="date"
+                            tabIndex={accOpen ? undefined : -1}
                             value={paymentDate}
                             onChange={(e) => setPaymentDate(e.target.value)}
                             aria-label="Reimbursement payment date"
@@ -605,21 +647,23 @@ export default function TripCalculatorWorkbench() {
                   <span className="ans-lbl">Employer</span>
                   {activeMode === 'employer' && <span className="ans-check" aria-hidden="true">✓</span>}
                 </div>
-                <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length ? 'is-err' : ''}`}>
-                  {quickCalc.errors.length ? 'Check input' : formatCents(animEmployerCents)}
+                <div key={`e-${pulseKey}`} className={`ans-val val-pulse ${hasDistanceErr || hasNegativeRate || quickCalc.employer.status !== 'ok' ? 'is-err' : ''}`}>
+                  {hasDistanceErr ? 'Check input' : hasNegativeRate ? 'Invalid rate' : quickCalc.employer.status !== 'ok' ? 'Unavailable' : formatCents(animEmployerCents)}
                 </div>
                 <div className="ans-sub">
-                  {quickCalc.errors.length > 0
+                  {hasDistanceErr
                     ? 'Fix distance input'
-                    : purpose !== 'business'
-                      ? 'Business trips only'
-                      : employerUsesIrsRate
-                        ? quickCalc.employer.provisional
-                          ? 'Provisional IRS rate (enter paid date)'
-                          : quickCalc.employer.rateLabel
-                            ? `IRS ref · ${quickCalc.employer.rateLabel}`
-                            : 'IRS rate unavailable'
-                        : 'Claim from your company'}
+                    : hasNegativeRate
+                      ? 'Enter company rate >= $0.00'
+                      : purpose !== 'business'
+                        ? 'Business trips only'
+                        : employerUsesIrsRate
+                          ? quickCalc.employer.provisional
+                            ? 'Provisional IRS rate (enter paid date)'
+                            : quickCalc.employer.rateLabel
+                              ? `IRS ref · ${quickCalc.employer.rateLabel}`
+                              : 'IRS rate unavailable'
+                          : 'Claim from your company'}
                 </div>
               </button>
 
@@ -686,11 +730,11 @@ export default function TripCalculatorWorkbench() {
             )}
 
             <div
-              className={`basis-callout ${quickCalc.errors.length > 0 ? 'is-err' : quickCalc.fuel.status === 'unavailable' ? 'is-warn' : ''}`}
+              className={`basis-callout ${hasDistanceErr ? 'is-err' : hasNegativeRate || quickCalc.fuel.status === 'unavailable' ? 'is-warn' : ''}`}
               role="status"
             >
               <div className="basis-callout-main">
-                {quickCalc.errors.length > 0 || quickCalc.fuel.status === 'unavailable' ? (
+                {hasDistanceErr || hasNegativeRate || quickCalc.fuel.status === 'unavailable' ? (
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="10" />
                     <line x1="12" y1="8" x2="12" y2="12" />
