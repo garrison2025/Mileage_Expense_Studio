@@ -6,11 +6,13 @@ import { CONTACT_EMAIL } from '../config/site';
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Privacy</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
-      <p><strong>Local storage by default:</strong> Trips, vehicles, saved routes, expenses, petty cash vouchers, claims, and reimbursement events are stored only in your browser IndexedDB on your device. Clearing browser site data removes this history.</p>
-      <p><strong>Zero third-party font CDNs or tracking scripts:</strong> Webfonts (Fraunces and Plus Jakarta Sans, SIL OFL) are self-hosted directly from this origin under <code>/fonts/</code>. No account signup, server database, or third-party advertising script runs on this site.</p>
-      <p><strong>Private mode:</strong> Opening <a href="/private/" style="color:var(--copper); font-weight:600;">/private/</a> runs strictly in RAM with zero IndexedDB, localStorage, URL parameter, or Service Worker writes.</p>
-      <p><strong>Exports and Google Sheets:</strong> Downloaded CSV, XLSX, PDF, and JSON backup files remain under your control. Uploading an XLSX file to Google Sheets transfers a copy from your device to your Google Drive.</p>
-      <p style="margin-bottom:0; color:var(--muted);">Privacy questions may be sent to <a href={`mailto:${CONTACT_EMAIL}`} style="color:var(--copper); font-weight:600;">{CONTACT_EMAIL}</a> (do not attach personal tax or client documents).</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">Local-only storage in your browser</h2>
+      <p>Trips, vehicles, saved routes, business expenses, petty cash vouchers, reimbursement claims, and payout events are stored exclusively inside your browser IndexedDB workspace on your own device. None of these records are transmitted to, stored on, or indexed by a remote application server. Clearing browser site data or selecting the reset control inside My Logs permanently removes this local history from your device, so keep periodic JSON, CSV, or XLSX backups of any records you need to retain for payroll or tax filing.</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">Zero tracking, third-party CDNs, or server uploads</h2>
+      <p>Webfonts (Fraunces and Plus Jakarta Sans, licensed under the SIL Open Font License) are self-hosted directly from this origin under <code>/fonts/</code>, preventing external font requests on every page load. No account registration, login cookie, server database, behavioral analytics tracker, or third-party advertising script runs on this site. Static templates downloaded from <code>/downloads/</code> are served directly as public files with no tracking identifiers embedded.</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">Private mode, exports, and privacy inquiries</h2>
+      <p>Opening <a href="/private/" style="color:var(--copper); font-weight:600;">/private/</a> runs strictly in RAM with zero IndexedDB, localStorage, URL parameter, or Service Worker writes, clearing everything when the tab closes. Downloaded CSV, XLSX, PDF, and JSON backup files remain completely under your control; uploading a downloaded XLSX file to Google Sheets or emailing a claim PDF transfers a copy from your device to that external service under its own privacy terms.</p>
+      <p style="margin-bottom:0; color:var(--muted);">Privacy questions may be sent to <a href={`mailto:${CONTACT_EMAIL}`} style="color:var(--copper); font-weight:600;">{CONTACT_EMAIL}</a>. Please never attach personal tax returns, receipts, addresses, or client data.</p>
     </div></div>
   </main>
 </BaseLayout>

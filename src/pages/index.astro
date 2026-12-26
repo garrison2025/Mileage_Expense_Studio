@@ -119,6 +119,7 @@ const templates = [
   preloadHeroImage={true}
   jsonLd={jsonLd}
 >
+  <main>
   <TripCalculatorWorkbench client:load />
 
   <!-- Brilliant-Inspired Interactive Template Stage -->
@@ -271,6 +272,7 @@ const templates = [
       </div>
     </div>
   </section>
+  </main>
 </BaseLayout>
 
 <style is:global>
@@ -318,12 +320,12 @@ const templates = [
   .mes-hero h1 {
     margin: 0;
     font-family: var(--font-serif);
-    font-size: clamp(2.55rem, 4.3vw, 3.8rem);
+    font-size: clamp(2.25rem, 3.85vw, 3.35rem);
     font-weight: 600;
     line-height: 1.03;
     letter-spacing: -0.032em;
     color: var(--forest);
-    max-width: 11.5ch;
+    max-width: 14.5ch;
   }
   .mes-hero-copy {
     margin: 16px 0 0;

@@ -18,7 +18,8 @@ const jsonLd = {
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Contact</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
-      <p style="margin-top:0;">Found a calculation edge case, spreadsheet export issue, or IRS rate update that needs review?</p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">How to reach us or report an issue</h2>
+      <p>Found a calculation edge case, spreadsheet formula issue, mobile layout bug, or new IRS mileage rate notice that needs review? You can contact the maintainer directly by email or open a reproducible issue on the public repository tracker below. We review rate-table updates after official IRS announcements and prioritize reproducible arithmetic or export defects.</p>
       <p>
         <strong>Email:</strong>{' '}
         <a href={`mailto:${CONTACT_EMAIL}`} style="color:var(--copper); font-weight:600;">{CONTACT_EMAIL}</a>
@@ -29,8 +30,11 @@ const jsonLd = {
           github.com/garrison2025/Mileage_Expense_Studio/issues
         </a>
       </p>
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">What to include in a calculation or export report</h2>
+      <p>To help reproduce an issue accurately without accessing your private workspace, include the page route, browser name and version, trip date incurred, distance or odometer readings, company rate, MPG or gas price assumptions, expected rounded cent amount, and observed output. For spreadsheet or PDF export issues, mention whether you opened the file in Microsoft Excel, Google Sheets, LibreOffice Calc, or a PDF viewer.</p>
+      <p>Reports with clear inputs and expected rounded values can be turned directly into automated regression tests so the same edge case does not return in future releases. If you are checking an upcoming IRS standard mileage announcement, please include a link to the official IRS notice page or Internal Revenue Bulletin reference so the effective date range can be verified directly against primary government sources.</p>
       <p style="margin-bottom:0; color:var(--muted);">
-        Please include the trip date, distance or odometer input, expected amount, and observed amount using fictitious sample numbers, and never attach personal tax documents, addresses, or client data.
+        Always substitute fictitious sample numbers when writing an email or public issue, and never attach personal tax returns, home addresses, receipts, employer handbooks, or client records. Please note that we cannot provide individualized tax, legal, accounting, or payroll advice.
       </p>
     </div></div>
   </main>

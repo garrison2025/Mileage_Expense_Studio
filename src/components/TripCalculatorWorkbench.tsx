@@ -368,9 +368,9 @@ export default function TripCalculatorWorkbench() {
         <div className="mes-hero-veil" aria-hidden="true" />
         <div className="mes-hero-inner" data-layout-group="page" data-layout-region="hero">
           <div className="mes-hero-intro hero-enter-1">
-            <h1 data-type-role="display">Price every work trip, three ways</h1>
+            <h1 data-type-role="display">Mileage reimbursement calculator</h1>
             <p className="mes-hero-copy">
-              Compare employer reimbursement, the 2026 IRS mileage estimate, and fuel cost side by side. Pick one answer and never add them.
+              Price every work trip, three ways: compare employer reimbursement, the 2026 IRS mileage estimate, and fuel cost side by side. Pick one answer and never add them.
             </p>
           </div>
 
@@ -813,7 +813,7 @@ export default function TripCalculatorWorkbench() {
         </div>
       </div>
 
-      <main className="shell" data-layout-group="page" data-layout-region="main">
+      <div className="shell" data-layout-group="page" data-layout-region="main">
         {/* 4 Bespoke 3D Illustrated Tool Cards */}
         <section className="tool-cards" aria-label="Core studio tools">
           <a className="t-card is-current" href="/">
@@ -1042,7 +1042,7 @@ export default function TripCalculatorWorkbench() {
             </aside>
           </div>
         </section>
-      </main>
+      </div>
 
       <div className="mobile-save-bar">
         <div>
