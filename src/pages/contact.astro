@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT_EMAIL } from '../config/site';
 ---
 <BaseLayout title="Contact | Mileage & Expense Studio" description="Contact and bug reporting information for Mileage & Expense Studio." canonicalPath="/contact/">
   <main class="shell" data-layout-group="page" data-layout-region="main">
@@ -7,10 +8,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
       <p style="margin-top:0;">Found a calculation edge case, spreadsheet export issue, or IRS rate update that needs review?</p>
       <p>
-        Open a report on the project's GitHub issue tracker:{' '}
+        <strong>Email:</strong>{' '}
+        <a href={`mailto:${CONTACT_EMAIL}`} style="color:var(--copper); font-weight:600;">{CONTACT_EMAIL}</a>
+      </p>
+      <p>
+        <strong>Issue tracker:</strong>{' '}
         <a href="https://github.com/garrison2025/Mileage_Expense_Studio/issues" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">
           github.com/garrison2025/Mileage_Expense_Studio/issues
-        </a>.
+        </a>
       </p>
       <p style="margin-bottom:0; color:var(--muted);">
         Please include the trip date, distance or odometer input, expected amount, and observed amount using fictitious sample numbers, and never attach personal tax documents, addresses, or client data.

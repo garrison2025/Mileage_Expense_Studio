@@ -45,15 +45,15 @@ jobs:
         run: |
           python3 tools/standard/seo_audit.py \
             --site-dir dist \
-            --base-url https://mileage-expense-studio.pages.dev \
-            --policy-json tests/policies/indexation-policy.preview.json \
+            --base-url https://mileageexpense.com \
+            --policy-json tests/policies/indexation-policy.production.json \
             --output release-evidence/seo.json \
             --fail-on error || { cat release-evidence/seo.json; exit 1; }
       - name: Gate 2/7 — GEO offline contract audit (geo_audit.py)
         run: |
           python3 tools/standard/geo_audit.py \
             --site-dir dist \
-            --base-url https://mileage-expense-studio.pages.dev \
+            --base-url https://mileageexpense.com \
             --contract tests/geo-contract.json \
             --output release-evidence/geo.json || { cat release-evidence/geo.json; exit 1; }
       - name: Gate 3/7 — Golden calculation verification (validate_calculation_cases.py)

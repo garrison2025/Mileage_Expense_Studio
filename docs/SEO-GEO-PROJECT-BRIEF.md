@@ -1,7 +1,8 @@
 # SEO & GEO Project Brief — Mileage & Expense Studio V4
 
 - **Primary Market / Language**: US (`en-US`)
-- **Domain**: Pending (do NOT recommend buying until proactive acceptance audit passes; `BUILD-INTAKE.md`)
+- **Domain**: `https://mileageexpense.com` (production connected 2026-12-26; preview `mileage-expense-studio.pages.dev` remains `X-Robots-Tag: noindex, nofollow`)
+- **Contact**: `contact@mileageexpense.com`
 - **Hosting / Rendering**: GitHub + Cloudflare Pages, static pre-rendered HTML (SSG) for all public routes with crawlable initial content and no-JS fallback
 - **Source Snapshot**: User-provided Semrush US snapshot dated 2026-12-20 (historical observation; not guaranteed rankings)
 - **Analytics**: Cloudflare Web Analytics + Google Search Console (default baseline). GA4 **OFF** (`N/A`).

@@ -1,6 +1,8 @@
 # Cloudflare Pages Deployment Guide
 
 ## Build Settings (USD 0 Free Tier)
+- **Production domain**: `https://mileageexpense.com` (preview host `https://mileage-expense-studio.pages.dev` remains isolated with `X-Robots-Tag: noindex, nofollow`)
+- **Contact email**: `contact@mileageexpense.com`
 - **Repository**: `https://github.com/garrison2025/Mileage_Expense_Studio`
 - **Production branch**: `main`
 - **Framework preset**: `Astro`

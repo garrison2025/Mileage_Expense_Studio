@@ -75,9 +75,8 @@ const routes = [
   ['dist/changelog/index.html', '/changelog/', false],
 ];
 
-const siteConfigText = fs.readFileSync('src/config/site.ts', 'utf8');
-const isPreviewDefault = !process.env.PUBLIC_SITE_ORIGIN && /\.pages\.dev/i.test(siteConfigText);
-const expectedOrigin = (process.env.PUBLIC_SITE_ORIGIN || 'https://mileage-expense-studio.pages.dev').replace(/\/+$/, '');
+const expectedOrigin = (process.env.PUBLIC_SITE_ORIGIN || 'https://mileageexpense.com').replace(/\/+$/, '');
+const isPreviewDefault = /\.pages\.dev$/i.test(new URL(expectedOrigin).hostname);
 
 const titles = new Set();
 for (const [file, route, expectNoindex] of routes) {

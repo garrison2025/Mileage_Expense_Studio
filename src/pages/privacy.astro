@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT_EMAIL } from '../config/site';
 ---
 <BaseLayout title="Privacy | Mileage & Expense Studio" description="How Mileage & Expense Studio keeps trips, claims, and exports strictly local to your browser." canonicalPath="/privacy/">
   <main class="shell" data-layout-group="page" data-layout-region="main">
@@ -9,6 +10,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <p><strong>Zero third-party font CDNs or tracking scripts:</strong> Webfonts (Fraunces and Plus Jakarta Sans, SIL OFL) are self-hosted directly from this origin under <code>/fonts/</code>. No account signup, server database, or third-party advertising script runs on this site.</p>
       <p><strong>Private mode:</strong> Opening <a href="/private/" style="color:var(--copper); font-weight:600;">/private/</a> runs strictly in RAM with zero IndexedDB, localStorage, URL parameter, or Service Worker writes.</p>
       <p><strong>Exports and Google Sheets:</strong> Downloaded CSV, XLSX, PDF, and JSON backup files remain under your control. Uploading an XLSX file to Google Sheets transfers a copy from your device to your Google Drive.</p>
+      <p style="margin-bottom:0; color:var(--muted);">Privacy questions may be sent to <a href={`mailto:${CONTACT_EMAIL}`} style="color:var(--copper); font-weight:600;">{CONTACT_EMAIL}</a> (do not attach personal tax or client documents).</p>
     </div></div>
   </main>
 </BaseLayout>

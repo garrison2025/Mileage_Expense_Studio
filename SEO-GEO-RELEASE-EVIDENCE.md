@@ -2,7 +2,9 @@
 
 Date: 2026-12-26  
 Locale: `en-US` (single-language approved scope; copy separated in `src/i18n/en-US.json`; decision documented in `docs/LANGUAGE-DECISION.md`)  
-Preview URL: `https://mileage-expense-studio.pages.dev/` (strict `noindex, nofollow` & `Disallow: /` until custom domain connected)
+Production URL: `https://mileageexpense.com/` (indexation enabled for 14 public routes; `/my-logs/` and `/private/` remain `noindex, follow`)  
+Preview URL: `https://mileage-expense-studio.pages.dev/` (strict `X-Robots-Tag: noindex, nofollow` via `public/_headers`)  
+Contact: `contact@mileageexpense.com`
 
 ## Release State Summary (`RELEASE-STATE-CONTRACT.md`)
 

@@ -11,7 +11,9 @@
  * (in Cloudflare Pages environment variables or directly as the default below).
  */
 export const SITE_ORIGIN = (
-  import.meta.env.PUBLIC_SITE_ORIGIN || 'https://mileage-expense-studio.pages.dev'
+  import.meta.env.PUBLIC_SITE_ORIGIN || 'https://mileageexpense.com'
 ).replace(/\/+$/, '');
+
+export const CONTACT_EMAIL = 'contact@mileageexpense.com';
 
 export const IS_PREVIEW_HOST = /\.pages\.dev$/i.test(new URL(SITE_ORIGIN).hostname);

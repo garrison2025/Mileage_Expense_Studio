@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       production_url:
-        description: Full HTTPS production origin (e.g. https://yourdomain.com)
+        description: Full HTTPS production origin (e.g. https://mileageexpense.com)
         required: true
+        default: https://mileageexpense.com
         type: string
       expected_sha:
         description: Full 40-char source commit SHA deployed by Cloudflare Pages

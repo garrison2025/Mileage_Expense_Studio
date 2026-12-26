@@ -5,7 +5,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.3.1 (2026-12-26)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.4.0 (2026-12-26)</h2>
+      <ul>
+        <li>Launched on the production custom domain <code>https://mileageexpense.com</code> with public search indexation enabled (<code>robots.txt</code>, <code>sitemap.xml</code>, canonicals, and <code>llms.txt</code>).</li>
+        <li>Preserved strict <code>X-Robots-Tag: noindex, nofollow</code> isolation on the preview host (<code>mileage-expense-studio.pages.dev</code>) and kept <code>/my-logs/</code> and <code>/private/</code> excluded from indexing.</li>
+        <li>Published direct email contact (<a href="mailto:contact@mileageexpense.com" style="color:var(--copper); font-weight:600;">contact@mileageexpense.com</a>) on Contact and Privacy pages alongside the GitHub issue tracker.</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.3.1 (2026-12-26)</h2>
       <ul>
         <li>Completed four rounds of functional, accessibility, export-security, and edge-case QA: isolated negative company rate and gas price warnings, added inline editing across Expense Tracker and Petty Cash logs, fixed collapsed accordion Tab focus traps, added keyboard arrow support on segmented toggles, and enforced the excluded-trip confirmation gate on Claim Form XLSX exports.</li>
         <li>Hardened Annual Vehicle Report CSV exports against formula injection, unified UTC month-end clamping, blocked 0-mile trip saves, separated red validation alerts from green success banners, tightened all 8 tool page <code>&lt;title&gt;</code> tags to ≤ 60 characters, and expanded automated unit tests to 45/45 passing.</li>

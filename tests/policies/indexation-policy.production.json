@@ -1,9 +1,37 @@
 {
   "mode": "production",
   "required_routes": [
-    "/"
+    "/",
+    "/irs-mileage-log-template/",
+    "/mileage-reimbursement-form/",
+    "/business-expense-tracker/",
+    "/irs-mileage-rate/",
+    "/petty-cash-log-template/",
+    "/california-mileage-reimbursement/",
+    "/bookkeeping-price-calculator/",
+    "/about/",
+    "/contact/",
+    "/privacy/",
+    "/terms/",
+    "/methodology/",
+    "/changelog/",
+    "/my-logs/",
+    "/private/"
   ],
   "indexable_routes": [
-    "/"
+    "/",
+    "/irs-mileage-log-template/",
+    "/mileage-reimbursement-form/",
+    "/business-expense-tracker/",
+    "/irs-mileage-rate/",
+    "/petty-cash-log-template/",
+    "/california-mileage-reimbursement/",
+    "/bookkeeping-price-calculator/",
+    "/about/",
+    "/contact/",
+    "/privacy/",
+    "/terms/",
+    "/methodology/",
+    "/changelog/"
   ]
 }
