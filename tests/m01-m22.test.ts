@@ -520,4 +520,23 @@ describe('Mileage & Expense Studio V4 — Acceptance Cases M01–M22', () => {
     expect(res.fuel.status).toBe('ok');
     expect(res.fuel.cents).toBe(1400);
   });
+
+  it('Negative gas price returns fuel gas_price_required without marking MPG or distance invalid', () => {
+    const res = calculateTrip({
+      incurredDate: '2026-07-15',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 100,
+      companyRateDollarsPerMile: 0.5,
+      mpg: 25,
+      gasPriceDollarsPerGallon: -3.5,
+    });
+    expect(res.errors).toEqual([]);
+    expect(res.employer.status).toBe('ok');
+    expect(res.employer.totalCents).toBe(5000);
+    expect(res.irs.status).toBe('ok');
+    expect(res.irs.cents).toBe(7600);
+    expect(res.fuel.status).toBe('unavailable');
+    expect(res.fuel.reason).toBe('gas_price_required');
+  });
 });

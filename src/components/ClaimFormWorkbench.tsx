@@ -445,6 +445,10 @@ export default function ClaimFormWorkbench() {
   };
 
   const handleExportXlsx = async () => {
+    if (excludedCount > 0 && !confirmExcluded) {
+      showError(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before exporting.`);
+      return;
+    }
     setExporting('xlsx');
     try {
       const { buildClaimFormWorkbook } = await import('../core/exporters/xlsx');

@@ -24,7 +24,7 @@
         {
           "url": "https://mileage-expense-studio.pages.dev/methodology/",
           "claim": "Three independent fixed-point calculations (employer reimbursement, IRS 2026 estimate, fuel cost) never summed together.",
-          "method": "Integer USD cents, 0.01 mi fixed-point arithmetic, half-up per-trip rounding verified by 36 automated unit tests and independent golden cases.",
+          "method": "Integer USD cents, 0.01 mi fixed-point arithmetic, half-up per-trip rounding verified by 45 automated unit tests and independent golden cases.",
           "source_version": "IRS rate table v2026.2 (checked 2026-12-25)",
           "limitations": "Recordkeeping estimate only; not tax advice, audit protection, or employer approval.",
           "license": "Project original",

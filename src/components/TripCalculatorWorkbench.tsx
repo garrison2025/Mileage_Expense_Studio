@@ -55,7 +55,7 @@ export default function TripCalculatorWorkbench() {
   const [addedConfirm, setAddedConfirm] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [sliderDragging, setSliderDragging] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const saveTimer = useRef<number | null>(null);
   const accInnerRef = useRef<HTMLDivElement | null>(null);
   const segDistBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -68,9 +68,9 @@ export default function TripCalculatorWorkbench() {
     }
   }, [accOpen]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
+  const showToast = (text: string, tone: 'ok' | 'error' = 'ok') => {
+    setToast({ text, tone });
+    window.setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), 2400);
   };
 
   // Honor ?period=2025 | 2026-h1 | 2026-h2 presets from /irs-mileage-rate/
@@ -199,7 +199,11 @@ export default function TripCalculatorWorkbench() {
 
   const handleAddTrip = () => {
     if (quickCalc.errors.length > 0) {
-      showToast(quickCalc.errors[0]);
+      showToast(quickCalc.errors[0], 'error');
+      return;
+    }
+    if (quickCalc.effectiveMiles100 <= 0) {
+      showToast('Enter a trip distance above 0 miles before adding to your log.', 'error');
       return;
     }
     const id = `trip-${Date.now()}`;
@@ -261,7 +265,7 @@ export default function TripCalculatorWorkbench() {
   const handleDeleteTrip = (tripId: string) => {
     const target = trips.find((t) => t.tripId === tripId);
     if (target?.linkedClaimId) {
-      showToast(`Blocked: trip is linked to submitted claim ${target.linkedClaimId}. Void the unpaid claim first.`);
+      showToast(`Blocked: trip is linked to submitted claim ${target.linkedClaimId}. Void the unpaid claim first.`, 'error');
       return;
     }
     const next = trips.filter((t) => t.tripId !== tripId);
@@ -312,16 +316,18 @@ export default function TripCalculatorWorkbench() {
       window.setTimeout(() => setCopiedSummary(false), 1600);
       showToast('Copied 3-mode trip summary to clipboard.');
     } catch {
-      showToast('Clipboard unavailable in this browser context.');
+      showToast('Clipboard unavailable in this browser context.', 'error');
     }
   };
 
   const hasDistanceErr = quickCalc.errors.length > 0;
   const hasNegativeRate = !hasDistanceErr && quickCalc.employer.reason === 'negative_rate';
+  const isGasPriceInvalid = !hasDistanceErr && quickCalc.fuel.status === 'unavailable' && quickCalc.fuel.reason === 'gas_price_required';
 
   const sameBasisText = useMemo(() => {
     if (hasDistanceErr) return 'Fix the distance input above to compare all three estimates.';
     if (hasNegativeRate) return 'Employer estimate paused because company rate is negative. IRS and fuel estimates stay active.';
+    if (isGasPriceInvalid) return 'Fuel paused because gas price is negative or blank. Employer and IRS estimates stay active.';
     if (quickCalc.fuel.status === 'unavailable') return 'Fuel paused because MPG is 0. Employer and IRS estimates stay active.';
     if (quickCalc.employer.status !== 'ok' || quickCalc.employer.mileageCents === null) {
       return 'Employer estimate unavailable. IRS and fuel estimates remain independent.';
@@ -330,7 +336,7 @@ export default function TripCalculatorWorkbench() {
     const fuel = quickCalc.fuel.cents ?? 0;
     const diff = empBase - fuel;
     return `Same-basis excluding parking: Employer ${formatCents(empBase)} vs. fuel ${formatCents(fuel)} (${diff >= 0 ? '+' : ''}${formatCents(diff)}).`;
-  }, [quickCalc, hasDistanceErr, hasNegativeRate]);
+  }, [quickCalc, hasDistanceErr, hasNegativeRate, isGasPriceInvalid]);
 
   const sliderVal = inputMode === 'odometer'
     ? Math.min(500, Math.max(0, Math.round(quickCalc.effectiveMiles100 / 100)))
@@ -692,13 +698,13 @@ export default function TripCalculatorWorkbench() {
                   {activeMode === 'fuel' && <span className="ans-check" aria-hidden="true">✓</span>}
                 </div>
                 <div key={`f-${pulseKey}`} className={`ans-val val-pulse ${quickCalc.errors.length || quickCalc.fuel.status !== 'ok' ? 'is-err' : ''}`}>
-                  {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? 'MPG req.' : formatCents(animFuelCents)}
+                  {quickCalc.errors.length ? 'Check input' : quickCalc.fuel.status === 'unavailable' ? (isGasPriceInvalid ? 'Invalid gas' : 'MPG req.') : formatCents(animFuelCents)}
                 </div>
                 <div className="ans-sub">
                   {quickCalc.errors.length > 0
                     ? 'Fix distance input'
                     : quickCalc.fuel.status === 'unavailable'
-                      ? 'Enter MPG above 0'
+                      ? (isGasPriceInvalid ? 'Enter gas price >= $0.00' : 'Enter MPG above 0')
                       : `Gasoline only · ${mpg} MPG`}
                 </div>
               </button>
@@ -990,11 +996,13 @@ export default function TripCalculatorWorkbench() {
                 </div>
                 <div className={`insp-row ${activeMode === 'fuel' ? 'active' : ''}`}>
                   <div><strong>Fuel cost estimate</strong><small>All valid miles, excl. parking</small></div>
-                  <span className="insp-num">{summary.fuelTotalCents === null ? 'MPG req.' : formatCents(summary.fuelTotalCents)}</span>
+                  <span className="insp-num">{summary.fuelTotalCents === null ? (isGasPriceInvalid ? 'Invalid gas' : 'MPG req.') : formatCents(summary.fuelTotalCents)}</span>
                 </div>
                 <div className="note-box">
                   {summary.sameBasisBusinessDeltaCents === null
-                    ? 'Fuel paused because MPG is 0. Employer and IRS totals remain valid.'
+                    ? (isGasPriceInvalid
+                        ? 'Fuel paused because gas price is negative or blank. Employer and IRS totals remain valid.'
+                        : 'Fuel paused because MPG is 0. Employer and IRS totals remain valid.')
                     : `Same-basis business miles excluding parking: Employer (${formatCents(summary.employerTotalCents - summary.employerParkingCents)}) minus fuel (${formatCents(summary.businessFuelCents)}) = ${formatCents(summary.sameBasisBusinessDeltaCents)}. Never summed.`}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '4px' }}>
@@ -1047,11 +1055,19 @@ export default function TripCalculatorWorkbench() {
       </div>
 
       {toast && (
-        <div className="toast" role="status">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2CE8C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-          <span>{toast}</span>
+        <div className="toast" role={toast.tone === 'error' ? 'alert' : 'status'}>
+          {toast.tone === 'error' ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2CE8C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          )}
+          <span>{toast.text}</span>
         </div>
       )}
     </>

@@ -116,6 +116,55 @@ export function exportExpenseTrackerCsv(rows: IncomeExpenseCsvRow[], mileageEsti
   return `${UTF8_BOM}${header}\r\n${body.join('\r\n')}\r\n${summary}\r\n`;
 }
 
+export interface AnnualVehicleCsvRow {
+  vehicleId: string;
+  tripCount: number;
+  businessMiles100: number;
+  medicalMiles100: number;
+  charityMiles100: number;
+  commuteMiles100: number;
+  personalMiles100: number;
+  recordedSubtotal100: number;
+  businessSharePct: number;
+  odometerSpan100: number | null;
+  unclassifiedGapMiles100: number;
+  irsEstimateCents: number;
+}
+
+export function exportAnnualVehicleReportCsv(rows: AnnualVehicleCsvRow[]): string {
+  const header = [
+    'Vehicle',
+    'Trips',
+    'Business (mi)',
+    'Medical (mi)',
+    'Charity (mi)',
+    'Commute (mi)',
+    'Personal (mi)',
+    'Recorded Subtotal (mi)',
+    'Business %',
+    'Odo Span (mi)',
+    'Unclassified Gap (mi)',
+    'IRS Estimate ($)',
+  ].join(',');
+  const lines = rows.map((r) =>
+    [
+      csvCell(r.vehicleId),
+      r.tripCount,
+      formatMiles(r.businessMiles100),
+      formatMiles(r.medicalMiles100),
+      formatMiles(r.charityMiles100),
+      formatMiles(r.commuteMiles100),
+      formatMiles(r.personalMiles100),
+      formatMiles(r.recordedSubtotal100),
+      `${r.businessSharePct}%`,
+      r.odometerSpan100 !== null ? formatMiles(r.odometerSpan100) : '',
+      formatMiles(r.unclassifiedGapMiles100),
+      (r.irsEstimateCents / 100).toFixed(2),
+    ].join(',')
+  );
+  return `${UTF8_BOM}${header}\r\n${lines.join('\r\n')}\r\n`;
+}
+
 export function triggerTextDownload(filename: string, content: string, mime = 'text/csv;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

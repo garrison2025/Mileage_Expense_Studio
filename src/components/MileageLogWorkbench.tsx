@@ -17,7 +17,7 @@ import {
   type VehicleProfile,
   type WorkspaceState,
 } from '../core/browser-workspace';
-import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
+import { exportAnnualVehicleReportCsv, exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
 import { triggerBinaryDownload } from '../core/exporters/download';
 import {
   auditOdometerByVehicle,
@@ -129,6 +129,17 @@ export default function MileageLogWorkbench() {
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [lastBatchId, setLastBatchId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const showStatus = (text: string) => {
+    setErrMsg(null);
+    setStatusMsg(text);
+  };
+
+  const showError = (text: string) => {
+    setStatusMsg(null);
+    setErrMsg(text);
+  };
   const [exporting, setExporting] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [tabConflict, setTabConflict] = useState<string | null>(null);
@@ -283,11 +294,11 @@ export default function MileageLogWorkbench() {
     if (!lastBatchId) return;
     const res = undoImportBatch(trips, lastBatchId);
     if (!res.ok) {
-      setStatusMsg(`Undo blocked: ${res.blockedConflicts.length} trip(s) linked to submitted claims (${res.blockedConflicts.map((c) => c.linkedClaimId).join(', ')}).`);
+      showError(`Undo blocked: ${res.blockedConflicts.length} trip(s) linked to submitted claims (${res.blockedConflicts.map((c) => c.linkedClaimId).join(', ')}).`);
       return;
     }
     persistTripsSlice(res.trips);
-    setStatusMsg(`Undid import batch: removed ${res.removedCount} row(s).`);
+    showStatus(`Undid import batch: removed ${res.removedCount} row(s).`);
     setLastBatchId(null);
   };
 
@@ -367,7 +378,7 @@ export default function MileageLogWorkbench() {
     const alias = newVehAlias.trim();
     if (!alias) return;
     if (vehicles.some((v) => v.alias.toLowerCase() === alias.toLowerCase())) {
-      setStatusMsg(`Vehicle "${alias}" already exists.`);
+      showError(`Vehicle "${alias}" already exists.`);
       return;
     }
     const next: VehicleProfile = {
@@ -378,14 +389,14 @@ export default function MileageLogWorkbench() {
     };
     persistTripsSlice(trips, routes, [...vehicles, next], !viewingSample);
     setNewVehAlias('');
-    setStatusMsg(`Added vehicle profile "${alias}".`);
+    showStatus(`Added vehicle profile "${alias}".`);
   };
 
   const handleAddRoute = () => {
     const name = newRouteName.trim();
     const miles = Number(newRouteMiles);
     if (!name || !Number.isFinite(miles) || miles <= 0) {
-      setStatusMsg('Enter a route name and positive one-way distance.');
+      showError('Enter a route name and positive one-way distance.');
       return;
     }
     const next: SavedRoute = {
@@ -444,36 +455,22 @@ export default function MileageLogWorkbench() {
   };
 
   const handleExportVehicleReportCsv = () => {
-    const header = 'Vehicle,Trips,Business (mi),Medical (mi),Charity (mi),Commute (mi),Personal (mi),Recorded Subtotal (mi),Business %,Odo Span (mi),Unclassified Gap (mi),IRS Estimate ($)';
-    const rows = annualReport.map((r) =>
-      [
-        `"${r.vehicleId.replace(/"/g, '""')}"`,
-        r.tripCount,
-        formatMiles(r.businessMiles100),
-        formatMiles(r.medicalMiles100),
-        formatMiles(r.charityMiles100),
-        formatMiles(r.commuteMiles100),
-        formatMiles(r.personalMiles100),
-        formatMiles(r.recordedSubtotal100),
-        `${r.businessSharePct}%`,
-        r.odometerSpan100 !== null ? formatMiles(r.odometerSpan100) : '',
-        formatMiles(r.unclassifiedGapMiles100),
-        (r.irsEstimateCents / 100).toFixed(2),
-      ].join(',')
+    triggerTextDownload(
+      `annual-vehicle-report-${filterYear === 'ALL' ? 'all' : filterYear}.csv`,
+      exportAnnualVehicleReportCsv(annualReport)
     );
-    triggerTextDownload(`annual-vehicle-report-${filterYear === 'ALL' ? 'all' : filterYear}.csv`, `\uFEFF${header}\r\n${rows.join('\r\n')}\r\n`);
-    setStatusMsg('Downloaded Annual Vehicle Mileage Report CSV.');
+    showStatus('Downloaded Annual Vehicle Mileage Report CSV.');
   };
 
   const updateTripField = (id: string, patch: Partial<TripRecord>) => {
     const target = trips.find((t) => t.tripId === id);
     if (target?.linkedClaimId) {
-      setStatusMsg(`Edit blocked: "${target.route}" is locked to claim ${target.linkedClaimId}. Void the unpaid claim first.`);
+      showError(`Edit blocked: "${target.route}" is locked to claim ${target.linkedClaimId}. Void the unpaid claim first.`);
       return;
     }
     if (viewingSample) {
       setTrips(trips.map((t) => (t.tripId === id ? { ...t, ...patch } : t)));
-      setStatusMsg('Sample preview updated in memory only. Add a row or import CSV to start saving your own log.');
+      showStatus('Sample preview updated in memory only. Add a row or import CSV to start saving your own log.');
       return;
     }
     persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, ...patch, revision: t.revision + 1 } : t)));
@@ -481,17 +478,17 @@ export default function MileageLogWorkbench() {
 
   const handleDeleteTripRow = (trip: TripRecord) => {
     if (trip.linkedClaimId) {
-      setStatusMsg(`Delete blocked: "${trip.route}" is linked to claim ${trip.linkedClaimId}. Void the unpaid claim first.`);
+      showError(`Delete blocked: "${trip.route}" is linked to claim ${trip.linkedClaimId}. Void the unpaid claim first.`);
       return;
     }
     const next = trips.filter((t) => t.tripId !== trip.tripId);
     if (viewingSample) {
       setTrips(next);
-      setStatusMsg(`Removed "${trip.route}" from sample preview.`);
+      showStatus(`Removed "${trip.route}" from sample preview.`);
       return;
     }
     persistTripsSlice(next);
-    setStatusMsg(`Removed trip "${trip.route}".`);
+    showStatus(`Removed trip "${trip.route}".`);
   };
 
   const totalMiles = filteredTrips.reduce((acc, t) => acc + (t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0) ? 0 : t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100), 0);
@@ -528,6 +525,7 @@ export default function MileageLogWorkbench() {
           <button type="button" className="btn-white btn-sm" onClick={() => persistTripsSlice([])}>Start blank log</button>
         </div>
       )}
+      {errMsg && <div className="banner banner-err" role="alert">{errMsg}</div>}
       {statusMsg && <div className="banner banner-ok" role="status">{statusMsg}</div>}
 
       {/* Unified Plausible-Style Mileage Log KPI Strip */}
@@ -851,10 +849,10 @@ export default function MileageLogWorkbench() {
                 },
                 ...base,
               ]);
-              setStatusMsg(viewingSample ? 'Started your personal log with a new trip row.' : 'Added a new trip row.');
+              showStatus(viewingSample ? 'Started your personal log with a new trip row.' : 'Added a new trip row.');
             }}
           >
-            Add blank row
+            Add trip row
           </button>
         </div>
         <div className="table-wrap">
@@ -880,6 +878,20 @@ export default function MileageLogWorkbench() {
                   const isBad = t.inputMode === 'odometer' && (t.odometerEnd100 ?? 0) < (t.odometerStart100 ?? 0);
                   const isLocked = Boolean(t.linkedClaimId);
                   const effectiveMiles100 = t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100;
+                  const missingRoute = !t.route.trim();
+                  const zeroMiles = !isBad && effectiveMiles100 <= 0;
+                  const isIncomplete = !isBad && !isLocked && (missingRoute || zeroMiles);
+                  const statusLabel = isBad
+                    ? 'Odometer rollback'
+                    : isLocked
+                      ? `Claimed (${t.linkedClaimId})`
+                      : missingRoute && zeroMiles
+                        ? 'Missing route & miles'
+                        : missingRoute
+                          ? 'Missing route'
+                          : zeroMiles
+                            ? 'Enter miles > 0'
+                            : 'Ready';
                   const vehicleChoices = [...new Set([...vehicles.map((v) => v.alias), t.vehicleId])];
                   return (
                     <tr key={t.tripId} className={isBad ? 'has-err' : ''}>
@@ -979,8 +991,8 @@ export default function MileageLogWorkbench() {
                           style={{ width: '74px', textAlign: 'right', border: '1px solid var(--border-input)', borderRadius: '6px', padding: '3px 6px', fontSize: 'var(--t-sm)', background: '#FFF' }}
                         />
                       </td>
-                      <td style={{ fontSize: 'var(--t-sm)', color: isBad ? 'var(--err)' : 'var(--forest)', fontWeight: 600 }}>
-                        {isBad ? 'Odometer rollback' : t.linkedClaimId ? `Claimed (${t.linkedClaimId})` : 'Ready'}
+                      <td style={{ fontSize: 'var(--t-sm)', color: isBad ? 'var(--err)' : isIncomplete ? 'var(--warn)' : 'var(--forest)', fontWeight: 600 }}>
+                        {statusLabel}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <button

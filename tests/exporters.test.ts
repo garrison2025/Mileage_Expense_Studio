@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { exportExpenseTrackerCsv, exportMileageLogCsv, UTF8_BOM } from '../src/core/exporters/csv';
+import { exportAnnualVehicleReportCsv, exportExpenseTrackerCsv, exportMileageLogCsv, UTF8_BOM } from '../src/core/exporters/csv';
 import { buildExpensePdf, buildMileagePdf } from '../src/core/exporters/pdf';
 import { buildClaimFormWorkbook, buildExpenseWorkbook, buildMileageLogWorkbook } from '../src/core/exporters/xlsx';
 import type { TripRecord } from '../src/core/ledger';
@@ -278,5 +278,27 @@ describe('Exporters — CSV, XLSX (formulas), and PDF (US Letter / A4)', () => {
     });
     const tightPdf = await PDFDocument.load(tightPdfBytes);
     expect(tightPdf.getPageCount()).toBeGreaterThanOrEqual(2);
+  });
+
+  it('exportAnnualVehicleReportCsv includes UTF-8 BOM and neutralizes formula injection in vehicle names', () => {
+    const csv = exportAnnualVehicleReportCsv([
+      {
+        vehicleId: "=cmd|' /C calc'!A0",
+        tripCount: 2,
+        businessMiles100: 10000,
+        medicalMiles100: 0,
+        charityMiles100: 0,
+        commuteMiles100: 0,
+        personalMiles100: 0,
+        recordedSubtotal100: 10000,
+        businessSharePct: 100,
+        odometerSpan100: 10000,
+        unclassifiedGapMiles100: 0,
+        irsEstimateCents: 7600,
+      },
+    ]);
+    expect(csv.startsWith(UTF8_BOM)).toBe(true);
+    expect(csv).toContain("'=cmd|' /C calc'!A0");
+    expect(csv).toContain('76.00');
   });
 });
