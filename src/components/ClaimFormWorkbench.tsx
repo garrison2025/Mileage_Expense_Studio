@@ -52,6 +52,17 @@ export default function ClaimFormWorkbench() {
   const [payInput, setPayInput] = useState('20.00');
   const [refundInput, setRefundInput] = useState('5.00');
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const showSuccess = (text: string) => {
+    setErrMsg(null);
+    setMsg(text);
+  };
+
+  const showError = (text: string) => {
+    setMsg(null);
+    setErrMsg(text);
+  };
 
   useEffect(() => {
     setDraftClaimId(createClaimId());
@@ -86,7 +97,7 @@ export default function ClaimFormWorkbench() {
     setClaims(loaded.claims);
     setEvents(loaded.reimbursements);
     setTabConflict(null);
-    setMsg('Reloaded latest trips and claims from the other tab.');
+    showSuccess('Reloaded latest trips and claims from the other tab.');
   };
 
   const persistState = (
@@ -192,17 +203,46 @@ export default function ClaimFormWorkbench() {
     ? Math.max(0, Math.min(100, Math.round((reconciliation.netPaidCents / targetBasisCents) * 100)))
     : 0;
 
+  const bindTripsToClaim = (claimId: string): { nextTrips: TripRecord[]; boundCount: number } => {
+    const selectedSet = new Set(selectedBusinessTrips.map((t) => t.tripId));
+    const nextTrips: TripRecord[] = trips.map((t) => {
+      if (selectedSet.has(t.tripId)) {
+        const snap = calculateTrip({
+          incurredDate: t.incurredDate,
+          purpose: t.purpose,
+          inputMode: t.inputMode,
+          miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
+          roundTrip: t.roundTrip,
+          odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
+          odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
+        });
+        return {
+          ...t,
+          linkedClaimId: claimId,
+          frozenRateCents100: t.frozenRateCents100 ?? snap.irs.rate?.rateCents100 ?? null,
+          frozenRateLabel: t.frozenRateLabel ?? snap.irs.rate?.label ?? null,
+          revision: t.revision + 1,
+        };
+      }
+      if (t.linkedClaimId === claimId) {
+        return { ...t, linkedClaimId: null, revision: t.revision + 1 };
+      }
+      return t;
+    });
+    return { nextTrips, boundCount: selectedSet.size };
+  };
+
   const ensureRealDataAndExclusions = () => {
     if (viewingSample) {
-      setMsg('You are viewing sample trips. Add your own trips in the Calculator or Mileage log first, or click "Use sample trips as local draft" above to test claim persistence.');
+      showError('You are viewing sample trips. Add your own trips in the Calculator or Mileage log first, or click "Use sample trips as local draft" above to test claim persistence.');
       return false;
     }
     if (excludedCount > 0 && !confirmExcluded) {
-      setMsg(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before submitting or exporting.`);
+      showError(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before submitting or exporting.`);
       return false;
     }
     if (selectedBusinessTrips.length === 0) {
-      setMsg('Select at least one unclaimed business trip for this claim.');
+      showError('Select at least one unclaimed business trip for this claim.');
       return false;
     }
     return true;
@@ -221,7 +261,7 @@ export default function ClaimFormWorkbench() {
         .then(setWs)
         .catch(() => {});
     }
-    setMsg('Copied sample trips into your local browser workspace. You can now submit claims and record payouts.');
+    showSuccess('Copied sample trips into your local browser workspace. You can now submit claims and record payouts.');
   };
 
   const toggleTrip = (tripId: string) => {
@@ -234,7 +274,7 @@ export default function ClaimFormWorkbench() {
     if (approvedInput.trim() !== '') {
       const parsedApproved = Math.round(Number(approvedInput) * 100);
       if (!Number.isFinite(parsedApproved) || parsedApproved < 0 || parsedApproved > claimedTotalCents) {
-        setMsg('Approved amount must be between $0.00 and the claimed amount (A).');
+        showError('Approved amount must be between $0.00 and the claimed amount (A).');
         return;
       }
       nextApproved = parsedApproved;
@@ -251,83 +291,62 @@ export default function ClaimFormWorkbench() {
       createdAt: effectiveActiveClaim.createdAt || new Date().toISOString().slice(0, 10),
     };
 
-    const selectedSet = new Set(selectedBusinessTrips.map((t) => t.tripId));
-    // Bind linkedClaimId & freeze historical rate snapshot on claimed trips
-    const nextTrips: TripRecord[] = trips.map((t) => {
-      if (selectedSet.has(t.tripId)) {
-        const snap = calculateTrip({
-          incurredDate: t.incurredDate,
-          purpose: t.purpose,
-          inputMode: t.inputMode,
-          miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-          roundTrip: t.roundTrip,
-          odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-          odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        });
-        return {
-          ...t,
-          linkedClaimId: stableId,
-          frozenRateCents100: t.frozenRateCents100 ?? snap.irs.rate?.rateCents100 ?? null,
-          frozenRateLabel: t.frozenRateLabel ?? snap.irs.rate?.label ?? null,
-          revision: t.revision + 1,
-        };
-      }
-      if (t.linkedClaimId === stableId) {
-        return { ...t, linkedClaimId: null, revision: t.revision + 1 };
-      }
-      return t;
-    });
-
+    const { nextTrips, boundCount } = bindTripsToClaim(stableId);
     const nextClaims = [submitted, ...claims.filter((c) => c.claimId !== stableId)];
     setDraftMode(false);
     persistState(nextClaims, events, nextTrips);
-    setMsg(`Self-recorded claim ${stableId} marked submitted (${formatCents(submitted.claimedCents)}) and linked to ${selectedSet.size} trip(s). This tool does not submit to your employer.`);
+    showSuccess(`Self-recorded claim ${stableId} marked submitted (${formatCents(submitted.claimedCents)}) and linked to ${boundCount} trip(s). This tool does not submit to your employer.`);
   };
 
   const handleNewDraft = () => {
     setDraftClaimId(createClaimId());
     setDraftMode(true);
     setApprovedInput('');
-    setMsg('Started a new draft claim. Unclaimed business trips in this period are ready for selection.');
+    showSuccess('Started a new draft claim. Unclaimed business trips in this period are ready for selection.');
   };
 
   const handleRecordApproval = () => {
     if (viewingSample) {
-      setMsg('Log real trips first (or adopt the sample as local draft) before recording approval.');
+      showError('Log real trips first (or adopt the sample as local draft) before recording approval.');
       return;
     }
     if (approvedInput.trim() === '') {
-      setMsg('Enter an approved dollar amount (blank approval is treated as pending review, not $0).');
+      showError('Enter an approved dollar amount (blank approval is treated as pending review, not $0).');
       return;
     }
     const cents = Math.round(Number(approvedInput) * 100);
     if (!Number.isFinite(cents) || cents < 0 || cents > effectiveActiveClaim.claimedCents) {
-      setMsg('Approved amount must be between $0.00 and the claimed amount (A).');
+      showError('Approved amount must be between $0.00 and the claimed amount (A).');
       return;
     }
+    const claimExists = claims.some((c) => c.claimId === effectiveActiveClaim.claimId);
     const updated: ClaimRecord = {
       ...effectiveActiveClaim,
       status: 'approved',
       approvedCents: cents,
       revision: effectiveActiveClaim.revision + 1,
     };
+    const nextTrips = claimExists ? trips : bindTripsToClaim(updated.claimId).nextTrips;
     const nextClaims = [updated, ...claims.filter((c) => c.claimId !== updated.claimId)];
     setDraftMode(false);
-    persistState(nextClaims, events);
-    setMsg(`Recorded approved amount: ${formatCents(cents)}.`);
+    persistState(nextClaims, events, nextTrips);
+    showSuccess(`Recorded approved amount: ${formatCents(cents)}.`);
   };
 
   const handleAddPayment = () => {
     if (viewingSample) {
-      setMsg('Log real trips first (or adopt the sample as local draft) before recording a payout.');
+      showError('Log real trips first (or adopt the sample as local draft) before recording a payout.');
       return;
     }
     const cents = Math.round(Number(payInput) * 100);
     if (!Number.isFinite(cents) || cents <= 0) {
-      setMsg('Payment amount must be greater than $0.00.');
+      showError('Payment amount must be greater than $0.00.');
       return;
     }
-    const claimForEvent = effectiveActiveClaim;
+    const claimExists = claims.some((c) => c.claimId === effectiveActiveClaim.claimId);
+    const claimForEvent: ClaimRecord = !claimExists && effectiveActiveClaim.status === 'draft'
+      ? { ...effectiveActiveClaim, status: 'submitted', revision: effectiveActiveClaim.revision + 1 }
+      : effectiveActiveClaim;
     const ev: ReimbursementEvent = {
       eventId: `pay-${Date.now()}`,
       claimId: claimForEvent.claimId,
@@ -338,20 +357,20 @@ export default function ClaimFormWorkbench() {
     };
     const res = recordReimbursementEvent(events, ev);
     if (!res.ok) {
-      setMsg(res.error ?? 'Could not record payment.');
+      showError(res.error ?? 'Could not record payment.');
       return;
     }
-    const claimExists = claims.some((c) => c.claimId === claimForEvent.claimId);
+    const nextTrips = claimExists ? trips : bindTripsToClaim(claimForEvent.claimId).nextTrips;
     const nextClaims = claimExists ? claims : [claimForEvent, ...claims];
     setDraftMode(false);
-    persistState(nextClaims, res.events);
-    setMsg(`Recorded confirmed payout of ${formatCents(cents)} against ${claimForEvent.claimId}.`);
+    persistState(nextClaims, res.events, nextTrips);
+    showSuccess(`Recorded confirmed payout of ${formatCents(cents)} against ${claimForEvent.claimId}.`);
   };
 
   const handleAddRefund = () => {
     const originalPay = activeEvents.find((e) => e.type === 'payment');
     if (!originalPay) {
-      setMsg('Cannot record a refund before a payment exists on this claim.');
+      showError('Cannot record a refund before a payment exists on this claim.');
       return;
     }
     const cents = Math.round(Number(refundInput) * 100);
@@ -365,17 +384,17 @@ export default function ClaimFormWorkbench() {
       idempotencyKey: `idem-ref-${Date.now()}`,
     });
     if (!res.ok) {
-      setMsg(res.error ?? 'Refund rejected.');
+      showError(res.error ?? 'Refund rejected.');
       return;
     }
     persistState(claims, res.events);
-    setMsg(`Recorded refund of ${formatCents(cents)} against payment ${originalPay.eventId}.`);
+    showSuccess(`Recorded refund of ${formatCents(cents)} against payment ${originalPay.eventId}.`);
   };
 
   const handleVoid = () => {
     const res = voidUnpaidClaim(claims, events, effectiveActiveClaim.claimId);
     if (!res.ok) {
-      setMsg(res.error ?? 'Cannot void claim.');
+      showError(res.error ?? 'Cannot void claim.');
       return;
     }
     // Release linkedClaimId on trips tied to the voided claim
@@ -385,12 +404,12 @@ export default function ClaimFormWorkbench() {
         : t
     );
     persistState(res.claims, events, nextTrips);
-    setMsg('Unpaid claim voided and linked trips released for future claims.');
+    showSuccess('Unpaid claim voided and linked trips released for future claims.');
   };
 
   const handleExportPdf = async () => {
     if (excludedCount > 0 && !confirmExcluded) {
-      setMsg(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before exporting.`);
+      showError(`Please check the confirmation box acknowledging ${excludedCount} excluded non-business or invalid trip(s) before exporting.`);
       return;
     }
     setExporting('pdf');
@@ -419,7 +438,7 @@ export default function ClaimFormWorkbench() {
         ],
       });
       triggerBinaryDownload(`mileage-reimbursement-form-${paper.toLowerCase()}.pdf`, bytes, 'application/pdf');
-      setMsg(`Downloaded filled ${paper} PDF with signature block.`);
+      showSuccess(`Downloaded filled ${paper} PDF with signature block.`);
     } finally {
       setExporting(null);
     }
@@ -442,7 +461,7 @@ export default function ClaimFormWorkbench() {
         netPaidCents: reconciliation.netPaidCents,
       });
       triggerBinaryDownload('mileage-reimbursement-form-filled.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      setMsg('Downloaded filled XLSX reimbursement form with signature date and attachment notes.');
+      showSuccess('Downloaded filled XLSX reimbursement form with signature date and attachment notes.');
     } finally {
       setExporting(null);
     }
@@ -465,6 +484,7 @@ export default function ClaimFormWorkbench() {
           <button type="button" className="btn-white btn-sm" onClick={handleAdoptSampleTrips}>Use sample trips as local draft</button>
         </div>
       )}
+      {errMsg && <div className="banner banner-err" role="alert">{errMsg}</div>}
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
       {excludedCount > 0 && (
         <div className="banner banner-warn" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -531,7 +551,7 @@ export default function ClaimFormWorkbench() {
                 onClick={() => {
                   setFromDate('');
                   setToDate('');
-                  setMsg('Cleared period filter to include all trip dates.');
+                  showSuccess('Cleared period filter to include all trip dates.');
                 }}
               >
                 All dates
@@ -565,9 +585,15 @@ export default function ClaimFormWorkbench() {
         <div className="panel-top">
           <strong>Self-recorded approval and payment ledger</strong>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            ID: {effectiveActiveClaim.claimId} · Status: {reconciliation.status.replace('_', ' ')}
+            ID: {effectiveActiveClaim.claimId} · {effectiveActiveClaim.status === 'draft' ? 'Draft (not yet submitted)' : `Status: ${reconciliation.status.replace('_', ' ')}`}
           </span>
         </div>
+        {errMsg && (
+          <div className="banner banner-err" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }} role="alert">
+            <span>{errMsg}</span>
+            <button type="button" className="btn-white btn-sm" onClick={() => setErrMsg(null)}>Dismiss</button>
+          </div>
+        )}
         <div className="panel-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="button" className="btn-forest btn-sm" onClick={handleConfirmSubmitted}>Mark submitted</button>

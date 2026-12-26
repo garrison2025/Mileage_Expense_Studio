@@ -337,7 +337,7 @@ export default function MileageLogWorkbench() {
     const [yStr, mStr] = copyTargetMonth.split('-');
     const year = Number(yStr) || 2026;
     const month = Number(mStr) || 8;
-    const maxDayInMonth = new Date(year, month, 0).getDate();
+    const maxDayInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const requestedDay = Math.max(1, Math.min(31, Number(copyTargetDay) || 1));
     const clampedDay = Math.min(requestedDay, maxDayInMonth);
     const targetDate = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;

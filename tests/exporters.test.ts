@@ -186,4 +186,97 @@ describe('Exporters — CSV, XLSX (formulas), and PDF (US Letter / A4)', () => {
     const parsedPdf = await PDFDocument.load(pdfBytes);
     expect(parsedPdf.getPageCount()).toBe(1);
   });
+
+  it('CSV and XLSX export formula-sanitized Client and Project columns, format Approved Amount (B), and paginate 6-line PDF summary + signature cleanly', async () => {
+    const metaTrips: TripRecord[] = [
+      {
+        tripId: 'cp-1',
+        vehicleId: 'Camry Hybrid',
+        incurredDate: '2026-07-02',
+        route: 'Client HQ',
+        client: '=HYPERLINK("https://evil.example")',
+        project: 'Q3 Audit',
+        purpose: 'business',
+        inputMode: 'total',
+        miles100: 4000,
+        parkingTollsCents: 0,
+        revision: 1,
+      },
+    ];
+
+    const csv = exportMileageLogCsv(metaTrips, { companyRate: 0.5 });
+    const headerLine = csv.replace(UTF8_BOM, '').split('\r\n')[0];
+    expect(headerLine.endsWith(',Client,Project')).toBe(true);
+    expect(csv).toContain("'=HYPERLINK(");
+    expect(csv).toContain('Q3 Audit');
+
+    const logBuf = await buildMileageLogWorkbook(metaTrips, { companyRate: 0.5 });
+    const logWb = new ExcelJS.Workbook();
+    await logWb.xlsx.load(logBuf);
+    const logWs = logWb.getWorksheet('Mileage Log')!;
+    expect(logWs.getCell('K1').value).toBe('Client');
+    expect(logWs.getCell('L1').value).toBe('Project');
+    expect(logWs.getCell('K2').value).toBe("'=HYPERLINK(\"https://evil.example\")");
+    expect(logWs.getCell('L2').value).toBe('Q3 Audit');
+    expect((logWs.getCell('H2').value as { formula?: string }).formula).toContain('ROUND');
+    expect((logWs.getCell('J2').value as { formula?: string }).formula).toContain('ROUND');
+
+    const claimBuf = await buildClaimFormWorkbook({
+      company: 'Acme Corp',
+      employee: 'Jordan Lee',
+      trips: metaTrips,
+      companyRate: 0.5,
+      approvedCents: 1850,
+      netPaidCents: 1000,
+    });
+    const claimWb = new ExcelJS.Workbook();
+    await claimWb.xlsx.load(claimBuf);
+    const claimWs = claimWb.getWorksheet('Reimbursement Claim')!;
+    // 1 trip at row 8 -> last = 8, tr = 9, Approved Amount (B) at row 11
+    expect(claimWs.getCell('A11').value).toBe('Approved Amount (B)');
+    expect(claimWs.getCell('B11').value).toBe(18.5);
+    expect(claimWs.getCell('B11').numFmt).toBe('$#,##0.00');
+
+    const pendingBuf = await buildClaimFormWorkbook({
+      company: 'Acme Corp',
+      employee: 'Jordan Lee',
+      trips: metaTrips,
+      companyRate: 0.5,
+      approvedCents: null,
+      netPaidCents: 0,
+    });
+    const pendingWb = new ExcelJS.Workbook();
+    await pendingWb.xlsx.load(pendingBuf);
+    const pendingWs = pendingWb.getWorksheet('Reimbursement Claim')!;
+    expect(pendingWs.getCell('B11').value).toBe('Pending review');
+
+    // Tightly filled page with 6 summary lines + signature block must cleanly overflow to a second page
+    const tightTrips: TripRecord[] = Array.from({ length: 28 }, (_, i) => ({
+      tripId: `tight-${i}`,
+      vehicleId: 'Camry',
+      incurredDate: '2026-07-01',
+      route: `Tight Row #${i + 1}`,
+      purpose: 'business',
+      inputMode: 'total',
+      miles100: 1000,
+      parkingTollsCents: 0,
+      revision: 1,
+    }));
+    const tightPdfBytes = await buildMileagePdf({
+      title: 'Tight Signature Pagination Check',
+      paper: 'LETTER',
+      trips: tightTrips,
+      includeSignature: true,
+      summaryLines: [
+        ['Line 1', '100.00 mi'],
+        ['Line 2', '$50.00'],
+        ['Line 3', '$76.00'],
+        ['Line 4', '$14.00'],
+        ['Line 5', '$0.00'],
+        ['Line 6', '$50.00'],
+      ],
+    });
+    const tightPdf = await PDFDocument.load(tightPdfBytes);
+    expect(tightPdf.getPageCount()).toBeGreaterThanOrEqual(2);
+  });
 });

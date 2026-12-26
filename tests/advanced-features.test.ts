@@ -5,6 +5,7 @@ import {
   buildAnnualVehicleReport,
   filterTripsByCriteria,
   previewBatchDateShift,
+  shiftDateToMonth,
 } from '../src/core/advanced-ledger';
 import { estimateBookkeepingPrice } from '../src/core/bookkeeping-estimator';
 import { buildPettyCashPdf } from '../src/core/exporters/pdf';
@@ -84,6 +85,27 @@ describe('Advanced P1/P2 features — batch shift, quarterly/client filter, annu
     expect(res.clampedDateCount).toBe(1);
     expect(res.items[0].newDate).toBe('2026-02-28');
     expect(res.items[0].dateClampedNote).toContain('28 days');
+  });
+
+  it('shiftDateToMonth uses UTC month-end clamping across leap years, non-leap years, and 30-day months', () => {
+    expect(shiftDateToMonth('2026-01-31', '2028-02')).toEqual({
+      date: '2028-02-29',
+      clamped: true,
+      maxDay: 29,
+      originalDay: 31,
+    });
+    expect(shiftDateToMonth('2026-01-31', '2026-02')).toEqual({
+      date: '2026-02-28',
+      clamped: true,
+      maxDay: 28,
+      originalDay: 31,
+    });
+    expect(shiftDateToMonth('2026-01-31', '2026-04')).toEqual({
+      date: '2026-04-30',
+      clamped: true,
+      maxDay: 30,
+      originalDay: 31,
+    });
   });
 
   it('filterTripsByCriteria filters cleanly by quarter, client, and project', () => {

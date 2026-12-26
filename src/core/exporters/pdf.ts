@@ -154,18 +154,18 @@ export async function buildMileagePdf(options: {
   }
 
   // Totals / summary + atomic signature block (never split across pages)
-  const neededHeight = (options.includeSignature ? 115 : 58);
+  const summaryLines = options.summaryLines ?? [
+    ['Total Miles', formatMiles(milesTotal100)],
+    ['Employer Claim Total (A)', formatCents(empTotalCents)],
+    ['IRS Mileage Estimate (separate)', formatCents(irsTotalCents)],
+  ];
+  const neededHeight = 44 + summaryLines.length * 14 + (options.includeSignature ? 48 : 0);
   if (y - neededHeight < margin) {
     page = pdf.addPage([width, height]);
     y = height - margin;
   }
 
   y -= 12;
-  const summaryLines = options.summaryLines ?? [
-    ['Total Miles', formatMiles(milesTotal100)],
-    ['Employer Claim Total (A)', formatCents(empTotalCents)],
-    ['IRS Mileage Estimate (separate)', formatCents(irsTotalCents)],
-  ];
   for (const [k, v] of summaryLines) {
     page.drawText(sanitizePdfText(`${k}: ${v}`), { x: margin, y: y - 10, size: 9, font: fontBold, color: forest });
     y -= 14;

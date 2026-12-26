@@ -81,6 +81,8 @@ export async function buildMileageLogWorkbook(
     { header: 'Employer Total ($)', key: 'employer', width: 18 },
     { header: 'IRS Rate ($/mi)', key: 'irsRate', width: 16 },
     { header: 'IRS Estimate ($)', key: 'irsEst', width: 16 },
+    { header: 'Client', key: 'client', width: 20 },
+    { header: 'Project', key: 'project', width: 20 },
   ];
   ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163A2B' } };
@@ -121,6 +123,8 @@ export async function buildMileageLogWorkbook(
       } else {
         row.getCell(9).value = 'UNCOVERED';
       }
+      row.getCell(11).value = safeText(t.client);
+      row.getCell(12).value = safeText(t.project);
     } else {
       row.getCell(7).value = companyRate;
     }
@@ -331,6 +335,9 @@ export async function buildClaimFormWorkbook(options: {
   ws.getRow(tr).getCell(7).numFmt = '$#,##0.00';
 
   ws.getRow(tr + 2).values = ['Approved Amount (B)', options.approvedCents !== undefined && options.approvedCents !== null ? options.approvedCents / 100 : 'Pending review'];
+  if (options.approvedCents !== undefined && options.approvedCents !== null) {
+    ws.getRow(tr + 2).getCell(2).numFmt = '$#,##0.00';
+  }
   ws.getRow(tr + 3).values = ['Net Paid (N)', (options.netPaidCents ?? 0) / 100];
   ws.getRow(tr + 3).getCell(2).numFmt = '$#,##0.00';
   ws.getRow(tr + 5).values = ['Employee Signature: _____________________', '', 'Date: ____________', '', 'Approver Signature: _____________________', '', 'Date: ____________'];

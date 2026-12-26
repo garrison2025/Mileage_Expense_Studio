@@ -23,7 +23,7 @@ export function addLocalDays(dateStr: string, deltaDays: number): string {
 export function shiftDateToMonth(dateStr: string, targetYearMonth: string): { date: string; clamped: boolean; maxDay: number; originalDay: number } {
   const originalDay = Number(dateStr.slice(8, 10)) || 1;
   const [ty, tm] = targetYearMonth.split('-').map(Number);
-  const maxDay = new Date(ty, tm, 0).getDate();
+  const maxDay = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
   const finalDay = Math.min(originalDay, maxDay);
   const date = `${String(ty).padStart(4, '0')}-${String(tm).padStart(2, '0')}-${String(finalDay).padStart(2, '0')}`;
   return { date, clamped: originalDay > maxDay, maxDay, originalDay };

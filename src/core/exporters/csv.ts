@@ -34,6 +34,8 @@ export function exportMileageLogCsv(
     'IRS Rate Period',
     'Fuel Estimate ($)',
     'Status/Errors',
+    'Client',
+    'Project',
   ].join(',');
 
   const lines = trips.map((t) => {
@@ -70,6 +72,8 @@ export function exportMileageLogCsv(
       csvCell(calc.irs.rate?.label ?? 'Uncovered'),
       fuelNum,
       csvCell(calc.errors.join('; ') || 'OK'),
+      csvCell(t.client ?? ''),
+      csvCell(t.project ?? ''),
     ].join(',');
   });
 

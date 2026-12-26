@@ -183,6 +183,11 @@ export default function TripCalculatorWorkbench() {
     [ledgerEvaluated]
   );
 
+  const visibleLedgerEvaluated = useMemo(
+    () => (purposeFilter ? ledgerEvaluated.filter(({ trip }) => trip.purpose === purposeFilter) : ledgerEvaluated),
+    [ledgerEvaluated, purposeFilter]
+  );
+
   const handleAddTrip = () => {
     if (quickCalc.errors.length > 0) {
       showToast(quickCalc.errors[0]);
@@ -802,9 +807,21 @@ export default function TripCalculatorWorkbench() {
             <div className="panel">
               <div className="panel-top">
                 <strong>Trip ledger</strong>
-                <span style={{ color: 'var(--muted)', fontSize: 'var(--t-sm)' }}>
-                  {trips.length} trips · {summary.errorCount} {summary.errorCount === 1 ? 'issue' : 'issues'} ·{' '}
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--t-sm)', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  {purposeFilter
+                    ? `Showing ${visibleLedgerEvaluated.length} of ${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} (${purposeFilter})`
+                    : `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`}{' '}
+                  · {summary.errorCount} {summary.errorCount === 1 ? 'issue' : 'issues'} ·{' '}
                   {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved locally' : saveState === 'error' ? 'Save failed' : 'Ready'}
+                  {purposeFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setPurposeFilter(null)}
+                      style={{ border: 0, background: 'transparent', color: 'var(--copper)', fontWeight: 600, fontSize: 'var(--t-sm)', cursor: 'pointer', padding: 0 }}
+                    >
+                      Show all
+                    </button>
+                  )}
                 </span>
               </div>
               {tabConflict && (
@@ -844,8 +861,21 @@ export default function TripCalculatorWorkbench() {
                           <a href="/irs-mileage-log-template/" style={{ color: 'var(--copper)', fontWeight: 600 }}>paste CSV rows</a>, or load a sample.
                         </td>
                       </tr>
+                    ) : visibleLedgerEvaluated.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: '32px 18px', color: 'var(--muted)' }}>
+                          No {purposeFilter} trips in the current log.{' '}
+                          <button
+                            type="button"
+                            onClick={() => setPurposeFilter(null)}
+                            style={{ border: 0, background: 'transparent', color: 'var(--copper)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                          >
+                            Show all trips
+                          </button>
+                        </td>
+                      </tr>
                     ) : (
-                      ledgerEvaluated.map(({ trip, result }) => {
+                      visibleLedgerEvaluated.map(({ trip, result }) => {
                         const isErr = result.errors.length > 0;
                         const isHl = !isErr && purposeFilter === trip.purpose;
                         const amt = isErr

@@ -263,7 +263,8 @@ body.is-scrolled .site-header {
   padding: 0 22px;
   border-radius: 10px;
   border: 0;
-  background: linear-gradient(180deg, #194736 0%, var(--forest) 100%);
+  background-color: var(--forest);
+  background-image: linear-gradient(180deg, #194736 0%, var(--forest) 100%);
   color: #FFFFFF;
   font-size: var(--t-body);
   font-weight: 600;
@@ -274,7 +275,8 @@ body.is-scrolled .site-header {
   white-space: nowrap;
 }
 .btn-forest:hover:not(:disabled) {
-  background: var(--forest-dark);
+  background-color: var(--forest-dark);
+  background-image: linear-gradient(180deg, #12372A 0%, var(--forest-dark) 100%);
   transform: translateY(-1.5px);
   box-shadow: 0 10px 22px -6px rgba(18, 55, 42, 0.32);
 }
@@ -728,7 +730,8 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   100% { stroke-dashoffset: 0; }
 }
 .btn-forest.is-confirmed {
-  background: linear-gradient(180deg, #1A6B41 0%, var(--ok) 100%);
+  background-color: var(--ok);
+  background-image: linear-gradient(180deg, #1A6B41 0%, var(--ok) 100%);
   box-shadow: 0 6px 18px -4px rgba(22, 101, 52, 0.42);
 }
 .check-draw-path {
