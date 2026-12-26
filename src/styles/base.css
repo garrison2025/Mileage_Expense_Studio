@@ -992,6 +992,27 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
   font-size: var(--t-sm);
   color: var(--muted);
 }
+.brand-mark--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.footer-brand-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--forest);
+}
+.footer-brand-head:hover .brand-mark {
+  transform: rotate(-4deg) scale(1.05);
+  box-shadow: 0 8px 20px rgba(18, 55, 42, 0.28);
+}
+.footer-brand-head:hover .brand-route-path {
+  stroke-dashoffset: -12;
+  stroke: #FFFFFF;
+}
 .footer-title {
   font-family: var(--font-serif);
   font-size: 1.15rem;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mileage-expense-studio-v7';
+const CACHE_NAME = 'mileage-expense-studio-v8';
 const PRECACHE_URLS = [
   '/',
   '/irs-mileage-log-template/',
@@ -9,7 +9,7 @@ const PRECACHE_URLS = [
   '/california-mileage-reimbursement/',
   '/bookkeeping-price-calculator/',
   '/manifest.webmanifest',
-  '/assets/brand-mark.svg',
+  '/assets/brand-mark.svg?v=2',
   '/fonts/fraunces-latin-var.woff2',
   '/fonts/plus-jakarta-sans-latin-var.woff2',
 ];
