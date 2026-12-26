@@ -1,11 +1,30 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_ORIGIN } from '../config/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${SITE_ORIGIN}/changelog/#webpage`,
+  name: 'Changelog — Mileage & Expense Studio',
+  url: `${SITE_ORIGIN}/changelog/`,
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  inLanguage: 'en-US',
+  description: 'Release history, IRS mileage rate verification updates, calculation QA fixes, and browser-local privacy milestones for Mileage & Expense Studio.',
+};
 ---
-<BaseLayout title="Changelog | Mileage & Expense Studio" description="Version history and rate verification updates for Mileage & Expense Studio." canonicalPath="/changelog/">
+<BaseLayout title="Changelog | Mileage & Expense Studio" description="Release history, IRS mileage rate verification updates, calculation QA fixes, and browser-local privacy milestones for Mileage & Expense Studio." canonicalPath="/changelog/" jsonLd={jsonLd}>
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.4.0 (2026-12-26)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.4.1 (2026-12-26)</h2>
+      <ul>
+        <li>Unified brand mark across header, footer, SVG favicon, multi-resolution <code>favicon.ico</code> (16/32/48), and high-resolution PWA/Apple touch icons (<code>?v=2</code>, Service Worker <code>v8</code>).</li>
+        <li>Wrapped full homepage editorial content inside <code>&lt;main&gt;</code>, aligned homepage <code>&lt;h1&gt;</code> (<em>Mileage reimbursement calculator</em>) with <code>&lt;title&gt;</code>, and expanded content depth &amp; <code>&lt;h2&gt;</code> hierarchy across all 14 indexable pages.</li>
+        <li>Added <code>Content-Security-Policy</code> headers, <code>WebPage</code> schema across trust pages, expanded meta descriptions, and refined desktop hero top alignment.</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.4.0 (2026-12-26)</h2>
       <ul>
         <li>Launched on the production custom domain <code>https://mileageexpense.com</code> with public search indexation enabled (<code>robots.txt</code>, <code>sitemap.xml</code>, canonicals, and <code>llms.txt</code>).</li>
         <li>Preserved strict <code>X-Robots-Tag: noindex, nofollow</code> isolation on the preview host (<code>mileage-expense-studio.pages.dev</code>) and kept <code>/my-logs/</code> and <code>/private/</code> excluded from indexing.</li>

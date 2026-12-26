@@ -310,11 +310,12 @@ const templates = [
     padding: 44px 28px 50px;
     display: grid;
     grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas: "intro card" "actions card";
     gap: 20px 48px;
-    align-items: center;
+    align-items: start;
   }
-  .mes-hero-intro { grid-area: intro; align-self: end; }
+  .mes-hero-intro { grid-area: intro; align-self: start; padding-top: 32px; }
   .mes-hero-actions { grid-area: actions; align-self: start; }
 
   .mes-hero h1 {
@@ -928,7 +929,8 @@ const templates = [
     .tpl-tilt-0, .tpl-tilt-1, .tpl-tilt-2, .tpl-tilt-3, .tpl-tilt-4 { transform: none; }
   }
   @media (max-width: 1120px) {
-    .mes-hero-inner { grid-template-columns: 1fr; grid-template-areas: "intro" "card" "actions"; gap: 22px; }
+    .mes-hero-inner { grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "intro" "card" "actions"; gap: 22px; }
+    .mes-hero-intro { padding-top: 0; }
     .hero-primary-cta { display: none; }
     .tool-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .methods-grid { grid-template-columns: 1fr; }

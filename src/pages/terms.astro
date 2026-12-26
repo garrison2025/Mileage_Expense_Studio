@@ -1,7 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_ORIGIN } from '../config/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${SITE_ORIGIN}/terms/#webpage`,
+  name: 'Terms of Use — Mileage & Expense Studio',
+  url: `${SITE_ORIGIN}/terms/`,
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  inLanguage: 'en-US',
+  description: 'Read the informational recordkeeping terms, tax and payroll disclaimers, and local browser backup responsibilities for Mileage & Expense Studio.',
+};
 ---
-<BaseLayout title="Terms of Use | Mileage & Expense Studio" description="Terms and recordkeeping disclaimers for Mileage & Expense Studio." canonicalPath="/terms/">
+<BaseLayout title="Terms of Use | Mileage & Expense Studio" description="Read the informational recordkeeping terms, tax and payroll disclaimers, and local browser backup responsibilities for Mileage & Expense Studio." canonicalPath="/terms/" jsonLd={jsonLd}>
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Terms of use</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">

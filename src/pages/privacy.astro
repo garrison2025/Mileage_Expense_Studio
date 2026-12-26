@@ -1,8 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CONTACT_EMAIL } from '../config/site';
+import { CONTACT_EMAIL, SITE_ORIGIN } from '../config/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${SITE_ORIGIN}/privacy/#webpage`,
+  name: 'Privacy — Mileage & Expense Studio',
+  url: `${SITE_ORIGIN}/privacy/`,
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  inLanguage: 'en-US',
+  description: 'Learn how Mileage & Expense Studio stores trips, claims, and exports locally in your browser IndexedDB with self-hosted fonts and zero tracking scripts.',
+};
 ---
-<BaseLayout title="Privacy | Mileage & Expense Studio" description="How Mileage & Expense Studio keeps trips, claims, and exports strictly local to your browser." canonicalPath="/privacy/">
+<BaseLayout title="Privacy | Mileage & Expense Studio" description="Learn how Mileage & Expense Studio stores trips, claims, and exports locally in your browser IndexedDB with self-hosted fonts and zero tracking scripts." canonicalPath="/privacy/" jsonLd={jsonLd}>
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Privacy</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:72ch;">
