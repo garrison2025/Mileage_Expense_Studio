@@ -1,15 +1,81 @@
 {
   "schemaVersion": 1,
-  "version": "2026.2",
+  "version": "2026.3",
   "unit": "cents_per_mile",
-  "verifiedDate": "2026-12-25",
+  "verifiedDate": "2026-12-26",
   "sources": [
     "https://www.irs.gov/tax-professionals/standard-mileage-rates",
     "https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents",
     "https://www.irs.gov/irb/2026-29_irb"
   ],
-  "notes": "Medical and qualified moving share identical numerical rates; moving eligibility is not automatically determined. For IRS-referenced employee reimbursement across the 2026 mid-year change, both incurred date and payment date must be on or after 2026-07-01 to apply 76 cents/mile.",
+  "notes": "Medical and qualified moving share identical numerical rates; moving eligibility is not automatically determined. Both 2022 and 2026 had mid-year IRS rate adjustments. For IRS-referenced employee reimbursement across the 2026 mid-year change, both incurred date and payment date must be on or after 2026-07-01 to apply 76 cents/mile.",
   "periods": [
+    {
+      "id": "2020-full",
+      "label": "2020",
+      "from": "2020-01-01",
+      "to": "2020-12-31",
+      "ratesCentsPerMile": {
+        "business": 57.5,
+        "medical": 17,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2021-full",
+      "label": "2021",
+      "from": "2021-01-01",
+      "to": "2021-12-31",
+      "ratesCentsPerMile": {
+        "business": 56,
+        "medical": 16,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2022-h1",
+      "label": "Jan to Jun 2022",
+      "from": "2022-01-01",
+      "to": "2022-06-30",
+      "ratesCentsPerMile": {
+        "business": 58.5,
+        "medical": 18,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2022-h2",
+      "label": "Jul to Dec 2022",
+      "from": "2022-07-01",
+      "to": "2022-12-31",
+      "ratesCentsPerMile": {
+        "business": 62.5,
+        "medical": 22,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2023-full",
+      "label": "2023",
+      "from": "2023-01-01",
+      "to": "2023-12-31",
+      "ratesCentsPerMile": {
+        "business": 65.5,
+        "medical": 22,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2024-full",
+      "label": "2024",
+      "from": "2024-01-01",
+      "to": "2024-12-31",
+      "ratesCentsPerMile": {
+        "business": 67,
+        "medical": 21,
+        "charity": 14
+      }
+    },
     {
       "id": "2025-full",
       "label": "2025",

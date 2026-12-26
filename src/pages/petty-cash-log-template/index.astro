@@ -25,6 +25,15 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl: `${SITE_ORIGIN}/previews/petty-cash-log-preview.png`,
+    name: 'Petty cash log template preview',
+    description: 'Imprest petty cash log template preview showing opening float, numbered vouchers, receipt verification status, running balance, and custodian sign-off lines.',
+    width: 1200,
+    height: 612,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
@@ -69,10 +78,10 @@ const jsonLd = [
       </div>
       <div class="panel-body">
         <img
-          src="/previews/petty-cash-log-preview.svg"
+          src="/previews/petty-cash-log-preview.png"
           alt="Petty cash log template preview showing opening fund, numbered vouchers, receipt status, running cash balance, and custodian signature lines"
-          width="980"
-          height="500"
+          width="1200"
+          height="612"
           loading="lazy"
           class="preview-frame"
         />

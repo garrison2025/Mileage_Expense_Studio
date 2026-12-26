@@ -73,13 +73,24 @@ export default function TripCalculatorWorkbench() {
     window.setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), 2400);
   };
 
-  // Honor ?period=2025 | 2026-h1 | 2026-h2 presets from /irs-mileage-rate/
+  // Honor ?period=2020..2026-h2 presets from /irs-mileage-rate/
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const period = params.get('period');
-    if (period === '2025') setDate('2025-06-15');
-    else if (period === '2026-h1') setDate('2026-03-15');
-    else if (period === '2026-h2') setDate('2026-07-15');
+    const periodDates: Record<string, string> = {
+      '2020': '2020-06-15',
+      '2021': '2021-06-15',
+      '2022-h1': '2022-03-15',
+      '2022-h2': '2022-09-15',
+      '2023': '2023-06-15',
+      '2024': '2024-06-15',
+      '2025': '2025-06-15',
+      '2026-h1': '2026-03-15',
+      '2026-h2': '2026-07-15',
+    };
+    if (period && periodDates[period]) {
+      setDate(periodDates[period]);
+    }
   }, []);
 
   // Load persisted IndexedDB workspace (keeps sample copy non-destructive if empty)

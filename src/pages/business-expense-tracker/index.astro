@@ -25,6 +25,24 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl: `${SITE_ORIGIN}/previews/business-income-expense-worksheet-preview.png`,
+    name: 'Business income and expense worksheet preview',
+    description: 'Small business income and expense spreadsheet template preview with live Schedule C SUMIFS category rollups and separate IRS mileage estimate.',
+    width: 1200,
+    height: 678,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl: `${SITE_ORIGIN}/previews/trip-expense-report-preview.png`,
+    name: 'Trip expense report spreadsheet preview',
+    description: 'Itemized business trip expense report template preview covering lodging, meals, parking, and tolls with automatic SUM totals.',
+    width: 1200,
+    height: 678,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
@@ -61,6 +79,25 @@ const jsonLd = [
       </div>
     </div>
 
+    <nav class="format-strip" aria-label="Choose expense template format">
+      <a class="format-chip is-primary" href="/downloads/small-business-income-expense-tracker.xlsx" download>
+        <strong>Income &amp; Expense (.xlsx)</strong>
+        <span>Live SUMIFS Schedule C workbook</span>
+      </a>
+      <a class="format-chip" href="/downloads/trip-expense-report-template.xlsx" download>
+        <strong>Trip Expense (.xlsx)</strong>
+        <span>Meals, lodging, parking &amp; tolls</span>
+      </a>
+      <a class="format-chip" href="/downloads/small-business-income-expense-printable.pdf" download>
+        <strong>Printable PDF sheet</strong>
+        <span>Clean paper ledger with zero watermark</span>
+      </a>
+      <a class="format-chip" href="#sheets-import">
+        <strong>Google Sheets import</strong>
+        <span>3-step upload preserving formulas</span>
+      </a>
+    </nav>
+
     <ExpenseTrackerWorkbench client:load />
 
     <section class="panel reveal" style="margin-top:28px;">
@@ -71,10 +108,10 @@ const jsonLd = [
       <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:20px;">
         <figure style="margin:0;">
           <img
-            src="/previews/business-income-expense-worksheet-preview.svg"
+            src="/previews/business-income-expense-worksheet-preview.png"
             alt="Small business income and expense worksheet Excel spreadsheet preview with Schedule C SUMIFS category rollup and separate IRS mileage estimate"
-            width="920"
-            height="520"
+            width="1200"
+            height="678"
             loading="lazy"
             class="preview-frame"
           />
@@ -82,10 +119,10 @@ const jsonLd = [
         </figure>
         <figure style="margin:0;">
           <img
-            src="/previews/trip-expense-report-preview.svg"
+            src="/previews/trip-expense-report-preview.png"
             alt="Trip expense report template spreadsheet preview tracking hotel, meals, parking, and tolls with automatic SUM totals"
-            width="920"
-            height="520"
+            width="1200"
+            height="678"
             loading="lazy"
             class="preview-frame"
           />
@@ -94,7 +131,7 @@ const jsonLd = [
       </div>
     </section>
 
-    <div class="reveal" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:20px; margin-top:24px;">
+    <div class="reveal" id="sheets-import" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:20px; margin-top:24px;">
       <section class="panel">
         <div class="panel-top"><h2>Schedule C labels &amp; duplicate-expense safeguards</h2></div>
         <div class="panel-body">
@@ -128,6 +165,24 @@ const jsonLd = [
         </div>
       </section>
     </div>
+
+    <section class="panel reveal" style="margin-top:24px;">
+      <div class="panel-top"><h2>Frequently asked questions about business expense spreadsheets</h2></div>
+      <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap:20px;">
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Which sheet fits freelancers and 1099 contractors?</h3>
+          <p style="margin:0; color:var(--muted);">Use this free business expense tracker as a 1099 expense tracker or small business expense sheet to organize monthly revenue, Schedule C receipts, and vehicle logs. Its business income and expense sheet works equally well as a company expenses spreadsheet template or an income spreadsheet template for solo operators.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">Can I use these business expense templates in Google Sheets?</h3>
+          <p style="margin:0; color:var(--muted);">Yes. Download the business expense spreadsheet (<code>.xlsx</code>) and import it directly to create a Google Sheets business income and expense template. Every subtotal formula in our business expense tracker template and company expenses spreadsheet recalculates cleanly in both Excel and Google Sheets.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px; font-family:var(--font-serif); color:var(--forest);">How do business expenses spreadsheets avoid double-counting mileage?</h3>
+          <p style="margin:0; color:var(--muted);">Unlike generic expense spreadsheets, these business expenses spreadsheet templates keep your IRS standard mileage estimate in a separate summary line so gasoline receipts and per-mile estimates are never combined for the same vehicle and period.</p>
+        </div>
+      </div>
+    </section>
 
     <nav class="related-strip" aria-label="Related tools and guides">
       <strong>Related tools:</strong>

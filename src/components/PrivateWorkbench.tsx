@@ -32,6 +32,17 @@ export default function PrivateWorkbench() {
     };
   }, []);
 
+  // Warn before accidentally closing/refreshing a non-empty memory-only session
+  useEffect(() => {
+    if (trips.length === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [trips.length]);
+
   const handleAdd = () => {
     const numMiles = Number(miles);
     if (!Number.isFinite(numMiles) || numMiles <= 0) {
@@ -89,7 +100,7 @@ export default function PrivateWorkbench() {
       {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
       {uncoveredCount > 0 && (
         <div className="banner banner-warn" role="status">
-          <span>{uncoveredCount} session trip(s) fall outside covered IRS rate dates (2025–2026) and are excluded from the IRS estimate total until official rates are announced.</span>
+          <span>{uncoveredCount} session trip(s) fall outside covered IRS rate dates (2020–2026) and are excluded from the IRS estimate total until official rates are announced.</span>
         </div>
       )}
 

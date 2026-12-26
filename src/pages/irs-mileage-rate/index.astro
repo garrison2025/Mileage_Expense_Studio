@@ -13,7 +13,7 @@ const jsonLd = [
     isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
     inLanguage: 'en-US',
     dateModified: rates.verifiedDate,
-    description: 'Official 2025 and 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2026 mid-year adjustment rule and calculate any period.',
+    description: 'Official 2020 to 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2022 and 2026 mid-year adjustments and calculate any period.',
   },
   {
     '@context': 'https://schema.org',
@@ -21,7 +21,7 @@ const jsonLd = [
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'What is the IRS mileage rate for 2026?',
+        name: 'What is the mileage rate for 2026?',
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'From January 1 to June 30, 2026, the IRS standard mileage rates are 72.5 cents per mile for business, 20.5 cents per mile for medical or qualified moving, and 14 cents per mile for charity. From July 1 to December 31, 2026, business rises to 76 cents per mile and medical or moving rises to 23.5 cents per mile while charity remains 14 cents per mile.',
@@ -50,15 +50,26 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: 'IRS mileage rate 2026 & 2025', item: `${SITE_ORIGIN}/irs-mileage-rate/` },
+      { '@type': 'ListItem', position: 2, name: 'IRS mileage rate 2020–2026', item: `${SITE_ORIGIN}/irs-mileage-rate/` },
     ],
   },
 ];
+const periodPresetMap: Record<string, string> = {
+  '2020-full': '2020',
+  '2021-full': '2021',
+  '2022-h1': '2022-h1',
+  '2022-h2': '2022-h2',
+  '2023-full': '2023',
+  '2024-full': '2024',
+  '2025-full': '2025',
+  '2026-h1': '2026-h1',
+  '2026-h2': '2026-h2',
+};
 ---
 
 <BaseLayout
   title="2026 IRS Mileage Rate (72.5¢ / 76¢) | Mileage Studio"
-  description="Official 2025 and 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2026 mid-year adjustment rule and calculate any period."
+  description="Official 2020 to 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2022 and 2026 mid-year adjustments and calculate any period."
   canonicalPath="/irs-mileage-rate/"
   activeNav="rates"
   jsonLd={jsonLd}
@@ -67,12 +78,12 @@ const jsonLd = [
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a>
       <span aria-hidden="true">/</span>
-      <span aria-current="page">IRS mileage rate 2026 &amp; 2025</span>
+      <span aria-current="page">IRS mileage rate 2020–2026</span>
     </nav>
     <div class="page-head">
       <div>
-        <h1 data-type-role="display">IRS mileage rate 2026 &amp; 2025 history</h1>
-        <p>Verified 2026 mileage rate benchmark table shared directly by the calculator, templates, and exports. Last checked: <strong>{rates.verifiedDate}</strong> (table v{rates.version}).</p>
+        <h1 data-type-role="display">IRS mileage rate 2026 &amp; 2020–2025 history</h1>
+        <p>Verified 2026 mileage rate and 7-year historical benchmark table (2020–2026) shared directly by the calculator, templates, and exports. Last checked: <strong>{rates.verifiedDate}</strong> (table v{rates.version}).</p>
       </div>
       <a class="btn-forest" href="/?period=2026-h2">Open calculator (Jul to Dec 2026) →</a>
     </div>
@@ -117,8 +128,8 @@ const jsonLd = [
             </tr>
           </thead>
           <tbody>
-            {rates.periods.map((p) => {
-              const preset = p.id === '2025-full' ? '2025' : p.id === '2026-h1' ? '2026-h1' : '2026-h2';
+            {[...rates.periods].reverse().map((p) => {
+              const preset = periodPresetMap[p.id] ?? '2026-h2';
               return (
                 <tr>
                   <td><strong>{p.label}</strong></td>
@@ -164,8 +175,8 @@ const jsonLd = [
       <div class="panel-top"><h2>Grounded questions (official guidance only)</h2></div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:16px;">
         <div>
-          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the IRS mileage rate for 2026?</h3>
-          <p style="margin:0; color:var(--muted);">For 2026, the IRS published two effective periods: from <strong>January 1 to June 30, 2026</strong>, the standard rates are <strong>72.5¢/mi</strong> for business, <strong>20.5¢/mi</strong> for medical or qualified moving, and <strong>14¢/mi</strong> for charity. Effective <strong>July 1 to December 31, 2026</strong>, the mid-year adjustment increases business to <strong>76¢/mi</strong> and medical/moving to <strong>23.5¢/mi</strong> while charity remains <strong>14¢/mi</strong> by statute.</p>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the mileage rate for 2026?</h3>
+          <p style="margin:0; color:var(--muted);">For mileage reimbursement 2026 records, the IRS published two effective periods: from <strong>January 1 to June 30, 2026</strong>, the standard rates are <strong>72.5¢/mi</strong> for business, <strong>20.5¢/mi</strong> for medical or qualified moving, and <strong>14¢/mi</strong> for charity. Effective <strong>July 1 to December 31, 2026</strong>, the mid-year adjustment increases business to <strong>76¢/mi</strong> and medical/moving to <strong>23.5¢/mi</strong> while charity remains <strong>14¢/mi</strong> by statute. Just like <strong>2022</strong> (58.5¢ H1 / 62.5¢ H2), trips must always be grouped by the date incurred.</p>
         </div>
         <div>
           <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What was the 2025 mileage reimbursement rate?</h3>

@@ -1045,6 +1045,54 @@ table.data-table tr.is-hl:hover { background: #F7E5D1; }
 }
 .footer-col a:hover { color: var(--copper); text-decoration: underline; }
 
+/* Template Format Quick-Choose Strip */
+.format-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.format-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.format-chip:hover {
+  transform: translateY(-2px);
+  border-color: rgba(18, 55, 42, 0.35);
+  box-shadow: 0 8px 20px -8px rgba(18, 55, 42, 0.14);
+}
+.format-chip strong {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--forest);
+}
+.format-chip span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.format-chip.is-primary {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #FFFFFF;
+}
+.format-chip.is-primary strong { color: #FFFFFF; }
+.format-chip.is-primary span { color: rgba(255, 255, 255, 0.82); }
+@media (max-width: 960px) {
+  .format-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .format-strip { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Toast Feedback with Auto-Dismiss Progress Underline */
 @keyframes toastProgress {
   0% { transform: scaleX(1); }

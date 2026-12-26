@@ -25,6 +25,15 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl: `${SITE_ORIGIN}/previews/mileage-reimbursement-form-preview.png`,
+    name: 'Employee mileage reimbursement form template preview',
+    description: 'Printable employee mileage reimbursement claim form preview showing itemized trips, Claimed Approved Net Paid reconciliation strip, and atomic signature block.',
+    width: 1200,
+    height: 611,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
@@ -59,19 +68,40 @@ const jsonLd = [
         </div>
       </div>
     </div>
-    <ClaimFormWorkbench client:load />
+    <nav class="format-strip" aria-label="Choose claim form format">
+      <a class="format-chip is-primary" href="/downloads/employee-mileage-reimbursement-form.pdf" download>
+        <strong>Printable PDF form</strong>
+        <span>US Letter &amp; A4 with signature block</span>
+      </a>
+      <a class="format-chip" href="/downloads/employee-mileage-reimbursement-form.xlsx" download>
+        <strong>Excel (.xlsx) form</strong>
+        <span>Editable sheet with payout formulas</span>
+      </a>
+      <a class="format-chip" href="#claim-preview">
+        <strong>Google Sheets compatible</strong>
+        <span>Import blank or filled XLSX file</span>
+      </a>
+      <a class="format-chip" href="#claim-workbench">
+        <strong>Online claim builder</strong>
+        <span>Track A/B/N, refunds &amp; balance due</span>
+      </a>
+    </nav>
 
-    <section class="panel reveal" style="margin-top:28px;">
+    <div id="claim-workbench">
+      <ClaimFormWorkbench client:load />
+    </div>
+
+    <section class="panel reveal" id="claim-preview" style="margin-top:28px;">
       <div class="panel-top">
         <h2>Printable mileage reimbursement form preview (PDF &amp; XLSX)</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">US Letter &amp; A4 · Atomic signature block</span>
       </div>
       <div class="panel-body">
         <img
-          src="/previews/mileage-reimbursement-form-preview.svg"
+          src="/previews/mileage-reimbursement-form-preview.png"
           alt="Printable employee mileage reimbursement form template preview with company metadata, itemized trips, Claimed Approved Net Paid reconciliation strip, and atomic signature block"
-          width="1100"
-          height="560"
+          width="1200"
+          height="611"
           loading="lazy"
           class="preview-frame"
         />

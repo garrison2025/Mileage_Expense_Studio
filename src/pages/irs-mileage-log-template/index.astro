@@ -25,6 +25,15 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    contentUrl: `${SITE_ORIGIN}/previews/irs-mileage-log-blank-vs-filled.png`,
+    name: 'Blank vs. filled IRS mileage log template preview',
+    description: 'Side-by-side preview of a blank printable IRS mileage log sheet and a filled 2026 vehicle mileage log with odometer gap detection and SUMIF totals.',
+    width: 1200,
+    height: 540,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
@@ -60,16 +69,37 @@ const jsonLd = [
       </div>
     </div>
 
-    <MileageLogWorkbench client:load />
+    <nav class="format-strip" aria-label="Choose template format">
+      <a class="format-chip is-primary" href="/downloads/irs-mileage-log-template.xlsx" download>
+        <strong>Excel (.xlsx) template</strong>
+        <span>Blank workbook with live SUM &amp; SUMIF</span>
+      </a>
+      <a class="format-chip" href="/downloads/irs-mileage-log-printable-blank.pdf" download>
+        <strong>Printable blank PDF</strong>
+        <span>Ready for glovebox &amp; pen logging</span>
+      </a>
+      <a class="format-chip" href="#log-preview">
+        <strong>Google Sheets guide</strong>
+        <span>Upload XLSX via File → Import</span>
+      </a>
+      <a class="format-chip" href="#log-workbench">
+        <strong>Edit &amp; audit online</strong>
+        <span>Paste CSV, check gaps, export filled</span>
+      </a>
+    </nav>
 
-    <section class="panel reveal" style="margin-top:28px;">
+    <div id="log-workbench">
+      <MileageLogWorkbench client:load />
+    </div>
+
+    <section class="panel reveal" id="log-preview" style="margin-top:28px;">
       <div class="panel-top">
         <h2>Blank vs. filled IRS mileage log template preview</h2>
         <span style="font-size:var(--t-sm); color:var(--muted);">Fictitious sample data · No watermark</span>
       </div>
       <div class="panel-body">
         <img
-          src="/previews/irs-mileage-log-blank-vs-filled.svg"
+          src="/previews/irs-mileage-log-blank-vs-filled.png"
           alt="Free IRS mileage log template comparison showing blank printable mileage log sheet beside a filled 2026 vehicle mileage log with odometer continuity and SUMIF estimates"
           width="1200"
           height="540"

@@ -77,35 +77,35 @@ const templates = [
     title: 'IRS mileage log',
     subtitle: 'XLSX with SUMIF formulas and printable PDF',
     href: '/irs-mileage-log-template/',
-    preview: '/previews/irs-mileage-log-blank-vs-filled.svg',
+    preview: '/previews/irs-mileage-log-blank-vs-filled.png',
     alt: 'IRS mileage log template preview showing date, odometer, and business miles columns',
   },
   {
     title: 'Reimbursement claim form',
     subtitle: 'Approval, payout, and signed Letter/A4 PDF',
     href: '/mileage-reimbursement-form/',
-    preview: '/previews/mileage-reimbursement-form-preview.svg',
+    preview: '/previews/mileage-reimbursement-form-preview.png',
     alt: 'Employee mileage reimbursement claim form preview with signature block',
   },
   {
     title: 'Business income and expense',
     subtitle: 'Schedule C category labels and live workbook',
     href: '/business-expense-tracker/',
-    preview: '/previews/business-income-expense-worksheet-preview.svg',
+    preview: '/previews/business-income-expense-worksheet-preview.png',
     alt: 'Small business income and expense tracker preview with Schedule C categories',
   },
   {
     title: 'Trip expense report',
     subtitle: 'Meals, lodging, parking, and tolls per trip',
     href: '/business-expense-tracker/',
-    preview: '/previews/trip-expense-report-preview.svg',
+    preview: '/previews/trip-expense-report-preview.png',
     alt: 'Trip expense report template preview showing itemized travel costs',
   },
   {
     title: 'Petty cash log',
     subtitle: 'Imprest fund balance and voucher register',
     href: '/petty-cash-log-template/',
-    preview: '/previews/petty-cash-log-preview.svg',
+    preview: '/previews/petty-cash-log-preview.png',
     alt: 'Petty cash log template preview with running cash balance and receipt checks',
   },
 ];
@@ -153,9 +153,9 @@ const templates = [
     <div class="section-intro">
       <div>
         <h2>How the three mileage methods stay separate</h2>
-        <p>Employer pay, IRS standard mileage estimates, and actual fuel outlay answer three distinct questions about the same trip.</p>
+        <p>This free mileage reimbursement calculator works as a mileage rate calculator, IRS mileage rate calculator, and gas reimbursement calculator in one screen — keeping employer pay, the 2026 IRS benchmark, and fuel outlay strictly separate.</p>
       </div>
-      <a class="hero-text-link" href="/irs-mileage-rate/">View full IRS rate history →</a>
+      <a class="hero-text-link" href="/irs-mileage-rate/">View full 2020–2026 IRS rate history →</a>
     </div>
 
     <!-- Infinity9 / Animdock Frameless Editorial Figures -->
@@ -250,20 +250,54 @@ const templates = [
       </div>
     </div>
 
+    <div class="panel reveal" style="margin-top:24px;">
+      <div class="panel-top">
+        <h2>2026 quick mileage lookup table (business rate)</h2>
+        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">2026 H1: 72.5¢/mi · 2026 H2: 76¢/mi · 2025: 70¢/mi</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Business miles</th>
+              <th class="num">2025 (70¢/mi)</th>
+              <th class="num">Jan–Jun 2026 (72.5¢/mi)</th>
+              <th class="num">Jul–Dec 2026 (76¢/mi)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[10, 25, 50, 100, 250, 500, 1000].map((mi) => (
+              <tr>
+                <td class="tnum"><strong>{mi.toLocaleString('en-US')} mi</strong></td>
+                <td class="num">${(mi * 0.7).toFixed(2)}</td>
+                <td class="num">${(mi * 0.725).toFixed(2)}</td>
+                <td class="num" style="font-weight:700;">${(mi * 0.76).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body" style="padding-top:12px;">
+        <p style="margin:0; font-size:var(--t-sm); color:var(--muted);">
+          Use this mileage calculator 2026 lookup table for quick estimates, then open the full business mileage calculator above for odometer checks, gas and mileage reimbursement calculator comparisons, and claim exports. Working in California? <a href="/california-mileage-reimbursement/" style="color:var(--copper); font-weight:600;">Check California Labor Code §2802 mileage reimbursement rules →</a>
+        </p>
+      </div>
+    </div>
+
     <div class="faq-section reveal">
       <h2>Frequently asked questions</h2>
       <div class="faq-grid">
         <div>
           <h3>How do you calculate mileage reimbursement?</h3>
-          <p>Multiply verified business miles by your employer's per-mile rate, then add policy-approved parking or tolls. Keep employer pay, IRS mileage estimates, and actual gasoline costs separate so you never double-count the same trip.</p>
+          <p>To learn how to calculate mileage reimbursement accurately, multiply verified business miles by your employer's per-mile rate, then add policy-approved parking or tolls. If you are checking how to calculate mileage for reimbursement or using a mileage pay calculator, keep employer pay, IRS mileage estimates, and actual gasoline costs separate so you never double-count the same trip.</p>
         </div>
         <div>
-          <h3>How does a company mileage rate compare with the 2026 IRS rate?</h3>
-          <p>Employers can set a fixed per-mile policy rate or follow the federal benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026). Enter your company rate above, or enable the IRS mid-year rule inside assumptions, to compare both figures side by side.</p>
+          <h3>How do you calculate a mileage rate for 2026?</h3>
+          <p>When reviewing how to calculate mileage rate policies, employers may set a fixed per-mile rate or follow the federal IRS benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026). Enter your company rate above in this IRS mileage rate 2026 calculator (or enable the mid-year rule inside assumptions) to compare both figures side by side.</p>
         </div>
         <div>
-          <h3>How does the fuel cost comparison work?</h3>
-          <p>Open Parking, tolls and fuel to enter vehicle MPG and gas price per gallon. Fuel cost uses miles divided by MPG times price, independent of your business reimbursement rate, and pauses cleanly if MPG is zero rather than showing a false $0.00.</p>
+          <h3>How does the gas reimbursement calculator work?</h3>
+          <p>Open Parking, tolls and fuel to enter vehicle MPG and gas price per gallon. This mileage reimbursement 2026 calculator computes fuel cost as miles divided by MPG times price, independent of your business rate, and pauses cleanly if MPG is zero rather than showing a false $0.00.</p>
         </div>
         <div>
           <h3>Can I turn calculated trips into a log or signed claim form?</h3>

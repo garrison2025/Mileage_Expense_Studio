@@ -196,4 +196,34 @@ describe('Data integrity & 2026/2027 transition rules', () => {
     ];
     expect(getNextPettyCashVoucherNo(sparse)).toBe('PC-106');
   });
+
+  it('supports 2020-2024 historical IRS rates (including 2022 mid-year split) without leaking 2026 transition logic', () => {
+    const r2020 = calculateTrip({ incurredDate: '2020-05-10', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(r2020.irs.status).toBe('ok');
+    expect(r2020.irs.cents).toBe(5750);
+
+    const r2021 = calculateTrip({ incurredDate: '2021-05-10', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(r2021.irs.cents).toBe(5600);
+
+    const r2022h1 = calculateTrip({ incurredDate: '2022-06-30', purpose: 'business', inputMode: 'total', miles: 100 });
+    const r2022h2 = calculateTrip({ incurredDate: '2022-07-01', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(r2022h1.irs.cents).toBe(5850);
+    expect(r2022h2.irs.cents).toBe(6250);
+
+    const r2023 = calculateTrip({ incurredDate: '2023-08-15', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(r2023.irs.cents).toBe(6550);
+
+    const r2024Paid2026 = calculateTrip({
+      incurredDate: '2024-11-15',
+      purpose: 'business',
+      inputMode: 'total',
+      miles: 100,
+      employerUsesIrsRate: true,
+      isEmployeeReimbursement: true,
+      paidDate: '2026-07-15',
+    });
+    expect(r2024Paid2026.irs.cents).toBe(6700);
+    expect(r2024Paid2026.employer.mileageCents).toBe(6700);
+    expect(r2024Paid2026.employer.provisional).toBe(false);
+  });
 });

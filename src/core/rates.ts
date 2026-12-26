@@ -89,12 +89,17 @@ export function lookupIrsRate(
   }
 
   // M02: 2026 mid-year employee reimbursement requires BOTH incurred date and paid date >= 2026-07-01
-  if (options.isEmployeeReimbursement && purpose === 'business') {
-    const incurredInH2 = compareLocalDates(incurredDate, MID_YEAR_2026_CUTOFF) >= 0;
+  // Scope strictly to 2026-h1 and 2026-h2 so 2020-2025 historical trips paid later keep their own period rate.
+  if (
+    options.isEmployeeReimbursement &&
+    purpose === 'business' &&
+    (matchingBand.id === '2026-h1' || matchingBand.id === '2026-h2')
+  ) {
+    const incurredInH2 = matchingBand.id === '2026-h2';
     const paidDate = options.paidDate ?? null;
 
-    if (incurredDate < MID_YEAR_2026_CUTOFF && paidDate && isValidLocalDate(paidDate) && paidDate >= MID_YEAR_2026_CUTOFF) {
-      // June expense paid in July MUST remain at H1 rate (72.5c/mi)
+    if (matchingBand.id === '2026-h1' && paidDate && isValidLocalDate(paidDate) && paidDate >= MID_YEAR_2026_CUTOFF) {
+      // June 2026 expense paid in July 2026 MUST remain at 2026 H1 rate (72.5c/mi)
       const h1 = table.periods.find((p) => p.id === '2026-h1');
       if (h1) {
         return {

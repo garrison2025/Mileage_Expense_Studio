@@ -25,8 +25,8 @@
         {
           "url": "https://mileageexpense.com/methodology/",
           "claim": "Three independent fixed-point calculations (employer reimbursement, IRS 2026 estimate, fuel cost) never summed together.",
-          "method": "Integer USD cents, 0.01 mi fixed-point arithmetic, half-up per-trip rounding verified by 45 automated unit tests and independent golden cases.",
-          "source_version": "IRS rate table v2026.2 (checked 2026-12-25)",
+          "method": "Integer USD cents, 0.01 mi fixed-point arithmetic, half-up per-trip rounding verified by 46 automated unit tests and independent golden cases.",
+          "source_version": "IRS rate table v2026.3 (checked 2026-12-26)",
           "limitations": "Recordkeeping estimate only; not tax advice, audit protection, or employer approval.",
           "license": "Project original",
           "reproduction": "Run npm test and validate_calculation_cases.py against tests/golden-cases.json.",
@@ -47,9 +47,9 @@
       "proof_assets": [
         {
           "url": "https://www.irs.gov/tax-professionals/standard-mileage-rates",
-          "claim": "Official 2025 (70c/mi) and 2026 (72.5c H1 / 76c H2) IRS standard mileage rates.",
+          "claim": "Official 2020-2026 IRS standard mileage rates including 2022 and 2026 mid-year adjustments.",
           "method": "Primary IRS publication transcription stored in src/data/irs-rates.json with verifiedDate.",
-          "source_version": "v2026.2 (2026-12-25)",
+          "source_version": "v2026.3 (2026-12-26)",
           "limitations": "2027 rates unannounced; dates after 2026-12-31 pause automatic IRS estimates.",
           "license": "US Government public domain source",
           "reproduction": "Verify rates against IRS Standard Mileage Rates page and IRB 2026-29.",

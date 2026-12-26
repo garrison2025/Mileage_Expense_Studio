@@ -64,5 +64,5 @@ export function useAnimatedCents(target: number | null, durationMs = 180): numbe
     };
   }, [target, durationMs]);
 
-  return display;
+  return target === null ? null : (display ?? target);
 }

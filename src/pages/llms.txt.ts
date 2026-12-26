@@ -15,7 +15,13 @@ export const GET: APIRoute = () => {
   3. Gasoline fuel cost estimate (miles / MPG * gas price per gallon; excludes parking and non-fuel ownership costs).
 - **Fixed-point arithmetic**: Integer USD cents, integer hundredths of a mile (0.01 mi), up to 4-decimal company rates ($0.0001/mi), local YYYY-MM-DD dates, and per-trip half-up rounding to $0.01.
 
-## Official IRS Standard Mileage Rate Benchmarks (Table v2026.2)
+## Official IRS Standard Mileage Rate Benchmarks (Table v2026.3, 2020–2026)
+- **2020 full year (2020-01-01 to 2020-12-31)**: Business 57.5c/mi, Medical or qualified moving 17c/mi, Charity 14c/mi.
+- **2021 full year (2021-01-01 to 2021-12-31)**: Business 56c/mi, Medical or qualified moving 16c/mi, Charity 14c/mi.
+- **Jan to Jun 2022 (2022-01-01 to 2022-06-30)**: Business 58.5c/mi, Medical or qualified moving 18c/mi, Charity 14c/mi.
+- **Jul to Dec 2022 (2022-07-01 to 2022-12-31)**: Business 62.5c/mi, Medical or qualified moving 22c/mi, Charity 14c/mi.
+- **2023 full year (2023-01-01 to 2023-12-31)**: Business 65.5c/mi, Medical or qualified moving 22c/mi, Charity 14c/mi.
+- **2024 full year (2024-01-01 to 2024-12-31)**: Business 67c/mi, Medical or qualified moving 21c/mi, Charity 14c/mi.
 - **2025 full year (2025-01-01 to 2025-12-31)**: Business 70c/mi, Medical or qualified moving 21c/mi, Charity 14c/mi.
 - **Jan to Jun 2026 (2026-01-01 to 2026-06-30)**: Business 72.5c/mi, Medical or qualified moving 20.5c/mi, Charity 14c/mi.
 - **Jul to Dec 2026 (2026-07-01 to 2026-12-31)**: Business 76c/mi, Medical or qualified moving 23.5c/mi, Charity 14c/mi.
@@ -23,7 +29,7 @@ export const GET: APIRoute = () => {
 
 ## Key Pages
 - [Mileage Reimbursement Calculator](${base}/)
-- [IRS Mileage Rate 2026 and 2025 History](${base}/irs-mileage-rate/)
+- [IRS Mileage Rate 2026 and 2020-2025 History](${base}/irs-mileage-rate/)
 - [Free IRS Mileage Log Template](${base}/irs-mileage-log-template/)
 - [Employee Mileage Reimbursement Form](${base}/mileage-reimbursement-form/)
 - [Small Business Expense Tracker](${base}/business-expense-tracker/)
