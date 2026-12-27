@@ -34,6 +34,7 @@ export interface TripCalculationInput {
   employerUsesIrsRate?: boolean;
   paidDate?: string | null;
   /** Optional frozen rate snapshot (preserves historical trip amounts when rate table changes, M09). */
+  freezeUncovered?: boolean;
   frozenRateCents100?: RateCents100 | null;
   frozenRateLabel?: string | null;
   rateTable?: RateTable;
@@ -79,11 +80,12 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
   let effectiveMiles100 = 0;
   let roundTripApplied = false;
 
+  const validNumber = (v: unknown) => /^-?\d+(?:\.\d+)?$/.test(String(v)) && Math.abs(Number(v)) <= 1e9;
   if (input.inputMode === 'odometer') {
     // M03: Round-trip x2 is strictly disabled for odometer inputs
     const startRaw = input.odometerStart;
     const endRaw = input.odometerEnd;
-    if (startRaw === undefined || startRaw === '' || endRaw === undefined || endRaw === '') {
+    if (startRaw == null || endRaw == null || !validNumber(startRaw) || !validNumber(endRaw) || Number(startRaw) < 0 || Number(endRaw) < 0) {
       errors.push('Odometer start and end readings are required.');
     } else {
       const start100 = milesToHundredths(startRaw);
@@ -96,7 +98,7 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
     }
   } else {
     const rawMiles = input.miles;
-    if (rawMiles === undefined || rawMiles === '') {
+    if (rawMiles == null || !validNumber(rawMiles)) {
       errors.push('Distance is required.');
     } else {
       const m100 = milesToHundredths(rawMiles);
@@ -153,7 +155,7 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
         };
       }
     }
-  } else if (input.companyRateDollarsPerMile === null || input.companyRateDollarsPerMile === undefined || input.companyRateDollarsPerMile === '') {
+  } else if (input.companyRateDollarsPerMile === null || input.companyRateDollarsPerMile === undefined || !validNumber(input.companyRateDollarsPerMile)) {
     employer = { status: 'unavailable', reason: 'missing_rate', mileageCents: null, parkingAllowedCents, totalCents: null };
   } else {
     const rateD10000 = rateDollarsToTenThousandths(input.companyRateDollarsPerMile);
@@ -191,7 +193,7 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
       },
     };
   } else {
-    const lookedUp = lookupIrsRate(input.incurredDate, input.purpose, {
+    const lookedUp = input.freezeUncovered ? null : lookupIrsRate(input.incurredDate, input.purpose, {
       isEmployeeReimbursement: input.isEmployeeReimbursement,
       paidDate: input.paidDate,
       table: input.rateTable,
@@ -212,9 +214,9 @@ export function calculateTrip(input: TripCalculationInput): TripCalculationResul
       ? null
       : Number(input.gasPriceDollarsPerGallon);
 
-  if (!Number.isFinite(mpgNum) || mpgNum <= 0) {
+  if (!Number.isSafeInteger(Math.round(mpgNum * 1000)) || mpgNum < 0.001) {
     fuel = { status: 'unavailable', reason: 'mpg_required', cents: null, cashTripWithParkingCents: null };
-  } else if (gasNum === null || !Number.isFinite(gasNum) || gasNum < 0) {
+  } else if (gasNum === null || !Number.isSafeInteger(Math.round(gasNum * 1000)) || gasNum < 0) {
     fuel = { status: 'unavailable', reason: 'gas_price_required', cents: null, cashTripWithParkingCents: null };
   } else {
     // Exact scaled computation: (effectiveMiles100 / 100) / mpg * (gasPrice * 100) cents

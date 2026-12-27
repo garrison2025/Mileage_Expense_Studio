@@ -17,6 +17,13 @@ export interface TripRecord {
   parkingTollsCents: Cents;
   sourceBatchId?: string | null;
   linkedClaimId?: string | null;
+  pricing?: {
+    companyRate: number | null;
+    mpg: number | null;
+    gasPrice: number | null;
+    employerUsesIrsRate: boolean;
+    paidDate: string | null;
+  };
   frozenRateCents100?: number | null;
   frozenRateLabel?: string | null;
   revision: number;
@@ -103,6 +110,7 @@ function tripDedupeKey(vehicleId: string, date: string, route: string, miles100:
 }
 
 export interface RawImportRow {
+  snapshot?: Pick<TripRecord, 'pricing' | 'frozenRateCents100' | 'frozenRateLabel'>;
   date: string;
   vehicleId: string;
   route: string;
@@ -125,7 +133,7 @@ export function previewImportBatch(
   batchId: string
 ): ImportPreviewResult {
   const seen = new Set(
-    existingTrips.map((t) => tripDedupeKey(t.vehicleId, t.incurredDate, t.route, t.miles100))
+    existingTrips.map((t) => tripDedupeKey(t.vehicleId, t.incurredDate, t.route, t.inputMode === 'oneway' && t.roundTrip ? t.miles100 * 2 : t.miles100))
   );
   const rows: ImportRowPreview[] = [];
   let validCount = 0;
@@ -147,6 +155,17 @@ export function previewImportBatch(
       return;
     }
 
+    const snap = raw.snapshot;
+    const prices = snap?.pricing;
+    if ([raw.miles, raw.parking, raw.odometerStart, raw.odometerEnd].some(v =>
+      v != null && v !== '' && (!/^\d+(?:\.\d+)?$/.test(String(v)) || Number(v) > 1e9))
+      || (prices && [prices.companyRate, prices.mpg, prices.gasPrice].some(v => v !== null && (!Number.isFinite(v) || v < 0 || v > 1e9)))
+      || (prices?.paidDate && !isValidLocalDate(prices.paidDate))
+      || (snap?.frozenRateCents100 != null && (!Number.isSafeInteger(snap.frozenRateCents100) || snap.frozenRateCents100 < 0))) {
+      errorCount++;
+      rows.push({ rowNumber, status: 'error', reason: 'Invalid distance, expense, or rate data.' });
+      return;
+    }
     let inputMode: TripRecord['inputMode'] = 'total';
     let miles100 = 0;
     let odoStart100: number | null = null;
@@ -195,6 +214,7 @@ export function previewImportBatch(
       rowNumber,
       status: 'valid',
       trip: {
+        ...raw.snapshot,
         tripId: `${batchId}-r${rowNumber}`,
         vehicleId: raw.vehicleId,
         incurredDate: raw.date,

@@ -1,3 +1,4 @@
+import { localToday } from '../core/money';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   loadBrowserWorkspace,
@@ -64,6 +65,8 @@ export default function PettyCashWorkbench() {
   const [amount, setAmount] = useState('15.00');
   const [receiptAttached, setReceiptAttached] = useState(true);
 
+  useEffect(() => setDate(localToday()), []);
+
   useEffect(() => {
     loadBrowserWorkspace()
       .then((loaded) => {
@@ -107,7 +110,7 @@ export default function PettyCashWorkbench() {
       ...latest,
       pettyCashFundCents: nextFundCents,
       pettyCashEntries: nextEntries,
-    }))
+    }), ws)
       .then((saved) => {
         setWs(saved);
         setSaveStatus('saved');
@@ -119,10 +122,10 @@ export default function PettyCashWorkbench() {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
     if (typeof loaded.pettyCashFundCents === 'number') setOpeningFundDollars((loaded.pettyCashFundCents / 100).toFixed(2));
-    if (Array.isArray(loaded.pettyCashEntries) && loaded.pettyCashEntries.length > 0) {
-      setEntries(loaded.pettyCashEntries);
+    {
+      setEntries(loaded.pettyCashEntries ?? []);
       setViewingSample(false);
-      setVoucherNo(getNextPettyCashVoucherNo(loaded.pettyCashEntries));
+      setVoucherNo(getNextPettyCashVoucherNo(loaded.pettyCashEntries ?? []));
     }
     setTabConflict(null);
     showSuccess('Reloaded latest petty cash log from the other tab.');
@@ -328,7 +331,7 @@ export default function PettyCashWorkbench() {
         <div className="panel-top">
           <strong>Custodian &amp; export</strong>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
+            {viewingSample ? 'Sample preview' : !ws ? 'Storage unavailable' : !ws.autoSave ? 'Session only' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Not saved. Reload latest data.' : 'Saved locally'}
           </span>
         </div>
         <div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>

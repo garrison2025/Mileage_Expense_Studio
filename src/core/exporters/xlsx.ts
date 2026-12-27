@@ -1,5 +1,5 @@
+import { evaluateTrip, employerRate } from '../trip-pricing';
 import ExcelJS from 'exceljs';
-import { calculateTrip } from '../calculator';
 import type { TripRecord } from '../ledger';
 import { sanitizeSpreadsheetText } from '../ledger';
 import { DEFAULT_RATE_TABLE } from '../rates';
@@ -93,32 +93,20 @@ export async function buildMileageLogWorkbook(
     const t = trips[i];
     const row = ws.getRow(r);
     if (t) {
-      const calc = calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        companyRateDollarsPerMile: companyRate,
-        parkingTollsCents: t.parkingTollsCents,
-        frozenRateCents100: t.frozenRateCents100,
-        frozenRateLabel: t.frozenRateLabel,
-      });
+      const calc = evaluateTrip(t, { companyRate });
       row.getCell(1).value = safeText(t.incurredDate);
       row.getCell(2).value = safeText(t.vehicleId);
       row.getCell(3).value = safeText(t.route);
       row.getCell(4).value = safeText(t.purpose);
       row.getCell(5).value = calc.errors.length ? null : calc.effectiveMiles100 / 100;
       row.getCell(6).value = calc.errors.length ? 0 : t.parkingTollsCents / 100;
-      row.getCell(7).value = companyRate;
+      row.getCell(7).value = employerRate(t, companyRate);
       const band = DEFAULT_RATE_TABLE.periods.find((p) => t.incurredDate >= p.from && t.incurredDate <= p.to);
       if (t.purpose === 'commute' || t.purpose === 'personal') {
         row.getCell(9).value = 0;
       } else if (t.frozenRateCents100 !== undefined && t.frozenRateCents100 !== null) {
         row.getCell(9).value = t.frozenRateCents100 / 10000;
-      } else if (band) {
+      } else if (band && !t.pricing) {
         row.getCell(9).value = band.ratesCentsPerMile[t.purpose] / 100;
       } else {
         row.getCell(9).value = 'UNCOVERED';
@@ -131,7 +119,7 @@ export async function buildMileageLogWorkbook(
 
     // Program-constructed live formulas: recalculate when user edits miles in Excel / Sheets
     row.getCell(8).value = {
-      formula: `IF(E${r}="","",IF(LOWER(D${r})="business",ROUND(E${r}*G${r},2)+IF(F${r}="",0,F${r}),0))`,
+      formula: `IF(E${r}="","",IF(LOWER(D${r})="business",IF(ISNUMBER(G${r}),ROUND(E${r}*G${r},2)+IF(F${r}="",0,F${r}),"NO RATE"),0))`,
     };
     row.getCell(10).value = {
       formula: `IF(E${r}="","",IF(ISNUMBER(I${r}),ROUND(E${r}*I${r},2),"UNCOVERED DATE"))`,
@@ -297,29 +285,19 @@ export async function buildClaimFormWorkbook(options: {
     const r = 8 + i;
     const t = options.trips[i];
     if (t) {
-      const calc = calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        companyRateDollarsPerMile: rate,
-        parkingTollsCents: t.parkingTollsCents,
-      });
+      const calc = evaluateTrip(t, { companyRate: rate });
       ws.getRow(r).values = [
         safeText(t.incurredDate),
         safeText(t.vehicleId),
         safeText(t.route),
         calc.errors.length ? null : calc.effectiveMiles100 / 100,
-        rate,
+        employerRate(t, rate),
         calc.errors.length ? 0 : t.parkingTollsCents / 100,
-        { formula: `IF(D${r}="","",ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}))` },
+        { formula: `IF(D${r}="","",IF(ISNUMBER(E${r}),ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}),"NO RATE"))` },
       ];
     } else {
       ws.getRow(r).getCell(5).value = rate;
-      ws.getRow(r).getCell(7).value = { formula: `IF(D${r}="","",ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}))` };
+      ws.getRow(r).getCell(7).value = { formula: `IF(D${r}="","",IF(ISNUMBER(E${r}),ROUND(D${r}*E${r},2)+IF(F${r}="",0,F${r}),"NO RATE"))` };
     }
     ws.getRow(r).getCell(4).numFmt = '0.00';
     ws.getRow(r).getCell(5).numFmt = '$0.0000';

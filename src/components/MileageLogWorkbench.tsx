@@ -1,3 +1,5 @@
+import { priceTrip } from '../core/trip-pricing';
+import { localToday } from '../core/money';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildAnnualVehicleReport,
@@ -72,7 +74,7 @@ function splitDelimitedLine(line: string, delim: string): string[] {
 }
 
 function parseTable(text: string): { headers: string[]; hasHeader: boolean; dataRows: string[][] } {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(line => line && !line.startsWith('# Rounding:'));
   if (lines.length === 0) return { headers: [], hasHeader: false, dataRows: [] };
   const delim = lines[0].includes('\t') ? '\t' : ',';
   const rows = lines.map((line) => splitDelimitedLine(line, delim));
@@ -197,6 +199,7 @@ export default function MileageLogWorkbench() {
     nextVehicles: VehicleProfile[] = vehicles,
     markReal = true
   ) => {
+    if (markReal) nextTrips = nextTrips.map(t => priceTrip(t, ws ?? {}));
     setTrips(nextTrips);
     setRoutes(nextRoutes);
     setVehicles(nextVehicles);
@@ -208,7 +211,7 @@ export default function MileageLogWorkbench() {
       trips: markReal ? nextTrips : latest.trips,
       routes: nextRoutes,
       vehicles: nextVehicles,
-    }))
+    }), ws)
       .then((saved) => {
         setWs(saved);
         setSaveStatus('saved');
@@ -261,7 +264,20 @@ export default function MileageLogWorkbench() {
 
   const handlePreview = () => {
     const col = (row: string[], idx: number) => (idx >= 0 ? row[idx] ?? '' : '');
+    const field = (row: string[], name: string) => col(row, parsedTable.headers.indexOf(name));
+    const numeric = (row: string[], name: string) => field(row, name) === '' ? null : Number(field(row, name));
     const mappedRows: RawImportRow[] = parsedTable.dataRows.map((row) => ({
+      snapshot: ['IRS', 'Company'].includes(field(row, 'Reimbursement mode')) ? {
+        pricing: {
+          employerUsesIrsRate: field(row, 'Reimbursement mode') === 'IRS',
+          companyRate: numeric(row, 'Company rate'),
+          mpg: numeric(row, 'Vehicle MPG'),
+          gasPrice: numeric(row, 'Gas price'),
+          paidDate: field(row, 'Payment date') || null,
+        },
+        frozenRateCents100: numeric(row, 'IRS cents x100'),
+        frozenRateLabel: field(row, 'IRS Rate Period') || null,
+      } : undefined,
       date: col(row, mapping.date),
       vehicleId: col(row, mapping.vehicleId) || vehicles[0]?.alias || 'Camry Hybrid',
       route: col(row, mapping.route) || 'Imported trip',
@@ -334,7 +350,7 @@ export default function MileageLogWorkbench() {
   const handleReloadFromTab = async () => {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
-    if (loaded.trips.length > 0) {
+    {
       setTrips(loaded.trips);
       setViewingSample(false);
     }
@@ -411,7 +427,7 @@ export default function MileageLogWorkbench() {
     setNewRouteName('');
     setNewRouteOrigin('');
     setNewRouteDest('');
-    setStatusMsg(`Saved reusable route "${name}".`);
+    setStatusMsg(`Added reusable route "${name}".`);
   };
 
   const handleDeleteRoute = (routeId: string) => {
@@ -473,7 +489,13 @@ export default function MileageLogWorkbench() {
       showStatus('Sample preview updated in memory only. Add a row or import CSV to start saving your own log.');
       return;
     }
-    persistTripsSlice(trips.map((t) => (t.tripId === id ? { ...t, ...patch, revision: t.revision + 1 } : t)));
+    persistTripsSlice(trips.map(t => {
+      if (t.tripId !== id) return t;
+      const row = { ...t, ...patch, revision: t.revision + 1 };
+      if (row.purpose === t.purpose && row.incurredDate === t.incurredDate) return row;
+      const fresh = priceTrip({ ...row, pricing: undefined, frozenRateCents100: null, frozenRateLabel: null }, ws ?? {});
+      return { ...fresh, pricing: t.pricing ? { ...t.pricing, paidDate: null } : fresh.pricing };
+    }));
   };
 
   const handleDeleteTripRow = (trip: TripRecord) => {
@@ -559,7 +581,7 @@ export default function MileageLogWorkbench() {
         <div className="panel-top">
           <strong>Filter by quarter, client, or project &amp; export</strong>
           <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-            {filteredTrips.length} of {trips.length} trips · {formatMiles(totalMiles)} mi · {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
+            {filteredTrips.length} of {trips.length} trips · {formatMiles(totalMiles)} mi · {viewingSample ? 'Sample preview' : !ws ? 'Storage unavailable' : !ws.autoSave ? 'Session only' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Not saved. Reload latest data.' : 'Saved locally'}
           </span>
         </div>
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -837,7 +859,7 @@ export default function MileageLogWorkbench() {
                 {
                   tripId: `manual-${Date.now()}`,
                   vehicleId: vehicles[0]?.alias || 'Camry Hybrid',
-                  incurredDate: '2026-07-15',
+                  incurredDate: localToday(),
                   route: 'New client trip',
                   client: filterClient !== 'ALL' ? filterClient : '',
                   project: filterProject !== 'ALL' ? filterProject : '',

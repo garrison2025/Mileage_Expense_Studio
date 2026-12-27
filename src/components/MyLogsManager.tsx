@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   buildBackupJson,
+  previousBackup,
   loadBrowserWorkspace,
   saveBrowserWorkspace,
   subscribeWorkspaceUpdates,
@@ -167,7 +168,15 @@ export default function MyLogsManager() {
         gasPrice: b.settings?.gasPrice ?? ws.gasPrice,
       };
     }
-    await saveBrowserWorkspace(next);
+    next.claimExpenseRefs = mode === 'overwrite' ? b.claimExpenseRefs :
+      [...new Map([...(ws.claimExpenseRefs ?? []), ...(b.claimExpenseRefs ?? [])].map(ref => [JSON.stringify(ref), ref])).values()];
+    const validation = validateBackup(buildBackupJson(next));
+    if (!validation.valid) {
+      setErrMsg([...validation.errors, ...validation.brokenRefs].join(' '));
+      return;
+    }
+    try { await saveBrowserWorkspace(next); }
+    catch { setErrMsg('Restore failed. Reload the latest data and check storage.'); return; }
     setWs(next);
     setRestorePreview(null);
     setMsg(`Backup restored (${mode === 'merge' ? 'merged & deduplicated' : 'overwritten'}): ${next.trips.length} trip(s), ${next.claims.length} claim(s), ${(next.bookEntries ?? []).length} expense entry(s), ${next.vehicles.length} vehicle(s).`);
@@ -189,9 +198,10 @@ export default function MyLogsManager() {
     const saved = await updateBrowserWorkspace((latest) => ({
       ...latest,
       trips: latest.trips.filter((t) => t.tripId !== trip.tripId),
-    }));
+    }), ws).catch(() => null);
+    if (!saved) { setErrMsg('Delete failed. Reload the latest data.'); return; }
     setWs(saved);
-    setMsg(`Deleted trip "${trip.route}".`);
+    setMsg(`Deleted trip "${trip.route}". A local recovery backup is available until the next trip removal or workspace wipe.`);
   };
 
   const handleCopyAsDraft = async (trip: TripRecord) => {
@@ -211,6 +221,7 @@ export default function MyLogsManager() {
       odometerEnd100: null,
       linkedClaimId: null,
       sourceBatchId: null,
+      pricing: undefined,
       frozenRateCents100: null,
       frozenRateLabel: null,
       revision: 1,
@@ -283,6 +294,13 @@ export default function MyLogsManager() {
         </div>
         <div className="panel-body" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className="btn-forest btn-sm" onClick={handleExportBackup}>Download JSON backup</button>
+          <button type="button" className="btn-white btn-sm" onClick={async () => {
+            try {
+              const backup = await previousBackup();
+              if (!backup) { setErrMsg('No previous removal backup is available.'); return; }
+              triggerTextDownload('before-trip-removal.json', JSON.stringify(backup, null, 2), 'application/json');
+            } catch { setErrMsg('Could not read the local backup.'); }
+          }}>Download pre-removal backup</button>
           <input ref={backupFileRef} type="file" accept="application/json" aria-label="Restore JSON backup file" onChange={handleImportBackup} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
           <button type="button" className="btn-white btn-sm" onClick={() => backupFileRef.current?.click()}>Restore JSON backup</button>
           <button type="button" className="btn-white btn-sm" onClick={handleWipeAll} style={{ color: 'var(--err)' }}>Delete all local records</button>

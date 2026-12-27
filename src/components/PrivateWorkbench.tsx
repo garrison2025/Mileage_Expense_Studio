@@ -1,3 +1,4 @@
+import { localToday } from '../core/money';
 import React, { useEffect, useRef, useState } from 'react';
 import { calculateTrip } from '../core/calculator';
 import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
@@ -15,6 +16,8 @@ export default function PrivateWorkbench() {
   const [warnMsg, setWarnMsg] = useState<string | null>(null);
 
   // Clear memory on browser back-forward cache restore (M20)
+  useEffect(() => setDate(localToday()), []);
+
   useEffect(() => {
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) {

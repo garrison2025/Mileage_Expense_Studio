@@ -87,20 +87,85 @@ export function validateBackup(data: unknown): BackupValidationResult {
     return { valid: false, errors, brokenRefs };
   }
 
+  for (const [rows, key] of [
+    [b.trips, 'tripId'], [b.claims, 'claimId'], [b.expenses, 'expenseId'],
+    [b.reimbursements, 'eventId'], [b.vehicles, 'vehicleId'], [b.routes, 'routeId'],
+    [b.pettyCashEntries, 'entryId'], [b.bookEntries, ''], [b.claimExpenseRefs, ''],
+  ] as const) {
+    if (rows === undefined) continue;
+    const seen = new Set<string>();
+    if (!Array.isArray(rows) || rows.some(row => {
+      if (!row || typeof row !== 'object') return true;
+      if (!key) return false;
+      const id = (row as unknown as Record<string, unknown>)[key];
+      if (typeof id !== 'string' || !id.trim() || seen.has(id)) return true;
+      seen.add(id);
+      return false;
+    })) return { valid: false, errors: ['Invalid or duplicate backup record: ' + key], brokenRefs };
+  }
+  if (b.bookEntries?.some(e => typeof e.description !== 'string' || typeof e.category !== 'string'
+    || !['income', 'expense'].includes(e.type) || !Number.isSafeInteger(e.amountCents) || typeof e.date !== 'string')
+    || b.pettyCashEntries?.some(e => typeof e.voucherNo !== 'string' || !Number.isSafeInteger(e.amountCents))
+    || b.claims.some(c => !Number.isSafeInteger(c.claimedCents) || (c.approvedCents !== null && !Number.isSafeInteger(c.approvedCents)))
+    || b.expenses.some(e => !Number.isSafeInteger(e.actualCents))
+    || b.vehicles?.some(v => typeof v.alias !== 'string' || !Number.isFinite(v.defaultMpg) || !Number.isFinite(v.companyRate))
+    || b.routes?.some(r => typeof r.name !== 'string' || !Number.isSafeInteger(r.oneWayMiles100))) {
+    errors.push('Malformed financial or vehicle record.');
+  }
+  const tripIds = new Set(b.trips.map(t => t.tripId));
   const expenseIds = new Set(b.expenses.map((e) => e.expenseId));
   const claimIds = new Set(b.claims.map((c) => c.claimId));
 
+  const linked = new Set(b.trips.map(t => t.linkedClaimId));
+  for (const t of b.trips) {
+    if (t.linkedClaimId && !claimIds.has(t.linkedClaimId)) brokenRefs.push('Missing claim ' + t.linkedClaimId);
+    if (![t.miles100, t.parkingTollsCents, t.revision].every(Number.isSafeInteger)
+      || typeof t.incurredDate !== 'string' || typeof t.route !== 'string' || typeof t.vehicleId !== 'string'
+      || !['business','medical','charity','commute','personal'].includes(t.purpose)
+      || !['total','oneway','odometer'].includes(t.inputMode)
+      || [t.odometerStart100,t.odometerEnd100,t.frozenRateCents100].some(v => v != null && !Number.isSafeInteger(v))
+      || (t.pricing != null && (typeof t.pricing.employerUsesIrsRate !== 'boolean' ||
+        [t.pricing.companyRate,t.pricing.mpg,t.pricing.gasPrice].some(v => v !== null && !Number.isFinite(v))))) {
+      errors.push('Invalid trip ' + t.tripId);
+    }
+  }
+  for (const c of b.claims) {
+    if (c.sourceId === 'workspace-trips') {
+      if (['submitted','approved'].includes(c.status) && !linked.has(c.claimId)) brokenRefs.push('Missing trips for claim ' + c.claimId);
+    } else if (!tripIds.has(c.sourceId) && !expenseIds.has(c.sourceId)) {
+      brokenRefs.push('Missing source ' + c.sourceId + ' for claim ' + c.claimId);
+    }
+  }
+  if (b.settings && (typeof b.settings.autoSave !== 'boolean' ||
+      ![b.settings.companyRate,b.settings.mpg,b.settings.gasPrice].every(Number.isFinite))) errors.push('Invalid settings');
+  const eventKeys = new Set<string>();
+  for (const ev of b.reimbursements) {
+    if (!ev.idempotencyKey || eventKeys.has(ev.idempotencyKey) || !Number.isSafeInteger(ev.amountCents) || ev.amountCents <= 0)
+      errors.push('Invalid or duplicate payment ' + ev.eventId);
+    eventKeys.add(ev.idempotencyKey);
+  }
   // M21: Detect broken claim -> expense references
   for (const ref of b.claimExpenseRefs ?? []) {
     if (!expenseIds.has(ref.expenseId)) {
-      brokenRefs.push(`Claim ${ref.claimId} references missing expense ${ref.expenseId}`);
+      brokenRefs.unshift(`Claim ${ref.claimId} references missing expense ${ref.expenseId}`);
     }
     if (!claimIds.has(ref.claimId)) {
       brokenRefs.push(`Reference points to missing claim ${ref.claimId}`);
     }
   }
 
+  const payments = new Map(b.reimbursements.filter(e => e.type === 'payment').map(e => [e.eventId, e]));
+  const refunded = new Map<string, number>();
   for (const ev of b.reimbursements) {
+    if (ev.type === 'refund') {
+      const payment = payments.get(ev.reversesEventId ?? '');
+      if (!payment || payment.claimId !== ev.claimId) brokenRefs.push('Invalid original payment for ' + ev.eventId);
+      else {
+        const amount = (refunded.get(payment.eventId) ?? 0) + ev.amountCents;
+        if (amount > payment.amountCents) errors.push('Excess refund for ' + payment.eventId);
+        refunded.set(payment.eventId, amount);
+      }
+    } else if (ev.type !== 'payment') errors.push('Invalid event type');
     if (!claimIds.has(ev.claimId)) {
       brokenRefs.push(`Reimbursement event ${ev.eventId} references missing claim ${ev.claimId}`);
     }

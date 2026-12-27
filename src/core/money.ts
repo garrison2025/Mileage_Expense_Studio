@@ -12,8 +12,8 @@ export type RateDollars10000 = number; // integer ten-thousandths of a dollar pe
 export const HALF_UP_SCALE = 10_000;
 
 export function roundHalfUpDiv(numerator: bigint | number, denominator: bigint | number): number {
-  const num = BigInt(Math.trunc(Number(numerator)));
-  const den = BigInt(Math.trunc(Number(denominator)));
+  const num = typeof numerator === 'bigint' ? numerator : BigInt(Math.trunc(numerator));
+  const den = typeof denominator === 'bigint' ? denominator : BigInt(Math.trunc(denominator));
   if (den <= 0n) {
     throw new Error('Denominator must be positive');
   }
@@ -125,4 +125,8 @@ export function allocatePercentages(values: number[]): number[] {
     }
   }
   return floors;
+}
+
+export function localToday(date = new Date()): string {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }

@@ -1,3 +1,5 @@
+import { localToday } from '../core/money';
+import { evaluateTrip } from '../core/trip-pricing';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   loadBrowserWorkspace,
@@ -16,7 +18,6 @@ import {
 import { triggerBinaryDownload } from '../core/exporters/download';
 import type { PaperSize } from '../core/exporters/pdf';
 import type { TripRecord } from '../core/ledger';
-import { calculateTrip } from '../core/calculator';
 import { formatCents, formatMiles } from '../core/money';
 import { useAnimatedCents } from './useAnimatedCents';
 
@@ -56,13 +57,15 @@ export default function ClaimFormWorkbench() {
 
   const showSuccess = (text: string) => {
     setErrMsg(null);
-    setMsg(text);
+    setMsg(ws && !ws.autoSave ? 'Session only. ' + text : text);
   };
 
   const showError = (text: string) => {
     setMsg(null);
     setErrMsg(text);
   };
+
+  useEffect(() => setSignDate(localToday()), []);
 
   useEffect(() => {
     setDraftClaimId(createClaimId());
@@ -90,7 +93,7 @@ export default function ClaimFormWorkbench() {
   const handleReloadFromTab = async () => {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
-    if (loaded.trips.length > 0) {
+    {
       setTrips(loaded.trips);
       setViewingSample(false);
     }
@@ -100,24 +103,31 @@ export default function ClaimFormWorkbench() {
     showSuccess('Reloaded latest trips and claims from the other tab.');
   };
 
-  const persistState = (
-    nextClaims: ClaimRecord[],
-    nextEvents: ReimbursementEvent[],
-    nextTrips: TripRecord[] = trips
+  const busy = React.useRef(false);
+  const persistState = async (
+    nextClaims: ClaimRecord[], nextEvents: ReimbursementEvent[], nextTrips: TripRecord[] = trips
   ) => {
-    setClaims(nextClaims);
-    setEvents(nextEvents);
-    setTrips(nextTrips);
-    if (ws && ws.autoSave && !viewingSample) {
-      updateBrowserWorkspace((latest) => ({
-        ...latest,
-        trips: nextTrips,
-        claims: nextClaims,
-        reimbursements: nextEvents,
-      }))
-        .then(setWs)
-        .catch(() => {});
+    if (busy.current) return false;
+    if (!ws || tabConflict) {
+      showError('Not saved. Reload your latest workspace.');
+      return false;
     }
+    busy.current = true;
+    try {
+      if (ws.autoSave) {
+        const saved = await updateBrowserWorkspace(latest => ({
+          ...latest, trips: nextTrips, claims: nextClaims, reimbursements: nextEvents,
+        }), ws);
+        setWs(saved);
+      }
+      setClaims(nextClaims);
+      setEvents(nextEvents);
+      setTrips(nextTrips);
+      return true;
+    } catch {
+      showError('Not saved. Reload your latest workspace and check storage.');
+      return false;
+    } finally { busy.current = false; }
   };
 
   const activeClaim: ClaimRecord = !draftMode && claims[0]
@@ -170,17 +180,7 @@ export default function ClaimFormWorkbench() {
 
   const claimedTotalCents = useMemo(() => {
     return selectedBusinessTrips.reduce((sum, t) => {
-      const c = calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        companyRateDollarsPerMile: companyRate,
-        parkingTollsCents: t.parkingTollsCents,
-      });
+      const c = evaluateTrip(t, { companyRate });
       return sum + (c.employer.totalCents ?? 0);
     }, 0);
   }, [selectedBusinessTrips, companyRate]);
@@ -207,15 +207,7 @@ export default function ClaimFormWorkbench() {
     const selectedSet = new Set(selectedBusinessTrips.map((t) => t.tripId));
     const nextTrips: TripRecord[] = trips.map((t) => {
       if (selectedSet.has(t.tripId)) {
-        const snap = calculateTrip({
-          incurredDate: t.incurredDate,
-          purpose: t.purpose,
-          inputMode: t.inputMode,
-          miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-          roundTrip: t.roundTrip,
-          odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-          odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        });
+        const snap = evaluateTrip(t, { companyRate });
         return {
           ...t,
           linkedClaimId: claimId,
@@ -248,27 +240,22 @@ export default function ClaimFormWorkbench() {
     return true;
   };
 
-  const handleAdoptSampleTrips = () => {
+  const handleAdoptSampleTrips = async () => {
     const cleanCopies: TripRecord[] = SAMPLE_DATASETS.sales.map((t, i) => ({
       ...t,
       tripId: `local-smp-${Date.now()}-${i}`,
       linkedClaimId: null,
     }));
+    if (!await persistState(claims, events, [...cleanCopies, ...(ws?.trips ?? [])])) return;
     setViewingSample(false);
-    setTrips(cleanCopies);
-    if (ws && ws.autoSave) {
-      updateBrowserWorkspace((latest) => ({ ...latest, trips: cleanCopies }))
-        .then(setWs)
-        .catch(() => {});
-    }
-    showSuccess('Copied sample trips into your local browser workspace. You can now submit claims and record payouts.');
+    showSuccess('Sample trips added to your draft.');
   };
 
   const toggleTrip = (tripId: string) => {
     setSelectedIds((prev) => ({ ...prev, [tripId]: prev[tripId] === false ? true : false }));
   };
 
-  const handleConfirmSubmitted = () => {
+  const handleConfirmSubmitted = async () => {
     if (!ensureRealDataAndExclusions()) return;
     let nextApproved = effectiveActiveClaim.approvedCents;
     if (approvedInput.trim() !== '') {
@@ -294,7 +281,7 @@ export default function ClaimFormWorkbench() {
     const { nextTrips, boundCount } = bindTripsToClaim(stableId);
     const nextClaims = [submitted, ...claims.filter((c) => c.claimId !== stableId)];
     setDraftMode(false);
-    persistState(nextClaims, events, nextTrips);
+    if (!await persistState(nextClaims, events, nextTrips)) return;
     showSuccess(`Self-recorded claim ${stableId} marked submitted (${formatCents(submitted.claimedCents)}) and linked to ${boundCount} trip(s). This tool does not submit to your employer.`);
   };
 
@@ -305,7 +292,7 @@ export default function ClaimFormWorkbench() {
     showSuccess('Started a new draft claim. Unclaimed business trips in this period are ready for selection.');
   };
 
-  const handleRecordApproval = () => {
+  const handleRecordApproval = async () => {
     if (viewingSample) {
       showError('Log real trips first (or adopt the sample as local draft) before recording approval.');
       return;
@@ -329,11 +316,11 @@ export default function ClaimFormWorkbench() {
     const nextTrips = claimExists ? trips : bindTripsToClaim(updated.claimId).nextTrips;
     const nextClaims = [updated, ...claims.filter((c) => c.claimId !== updated.claimId)];
     setDraftMode(false);
-    persistState(nextClaims, events, nextTrips);
+    if (!await persistState(nextClaims, events, nextTrips)) return;
     showSuccess(`Recorded approved amount: ${formatCents(cents)}.`);
   };
 
-  const handleAddPayment = () => {
+  const handleAddPayment = async () => {
     if (viewingSample) {
       showError('Log real trips first (or adopt the sample as local draft) before recording a payout.');
       return;
@@ -363,11 +350,11 @@ export default function ClaimFormWorkbench() {
     const nextTrips = claimExists ? trips : bindTripsToClaim(claimForEvent.claimId).nextTrips;
     const nextClaims = claimExists ? claims : [claimForEvent, ...claims];
     setDraftMode(false);
-    persistState(nextClaims, res.events, nextTrips);
+    if (!await persistState(nextClaims, res.events, nextTrips)) return;
     showSuccess(`Recorded confirmed payout of ${formatCents(cents)} against ${claimForEvent.claimId}.`);
   };
 
-  const handleAddRefund = () => {
+  const handleAddRefund = async () => {
     const originalPay = activeEvents.find((e) => e.type === 'payment');
     if (!originalPay) {
       showError('Cannot record a refund before a payment exists on this claim.');
@@ -387,11 +374,11 @@ export default function ClaimFormWorkbench() {
       showError(res.error ?? 'Refund rejected.');
       return;
     }
-    persistState(claims, res.events);
+    if (!await persistState(claims, res.events)) return;
     showSuccess(`Recorded refund of ${formatCents(cents)} against payment ${originalPay.eventId}.`);
   };
 
-  const handleVoid = () => {
+  const handleVoid = async () => {
     const res = voidUnpaidClaim(claims, events, effectiveActiveClaim.claimId);
     if (!res.ok) {
       showError(res.error ?? 'Cannot void claim.');
@@ -403,7 +390,7 @@ export default function ClaimFormWorkbench() {
         ? { ...t, linkedClaimId: null, revision: t.revision + 1 }
         : t
     );
-    persistState(res.claims, events, nextTrips);
+    if (!await persistState(res.claims, events, nextTrips)) return;
     showSuccess('Unpaid claim voided and linked trips released for future claims.');
   };
 

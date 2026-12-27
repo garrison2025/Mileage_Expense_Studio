@@ -1,3 +1,4 @@
+import { localToday } from '../core/money';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   loadBrowserWorkspace,
@@ -33,6 +34,7 @@ export default function ExpenseTrackerWorkbench() {
   const [wsLoaded, setWsLoaded] = useState(false);
   const [mode, setMode] = useState<'income_expense' | 'trip_expense' | 'petty_cash'>('income_expense');
   const [rows, setRows] = useState<IncomeExpenseCsvRow[]>(INITIAL_ROWS);
+  const personalRows = React.useRef<IncomeExpenseCsvRow[]>([]);
   const [viewingSample, setViewingSample] = useState(true);
   const [filterMonth, setFilterMonth] = useState('');
   const [mileageEstimateDollars, setMileageEstimateDollars] = useState('76.00');
@@ -64,6 +66,8 @@ export default function ExpenseTrackerWorkbench() {
     window.setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 2400);
   };
 
+  useEffect(() => setEntryDate(localToday()), []);
+
   useEffect(() => {
     loadBrowserWorkspace()
       .then((loaded) => {
@@ -87,8 +91,8 @@ export default function ExpenseTrackerWorkbench() {
   const handleReloadFromTab = async () => {
     const loaded = await loadBrowserWorkspace();
     setWs(loaded);
-    if (Array.isArray(loaded.bookEntries) && loaded.bookEntries.length > 0) {
-      setRows(loaded.bookEntries);
+    {
+      setRows(loaded.bookEntries ?? []);
       setViewingSample(false);
     }
     setTabConflict(null);
@@ -100,7 +104,7 @@ export default function ExpenseTrackerWorkbench() {
     setViewingSample(false);
     if (!ws || !ws.autoSave) return;
     setSaveStatus('saving');
-    updateBrowserWorkspace((latest) => ({ ...latest, bookEntries: nextRows }))
+    updateBrowserWorkspace((latest) => ({ ...latest, bookEntries: nextRows }), ws)
       .then((saved) => {
         setWs(saved);
         setSaveStatus('saved');
@@ -177,7 +181,7 @@ export default function ExpenseTrackerWorkbench() {
       description: entryDesc.trim(),
       amountCents: cents,
     };
-    const base = viewingSample ? [] : rows;
+    const base = viewingSample ? personalRows.current : rows;
     const sig = entrySignature(candidate);
     if (base.some((r) => entrySignature(r) === sig)) {
       setMsg(null);
@@ -192,7 +196,7 @@ export default function ExpenseTrackerWorkbench() {
     setWarnMsg(null);
     setMsg(null);
     const feedback = viewingSample
-      ? `Started your personal ledger with "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
+      ? `Added to your personal ledger: "${candidate.description}" (${formatCents(cents)}); sample rows cleared.`
       : `Added ${entryType} entry for ${formatCents(cents)}.`;
     showToast(feedback);
   };
@@ -280,15 +284,17 @@ export default function ExpenseTrackerWorkbench() {
   };
 
   const handleStartBlank = () => {
-    persistRows([]);
+    setRows(personalRows.current);
+    setViewingSample(false);
     setFilterMonth('');
     setEditingIdx(null);
     setEditDraft(null);
     setWarnMsg(null);
-    setMsg('Started a clean blank expense tracker.');
+    setMsg('Returned to your personal ledger.');
   };
 
   const handleResetSample = () => {
+    if (!viewingSample) personalRows.current = rows;
     setRows(INITIAL_ROWS);
     setViewingSample(true);
     setFilterMonth('');
@@ -348,8 +354,8 @@ export default function ExpenseTrackerWorkbench() {
       )}
       {wsLoaded && viewingSample && mode !== 'petty_cash' && (
         <div className="banner banner-warn" role="status">
-          <span><strong>Sample preview:</strong> Sample entries stay out of browser storage. Adding your first entry automatically starts a clean personal ledger.</span>
-          <button type="button" className="btn-white btn-sm" onClick={handleStartBlank}>Start blank</button>
+          <span><strong>Sample preview:</strong> Sample entries stay out of browser storage. New entries go to your personal ledger.</span>
+          <button type="button" className="btn-white btn-sm" onClick={handleStartBlank}>{personalRows.current.length ? 'Return to my ledger' : 'Start blank'}</button>
         </div>
       )}
       {msg && <div className="banner banner-ok" role="status">{msg}</div>}
@@ -397,7 +403,7 @@ export default function ExpenseTrackerWorkbench() {
         {mode !== 'petty_cash' && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: 'var(--t-sm)', color: 'var(--muted)' }}>
-              {viewingSample ? 'Sample preview' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Storage unavailable' : 'Saved locally'}
+              {viewingSample ? 'Sample preview' : !ws ? 'Storage unavailable' : !ws.autoSave ? 'Session only' : saveStatus === 'saving' ? 'Saving...' : saveStatus === 'error' ? 'Not saved. Reload latest data.' : 'Saved locally'}
             </span>
             <button type="button" className="btn-white btn-sm" onClick={handleResetSample}>View sample</button>
             <button type="button" className="btn-forest btn-sm" onClick={handleExportXlsx} disabled={exporting !== null}>

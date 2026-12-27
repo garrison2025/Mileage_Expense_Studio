@@ -1,6 +1,6 @@
+import { evaluateTrip, priceTrip } from '../trip-pricing';
 import { sanitizeSpreadsheetText } from '../ledger';
 import type { TripRecord } from '../ledger';
-import { calculateTrip } from '../calculator';
 import { formatCents, formatMiles } from '../money';
 
 export const UTF8_BOM = '\uFEFF';
@@ -34,26 +34,14 @@ export function exportMileageLogCsv(
     'IRS Rate Period',
     'Fuel Estimate ($)',
     'Status/Errors',
+    'Reimbursement mode', 'Company rate', 'Payment date', 'IRS cents x100', 'Vehicle MPG', 'Gas price',
     'Client',
     'Project',
   ].join(',');
 
   const lines = trips.map((t) => {
-    const calc = calculateTrip({
-      incurredDate: t.incurredDate,
-      purpose: t.purpose,
-      inputMode: t.inputMode,
-      miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-      roundTrip: t.roundTrip,
-      odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-      odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-      companyRateDollarsPerMile: options.companyRate ?? 0.5,
-      parkingTollsCents: t.parkingTollsCents,
-      mpg: options.mpg ?? 25,
-      gasPriceDollarsPerGallon: options.gasPrice ?? 3.5,
-      frozenRateCents100: t.frozenRateCents100,
-      frozenRateLabel: t.frozenRateLabel,
-    });
+    const calc = evaluateTrip(t, options);
+    const p = priceTrip(t, options).pricing!;
 
     const empNum = calc.employer.totalCents !== null ? (calc.employer.totalCents / 100).toFixed(2) : '';
     const irsNum = calc.irs.cents !== null ? (calc.irs.cents / 100).toFixed(2) : '';
@@ -71,7 +59,9 @@ export function exportMileageLogCsv(
       irsNum,
       csvCell(calc.irs.rate?.label ?? 'Uncovered'),
       fuelNum,
-      csvCell(calc.errors.join('; ') || 'OK'),
+      csvCell(calc.errors.join('; ') || (p.employerUsesIrsRate && !p.paidDate ? 'Check payment date' : 'OK')),
+      p.employerUsesIrsRate ? 'IRS' : 'Company', csvCell(p.companyRate), csvCell(p.paidDate),
+      csvCell(calc.irs.rate?.rateCents100), csvCell(p.mpg), csvCell(p.gasPrice),
       csvCell(t.client ?? ''),
       csvCell(t.project ?? ''),
     ].join(',');

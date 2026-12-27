@@ -1,3 +1,4 @@
+import { priceTrip } from './trip-pricing';
 import type { TripRecord, ExpenseTransferRecord } from './ledger';
 import type { ClaimRecord, ReimbursementEvent } from './claims';
 import type { IncomeExpenseCsvRow } from './exporters/csv';
@@ -23,6 +24,9 @@ export interface SavedRoute {
 }
 
 export interface WorkspaceState {
+  // Shared only by successive edits from the same loaded view, never exported.
+  cursor?: { version: string };
+  claimExpenseRefs?: WorkspaceBackup['claimExpenseRefs'];
   trips: TripRecord[];
   expenses: ExpenseTransferRecord[];
   claims: ClaimRecord[];
@@ -93,6 +97,10 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
   }
   const db = await openWorkspaceDb();
   const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readonly');
+  try { return await readWorkspace(tx); } finally { db.close(); }
+}
+
+async function readWorkspace(tx: IDBTransaction): Promise<WorkspaceState> {
   const [trips, expenses, claims, reimbursements, vehicles, routes, profiles] = await Promise.all([
     readAll<TripRecord>(tx.objectStore('trips')),
     readAll<ExpenseTransferRecord>(tx.objectStore('expenses')),
@@ -100,12 +108,13 @@ export async function loadBrowserWorkspace(): Promise<WorkspaceState> {
     readAll<ReimbursementEvent>(tx.objectStore('reimbursements')),
     readAll<VehicleProfile>(tx.objectStore('vehicles')),
     readAll<SavedRoute>(tx.objectStore('routes')),
-    readAll<{ profileId: string; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number; bookEntries?: IncomeExpenseCsvRow[]; pettyCashFundCents?: number; pettyCashEntries?: PettyCashEntry[] }>(tx.objectStore('profiles')),
+    readAll<{ profileId: string; version?: string; claimExpenseRefs?: WorkspaceBackup['claimExpenseRefs']; autoSave?: boolean; companyRate?: number; mpg?: number; gasPrice?: number; bookEntries?: IncomeExpenseCsvRow[]; pettyCashFundCents?: number; pettyCashEntries?: PettyCashEntry[] }>(tx.objectStore('profiles')),
   ]);
-  db.close();
   const settings = profiles.find((p) => p.profileId === 'default');
   return {
-    trips,
+    cursor: { version: settings?.version ?? '' },
+    claimExpenseRefs: settings?.claimExpenseRefs,
+    trips: trips.map(t => priceTrip(t, settings)),
     expenses,
     claims,
     reimbursements,
@@ -153,11 +162,37 @@ export function subscribeWorkspaceUpdates(onOtherTabUpdate: (updatedAt: string) 
 }
 
 export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void> {
-  if (typeof indexedDB === 'undefined') return;
-  const updatedAt = new Date().toISOString();
+  const saved = await updateBrowserWorkspace(() => state, state);
+  Object.assign(state, saved);
+}
+
+// IndexedDB serializes overlapping readwrite transactions across tabs.
+// Read, compare the editor version, and commit all affected stores atomically.
+export async function updateBrowserWorkspace(
+  updater: (current: WorkspaceState) => WorkspaceState,
+  editor?: WorkspaceState
+): Promise<WorkspaceState> {
   const db = await openWorkspaceDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readwrite');
+  const updatedAt = new Date().toISOString();
+  const version = crypto.randomUUID();
+  const tx = db.transaction(['trips','expenses','claims','reimbursements','vehicles','routes','profiles','snapshots'], 'readwrite');
+  const done = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error('Save aborted'));
+  });
+  try {
+    const current = await readWorkspace(tx);
+    if (editor && (editor.cursor?.version ?? '') !== current.cursor?.version) {
+      throw new Error('Workspace changed. Reload the latest data before editing.');
+    }
+    const cursor = editor?.cursor ?? current.cursor!;
+    const next = updater(current);
+    const state = { ...next, cursor, trips: next.trips.map(t => priceTrip(t, next)) };
+    const ids = new Set(state.trips.map(t => t.tripId));
+    if (ids.size !== state.trips.length) throw new Error('Duplicate trip ID');
+    if (current.trips.some(t => !ids.has(t.tripId))) {
+      tx.objectStore('snapshots').put({ snapshotId: 'before-removal', backup: buildBackupJson(current) });
+    }
     const clearAndPut = <T>(name: string, items: T[]) => {
       const st = tx.objectStore(name);
       st.clear();
@@ -171,6 +206,8 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
     clearAndPut('routes', state.routes);
     tx.objectStore('profiles').put({
       profileId: 'default',
+      version,
+      claimExpenseRefs: state.claimExpenseRefs,
       autoSave: state.autoSave,
       companyRate: state.companyRate,
       mpg: state.mpg,
@@ -180,20 +217,27 @@ export async function saveBrowserWorkspace(state: WorkspaceState): Promise<void>
       pettyCashEntries: state.pettyCashEntries,
       updatedAt,
     });
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-  broadcastWorkspaceUpdate(updatedAt);
+    await done;
+    cursor.version = version;
+    broadcastWorkspaceUpdate(updatedAt);
+    return state;
+  } catch (err) {
+    try { tx.abort(); } catch { /* already aborted */ }
+    await done.catch(() => {});
+    throw err;
+  } finally { db.close(); }
 }
 
-export async function updateBrowserWorkspace(
-  updater: (current: WorkspaceState) => WorkspaceState
-): Promise<WorkspaceState> {
-  const latest = await loadBrowserWorkspace();
-  const next = updater(latest);
-  await saveBrowserWorkspace(next);
-  return next;
+export async function previousBackup(): Promise<WorkspaceBackup | undefined> {
+  const db = await openWorkspaceDb();
+  try {
+    const store = db.transaction('snapshots').objectStore('snapshots');
+    return await new Promise<WorkspaceBackup | undefined>((resolve, reject) => {
+      const req = store.get('before-removal');
+      req.onsuccess = () => resolve(req.result?.backup);
+      req.onerror = () => reject(req.error);
+    });
+  } finally { db.close(); }
 }
 
 export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
@@ -201,6 +245,7 @@ export function buildBackupJson(state: WorkspaceState): WorkspaceBackup {
     productId: PRODUCT_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
+    claimExpenseRefs: state.claimExpenseRefs,
     trips: state.trips,
     expenses: state.expenses,
     claims: state.claims,
@@ -223,12 +268,14 @@ export async function wipeBrowserWorkspace(): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   const db = await openWorkspaceDb();
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles'], 'readwrite');
-    for (const s of ['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles']) {
+    const tx = db.transaction(['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles', 'snapshots', 'claim_items'], 'readwrite');
+    for (const s of ['trips', 'expenses', 'claims', 'reimbursements', 'vehicles', 'routes', 'profiles', 'snapshots', 'claim_items']) {
       tx.objectStore(s).clear();
     }
+    tx.objectStore('profiles').put({ profileId: 'default', version: crypto.randomUUID() });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+  broadcastWorkspaceUpdate(new Date().toISOString());
 }

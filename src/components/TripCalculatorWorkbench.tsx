@@ -1,3 +1,5 @@
+import { localToday } from '../core/money';
+import { evaluateTrip } from '../core/trip-pricing';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { calculateTrip, summarizeTripCalculations } from '../core/calculator';
 import {
@@ -10,6 +12,7 @@ import {
 import { exportMileageLogCsv, triggerTextDownload } from '../core/exporters/csv';
 import type { TripRecord } from '../core/ledger';
 import {
+  dollarsToCents,
   formatCents,
   formatMiles,
   formatRateCents,
@@ -17,6 +20,10 @@ import {
 } from '../core/money';
 import { getLatestCoveredDate, type TripPurpose } from '../core/rates';
 import { useAnimatedCents } from './useAnimatedCents';
+
+function safeParking(value: string) {
+  return /^\d+(?:\.\d+)?$/.test(value) && Number(value) <= 1e9 ? dollarsToCents(value) : 0;
+}
 
 const QUICK_SAMPLES = [
   { miles: '100', rate: '0.50', date: '2026-07-15', purpose: 'business' as TripPurpose, park: '6.00', mpg: '25', gas: '3.50', mode: 'distance' as const, rt: false },
@@ -56,7 +63,7 @@ export default function TripCalculatorWorkbench() {
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [sliderDragging, setSliderDragging] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
-  const saveTimer = useRef<number | null>(null);
+  const writing = useRef(false);
   const accInnerRef = useRef<HTMLDivElement | null>(null);
   const segDistBtnRef = useRef<HTMLButtonElement | null>(null);
   const segOdoBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -90,7 +97,7 @@ export default function TripCalculatorWorkbench() {
     };
     if (period && periodDates[period]) {
       setDate(periodDates[period]);
-    }
+    } else setDate(localToday());
   }, []);
 
   // Load persisted IndexedDB workspace (keeps sample copy non-destructive if empty)
@@ -98,9 +105,9 @@ export default function TripCalculatorWorkbench() {
     loadBrowserWorkspace()
       .then((ws) => {
         setWorkspace(ws);
-        setCompanyRate(ws.companyRate.toFixed(2));
+        setCompanyRate(String(ws.companyRate));
         setMpg(String(ws.mpg));
-        setGasPrice(ws.gasPrice.toFixed(2));
+        setGasPrice(String(ws.gasPrice));
         if (ws.trips.length > 0) {
           setTrips(ws.trips);
           setSavedDraft(ws.trips);
@@ -118,40 +125,49 @@ export default function TripCalculatorWorkbench() {
   const handleReloadFromTab = async () => {
     const ws = await loadBrowserWorkspace();
     setWorkspace(ws);
-    if (ws.trips.length > 0) {
-      setTrips(ws.trips);
-      setSavedDraft(ws.trips);
-      setViewingSample(false);
-    }
+    setTrips(ws.trips);
+    setSavedDraft(ws.trips);
+    setViewingSample(false);
+    setCompanyRate(String(ws.companyRate));
+    setGasPrice(String(ws.gasPrice));
+    setMpg(String(ws.mpg));
+    setSaveState('saved');
     setTabConflict(null);
     showToast('Reloaded latest changes from the other tab.');
   };
 
-  const persistTrips = (nextTrips: TripRecord[], nextRate?: number, nextMpg?: number, nextGas?: number) => {
-    if (!workspace || !workspace.autoSave) return;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    setSaveState('saving');
-    const rateVal = nextRate ?? (Number(companyRate) || 0.5);
-    const mpgVal = nextMpg ?? (Number(mpg) || 25);
-    const gasVal = nextGas ?? (Number(gasPrice) || 3.5);
-    saveTimer.current = window.setTimeout(() => {
-      updateBrowserWorkspace((latest) => ({
-        ...latest,
-        trips: nextTrips,
-        companyRate: rateVal,
-        mpg: mpgVal,
-        gasPrice: gasVal,
-      }))
-        .then((saved) => {
-          setWorkspace(saved);
-          setSaveState('saved');
-        })
-        .catch(() => setSaveState('error'));
-    }, 180);
+  const persistTrips = async (next: TripRecord[]) => {
+    if (writing.current) return false;
+    if (!workspace || tabConflict) {
+      showToast('Not saved. Reload the latest workspace before editing.', 'error');
+      return false;
+    }
+    if (workspace.autoSave) {
+      writing.current = true;
+      setSaveState('saving');
+      try {
+        const saved = await updateBrowserWorkspace(latest => ({
+          ...latest, trips: next,
+          companyRate: companyRate === '' ? latest.companyRate : Number(companyRate),
+          mpg: mpg === '' ? latest.mpg : Number(mpg),
+          gasPrice: gasPrice === '' ? latest.gasPrice : Number(gasPrice),
+        }), workspace);
+        setWorkspace(saved);
+        setSaveState('saved');
+      } catch {
+        setSaveState('error');
+        showToast('Not saved. Check browser storage or reload the latest log.', 'error');
+        return false;
+      } finally { writing.current = false; }
+    } else setSaveState('idle');
+    setTrips(next);
+    setSavedDraft(next);
+    setViewingSample(false);
+    return true;
   };
 
   const quickCalc = useMemo(() => {
-    const parkingCents = Math.max(0, Math.round((Number(parking) || 0) * 100));
+    const parkingCents = safeParking(parking);
     return calculateTrip({
       incurredDate: date,
       isEmployeeReimbursement: employerUsesIrsRate,
@@ -180,21 +196,7 @@ export default function TripCalculatorWorkbench() {
   const ledgerEvaluated = useMemo(() => {
     return trips.map((t) => ({
       trip: t,
-      result: calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        companyRateDollarsPerMile: companyRate,
-        parkingTollsCents: t.parkingTollsCents,
-        mpg,
-        gasPriceDollarsPerGallon: gasPrice,
-        frozenRateCents100: t.frozenRateCents100,
-        frozenRateLabel: t.frozenRateLabel,
-      }),
+      result: evaluateTrip(t, { companyRate: Number(companyRate), mpg: Number(mpg), gasPrice: Number(gasPrice) }),
     }));
   }, [trips, companyRate, mpg, gasPrice]);
 
@@ -208,7 +210,13 @@ export default function TripCalculatorWorkbench() {
     [ledgerEvaluated, purposeFilter]
   );
 
-  const handleAddTrip = () => {
+  const handleAddTrip = async () => {
+    if (!date || (parking && !/^\d+(?:\.\d+)?$/.test(parking)) || (!employerUsesIrsRate && quickCalc.employer.totalCents == null) ||
+        (purpose === 'business' && employerUsesIrsRate && quickCalc.employer.totalCents == null) ||
+        [parking, mpg, gasPrice, companyRate].some(v => v && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 1e9))) {
+      showToast('Check the date, rate and non-negative input values.', 'error');
+      return;
+    }
     if (quickCalc.errors.length > 0) {
       showToast(quickCalc.errors[0], 'error');
       return;
@@ -217,11 +225,19 @@ export default function TripCalculatorWorkbench() {
       showToast('Enter a trip distance above 0 miles before adding to your log.', 'error');
       return;
     }
-    const id = `trip-${Date.now()}`;
+    const id = `trip-${crypto.randomUUID()}`;
     const newTrip: TripRecord = {
       tripId: id,
       vehicleId: workspace?.vehicles[0]?.alias ?? 'Camry Hybrid',
-      incurredDate: date || '2026-07-15',
+      incurredDate: date,
+      frozenRateCents100: quickCalc.irs.rate?.rateCents100 ?? null,
+      frozenRateLabel: quickCalc.irs.rate?.label ?? null,
+      pricing: {
+        employerUsesIrsRate, paidDate: employerUsesIrsRate && paymentDate ? paymentDate : null,
+        companyRate: companyRate === '' ? null : Number(companyRate),
+        mpg: mpg === '' ? null : Number(mpg),
+        gasPrice: gasPrice === '' ? null : Number(gasPrice),
+      },
       route: inputMode === 'odometer' ? `Trip (odometer ${odoStart} to ${odoEnd})` : `Work trip (${miles} mi${roundTrip ? ' x 2' : ''})`,
       purpose,
       inputMode: inputMode === 'odometer' ? 'odometer' : 'oneway',
@@ -229,20 +245,17 @@ export default function TripCalculatorWorkbench() {
       roundTrip: inputMode === 'distance' && roundTrip,
       odometerStart100: inputMode === 'odometer' ? milesToHundredths(odoStart || 0) : null,
       odometerEnd100: inputMode === 'odometer' ? milesToHundredths(odoEnd || 0) : null,
-      parkingTollsCents: Math.max(0, Math.round((Number(parking) || 0) * 100)),
+      parkingTollsCents: safeParking(parking),
       revision: 1,
     };
 
-    const baseTrips = viewingSample ? [] : trips;
+    const baseTrips = viewingSample ? savedDraft : trips;
     const next = [newTrip, ...baseTrips];
-    setTrips(next);
-    setSavedDraft(next);
-    setViewingSample(false);
+    if (!await persistTrips(next)) return;
     setNewestTripId(id);
     setAddedConfirm(true);
     window.setTimeout(() => setAddedConfirm(false), 1250);
-    persistTrips(next);
-    showToast('Trip saved to your browser mileage log.');
+    showToast(workspace?.autoSave ? 'Trip saved to your browser mileage log.' : 'Auto-save is off. Trip added to this session only.');
     document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -280,18 +293,15 @@ export default function TripCalculatorWorkbench() {
       return;
     }
     const next = trips.filter((t) => t.tripId !== tripId);
-    setTrips(next);
-    if (!viewingSample) {
-      setSavedDraft(next);
-      persistTrips(next);
-    }
+    if (viewingSample) setTrips(next);
+    else void persistTrips(next);
   };
 
   const handleQuickExportCsv = () => {
     const csv = exportMileageLogCsv(trips, {
-      companyRate: Number(companyRate) || 0.5,
-      mpg: Number(mpg) || 25,
-      gasPrice: Number(gasPrice) || 3.5,
+      companyRate: Number(companyRate),
+      mpg: Number(mpg),
+      gasPrice: Number(gasPrice),
     });
     triggerTextDownload(`mileage-log-filled-${date || '2026'}.csv`, csv);
     showToast('Downloaded filled CSV with UTF-8 BOM.');
@@ -577,7 +587,7 @@ export default function TripCalculatorWorkbench() {
                 <div>
                   <strong>Parking, tolls and fuel</strong>{' '}
                   <span style={{ color: 'var(--muted)' }}>
-                    · {formatCents(Math.max(0, Math.round((Number(parking) || 0) * 100)))} parking · {mpg || 0} MPG
+                    · {formatCents(safeParking(parking))} parking · {mpg || 0} MPG
                   </span>
                 </div>
                 <span className="acc-chevron" aria-hidden="true">
@@ -599,7 +609,7 @@ export default function TripCalculatorWorkbench() {
                     <div className="cf">
                       <label htmlFor="cMpg">Vehicle MPG</label>
                       <div className="input-unit">
-                        <input id="cMpg" type="number" step="0.1" min="0" tabIndex={accOpen ? undefined : -1} value={mpg} onChange={(e) => setMpg(e.target.value)} className="tnum" />
+                        <input id="cMpg" type="number" step="0.001" min="0" tabIndex={accOpen ? undefined : -1} value={mpg} onChange={(e) => setMpg(e.target.value)} className="tnum" />
                         <span className="unit-suffix">MPG</span>
                       </div>
                     </div>
@@ -776,7 +786,7 @@ export default function TripCalculatorWorkbench() {
             </div>
 
             <div className="cc-actions">
-              <button type="button" className={`btn-forest ${addedConfirm ? 'is-confirmed' : ''}`} onClick={handleAddTrip}>
+              <button type="button" className={`btn-forest ${addedConfirm ? 'is-confirmed' : ''}`} disabled={!workspace || saveState === 'saving'} onClick={handleAddTrip}>
                 {addedConfirm ? (
                   <>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -818,7 +828,7 @@ export default function TripCalculatorWorkbench() {
           <div className="live-metric">
             <span className="live-metric-lbl">Workspace</span>
             <span className="live-metric-val">
-              {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving locally' : 'Saved on this device'}
+              {viewingSample ? 'Sample preview' : saveState === 'saving' ? 'Saving locally' : saveState === 'error' ? 'Save failed' : !workspace?.autoSave ? 'Session only' : saveState === 'saved' ? 'Saved on this device' : 'Ready'}
             </span>
           </div>
         </div>
@@ -887,7 +897,7 @@ export default function TripCalculatorWorkbench() {
               </div>
               {tabConflict && (
                 <div className="banner banner-warn" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }} role="alert">
-                  <span><strong>Updated in another tab:</strong> Reload latest saved trips or keep working here.</span>
+                  <span><strong>Updated in another tab:</strong> Reload latest saved trips before saving.</span>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button type="button" className="btn-forest btn-sm" onClick={handleReloadFromTab}>Reload latest</button>
                     <button type="button" className="btn-white btn-sm" onClick={() => setTabConflict(null)}>Keep mine</button>
@@ -1062,7 +1072,7 @@ export default function TripCalculatorWorkbench() {
             {activeMode === 'employer' ? formatCents(quickCalc.employer.totalCents) : activeMode === 'irs' ? formatCents(quickCalc.irs.cents) : formatCents(quickCalc.fuel.cents)}
           </strong>
         </div>
-        <button type="button" className="btn-forest" onClick={handleAddTrip}>Save and next trip</button>
+        <button type="button" className="btn-forest" disabled={!workspace || saveState === 'saving'} onClick={handleAddTrip}>Save and next trip</button>
       </div>
 
       {toast && (

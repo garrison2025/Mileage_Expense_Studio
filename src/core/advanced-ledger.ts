@@ -1,3 +1,4 @@
+import { evaluateTrip } from './trip-pricing';
 import { calculateTrip } from './calculator';
 import { auditOdometerByVehicle, type TripRecord } from './ledger';
 import { isValidLocalDate, type Cents, type Miles100 } from './money';
@@ -128,6 +129,7 @@ export function previewBatchDateShift(
       odometerEnd100: null,
       parkingTollsCents: 0,
       linkedClaimId: null,
+      pricing: undefined,
       frozenRateCents100: null,
       frozenRateLabel: null,
       sourceBatchId: null,
@@ -214,17 +216,7 @@ export function buildAnnualVehicleReport(trips: TripRecord[], yearFilter?: strin
     let odoMax: number | null = null;
 
     for (const t of list) {
-      const calc = calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        frozenRateCents100: t.frozenRateCents100,
-        frozenRateLabel: t.frozenRateLabel,
-      });
+      const calc = evaluateTrip(t);
       if (calc.errors.length > 0) continue;
 
       if (t.purpose === 'business') businessMiles100 += calc.effectiveMiles100;

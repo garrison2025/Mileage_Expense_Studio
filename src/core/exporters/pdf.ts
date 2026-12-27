@@ -1,6 +1,6 @@
+import { evaluateTrip } from '../trip-pricing';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import type { TripRecord } from '../ledger';
-import { calculateTrip } from '../calculator';
 import { formatCents, formatMiles } from '../money';
 import type { IncomeExpenseCsvRow } from './csv';
 import type { PettyCashSummary } from '../petty-cash';
@@ -119,17 +119,7 @@ export async function buildMileagePdf(options: {
     page.drawLine({ start: { x: margin, y: y - rowH }, end: { x: width - margin, y: y - rowH }, thickness: 0.5, color: line });
     const t = options.trips[i];
     if (t) {
-      const calc = calculateTrip({
-        incurredDate: t.incurredDate,
-        purpose: t.purpose,
-        inputMode: t.inputMode,
-        miles: t.inputMode === 'odometer' ? undefined : t.miles100 / 100,
-        roundTrip: t.roundTrip,
-        odometerStart: t.odometerStart100 !== null && t.odometerStart100 !== undefined ? t.odometerStart100 / 100 : undefined,
-        odometerEnd: t.odometerEnd100 !== null && t.odometerEnd100 !== undefined ? t.odometerEnd100 / 100 : undefined,
-        companyRateDollarsPerMile: options.companyRate ?? 0.5,
-        parkingTollsCents: t.parkingTollsCents,
-      });
+      const calc = evaluateTrip(t, options);
       if (!calc.errors.length) {
         milesTotal100 += calc.effectiveMiles100;
         empTotalCents += calc.employer.totalCents ?? 0;
