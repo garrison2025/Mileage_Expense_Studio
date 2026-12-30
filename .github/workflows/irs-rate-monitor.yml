@@ -31,6 +31,7 @@ jobs:
       - name: Probe official IRS reference URLs
         run: |
           for url in \
+            "https://content.govdelivery.com/accounts/USIRS/bulletins/437d917" \
             "https://www.irs.gov/tax-professionals/standard-mileage-rates" \
             "https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents" \
             "https://www.irs.gov/irb/2026-29_irb"; do

@@ -4,8 +4,8 @@
     {
       "id": "irs-2026-rates",
       "source": "https://www.irs.gov/tax-professionals/standard-mileage-rates",
-      "version": "2026.2 (2025 70c; 2026 H1 72.5c; 2026 H2 76c)",
-      "checked_on": "2026-12-25",
+      "version": "2027.1 (2020-2025; 2026 H1 72.5c; 2026 H2 76c; 2027 76.5c)",
+      "checked_on": "2026-12-30",
       "applicability": "US federal standard mileage rates for business, medical/moving, and charity",
       "update_trigger": "Annual IRS standard mileage notice or mid-year adjustment announcement"
     },

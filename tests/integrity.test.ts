@@ -6,8 +6,8 @@ import { allocatePercentages } from '../src/core/money';
 import { getNextPettyCashVoucherNo, SAMPLE_PETTY_CASH_ENTRIES } from '../src/core/petty-cash';
 import { validateBackup } from '../src/core/storage';
 
-describe('Data integrity & 2026/2027 transition rules', () => {
-  it('employerUsesIrsRate applies 2026 mid-year incurred-vs-paid rule and pauses on uncovered 2027 dates', () => {
+describe('Data integrity & 2026/2027/2028 transition rules', () => {
+  it('employerUsesIrsRate applies 2026 mid-year incurred-vs-paid rule and pauses on uncovered 2028 dates', () => {
     const junePaidJuly = calculateTrip({
       incurredDate: '2026-06-30',
       purpose: 'business',
@@ -35,17 +35,17 @@ describe('Data integrity & 2026/2027 transition rules', () => {
     expect(julyNoPaidDate.employer.mileageCents).toBe(7600);
     expect(julyNoPaidDate.employer.provisional).toBe(true);
 
-    const future2027 = calculateTrip({
-      incurredDate: '2027-01-02',
+    const future2028 = calculateTrip({
+      incurredDate: '2028-01-02',
       purpose: 'business',
       inputMode: 'total',
       miles: 100,
       employerUsesIrsRate: true,
       isEmployeeReimbursement: true,
-      paidDate: '2027-01-10',
+      paidDate: '2028-01-10',
     });
-    expect(future2027.employer.status).toBe('unavailable');
-    expect(future2027.irs.status).toBe('uncovered');
+    expect(future2028.employer.status).toBe('unavailable');
+    expect(future2028.irs.status).toBe('uncovered');
   });
 
   it('buildBackupJson captures full workspace (bookEntries, vehicles, routes, settings) and keeps stable claimId event refs valid', () => {
@@ -225,5 +225,23 @@ describe('Data integrity & 2026/2027 transition rules', () => {
     expect(r2024Paid2026.irs.cents).toBe(6700);
     expect(r2024Paid2026.employer.mileageCents).toBe(6700);
     expect(r2024Paid2026.employer.provisional).toBe(false);
+  });
+
+  it('applies official 2027 IRS rates (IR-2026-155 / Notice 2027-2) effective 2027-01-01 while keeping 2026-12-31 at 76c/mi', () => {
+    const dec31 = calculateTrip({ incurredDate: '2026-12-31', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(dec31.irs.status).toBe('ok');
+    expect(dec31.irs.cents).toBe(7600);
+
+    const jan1Biz = calculateTrip({ incurredDate: '2027-01-01', purpose: 'business', inputMode: 'total', miles: 100 });
+    expect(jan1Biz.irs.status).toBe('ok');
+    expect(jan1Biz.irs.cents).toBe(7650);
+
+    const jan1Med = calculateTrip({ incurredDate: '2027-01-01', purpose: 'medical', inputMode: 'total', miles: 100 });
+    expect(jan1Med.irs.status).toBe('ok');
+    expect(jan1Med.irs.cents).toBe(2250);
+
+    const jan1Char = calculateTrip({ incurredDate: '2027-01-01', purpose: 'charity', inputMode: 'total', miles: 100 });
+    expect(jan1Char.irs.status).toBe('ok');
+    expect(jan1Char.irs.cents).toBe(1400);
   });
 });

@@ -155,7 +155,7 @@ const templates = [
         <h2>How the three mileage methods stay separate</h2>
         <p>This free mileage reimbursement calculator works as a mileage rate calculator, IRS mileage rate calculator, and gas reimbursement calculator in one screen — keeping employer pay, the 2026 IRS benchmark, and fuel outlay strictly separate.</p>
       </div>
-      <a class="hero-text-link" href="/irs-mileage-rate/">View full 2020–2026 IRS rate history →</a>
+      <a class="hero-text-link" href="/irs-mileage-rate/">View 2027 (76.5¢) &amp; 2020–2026 IRS rates →</a>
     </div>
 
     <!-- Infinity9 / Animdock Frameless Editorial Figures -->
@@ -166,11 +166,11 @@ const templates = [
       </div>
       <div>
         <div class="ed-metric-val" data-count-to="76" data-count-decimals="0" data-count-suffix="¢">76¢</div>
-        <div class="ed-metric-lbl">IRS mid-year business rate from Jul 1 to Dec 31, 2026</div>
+        <div class="ed-metric-lbl">IRS business rate active through Dec 31, 2026</div>
       </div>
       <div>
-        <div class="ed-metric-val" data-count-to="22" data-count-decimals="0" data-count-suffix="">22</div>
-        <div class="ed-metric-lbl">Automated rounding, odometer, and claim checks</div>
+        <div class="ed-metric-val" data-count-to="76.5" data-count-decimals="1" data-count-suffix="¢">76.5¢</div>
+        <div class="ed-metric-lbl">2027 IRS business rate (effective Jan 1, 2027)</div>
       </div>
       <div>
         <div class="ed-metric-val">0</div>
@@ -189,10 +189,10 @@ const templates = [
       </article>
       <article class="method-item">
         <h3>IRS mileage estimate</h3>
-        <p>Qualified miles grouped by purpose and effective rate period (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026 for business). Recordkeeping estimate only, not a tax refund guarantee.</p>
+        <p>Qualified miles grouped by purpose and effective rate period (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026; 76.5¢/mi effective Jan 1, 2027 per IR-2026-155 / Notice 2027-2). Recordkeeping estimate only, not a tax refund guarantee.</p>
         <ul class="check-list">
           <li>Applies per-trip half-up rounding to $0.01 before summing</li>
-          <li>Pauses cleanly on uncovered future dates</li>
+          <li>Pauses cleanly on uncovered future dates (2028+)</li>
         </ul>
       </article>
       <article class="method-item">
@@ -252,8 +252,8 @@ const templates = [
 
     <div class="panel reveal" style="margin-top:24px;">
       <div class="panel-top">
-        <h2>2026 quick mileage lookup table (business rate)</h2>
-        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">2026 H1: 72.5¢/mi · 2026 H2: 76¢/mi · 2025: 70¢/mi</span>
+        <h2>2026 &amp; 2027 quick mileage lookup table (business rate)</h2>
+        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">2026 H1: 72.5¢ · 2026 H2: 76¢ (active) · 2027 (eff. Jan 1): 76.5¢</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -263,6 +263,7 @@ const templates = [
               <th class="num">2025 (70¢/mi)</th>
               <th class="num">Jan–Jun 2026 (72.5¢/mi)</th>
               <th class="num">Jul–Dec 2026 (76¢/mi)</th>
+              <th class="num">2027 (76.5¢/mi, eff. Jan 1)</th>
             </tr>
           </thead>
           <tbody>
@@ -272,6 +273,7 @@ const templates = [
                 <td class="num">${(mi * 0.7).toFixed(2)}</td>
                 <td class="num">${(mi * 0.725).toFixed(2)}</td>
                 <td class="num" style="font-weight:700;">${(mi * 0.76).toFixed(2)}</td>
+                <td class="num">${(mi * 0.765).toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
@@ -279,7 +281,7 @@ const templates = [
       </div>
       <div class="panel-body" style="padding-top:12px;">
         <p style="margin:0; font-size:var(--t-sm); color:var(--muted);">
-          Use this mileage calculator 2026 lookup table for quick estimates, then open the full business mileage calculator above for odometer checks, gas and mileage reimbursement calculator comparisons, and claim exports. Working in California? <a href="/california-mileage-reimbursement/" style="color:var(--copper); font-weight:600;">Check California Labor Code §2802 mileage reimbursement rules →</a>
+          Use this mileage calculator 2026 &amp; 2027 lookup table for quick estimates, then open the full business mileage calculator above for odometer checks, gas and mileage reimbursement calculator comparisons, and claim exports (default stays at 2026 H2 76¢/mi through December 31, 2026 and switches to 76.5¢/mi automatically for 2027 trip dates). Working in California? <a href="/california-mileage-reimbursement/" style="color:var(--copper); font-weight:600;">Check California Labor Code §2802 mileage reimbursement rules →</a>
         </p>
       </div>
     </div>
@@ -293,7 +295,7 @@ const templates = [
         </div>
         <div>
           <h3>How do you calculate a mileage rate for 2026?</h3>
-          <p>When reviewing how to calculate mileage rate policies, employers may set a fixed per-mile rate or follow the federal IRS benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026). Enter your company rate above in this IRS mileage rate 2026 calculator (or enable the mid-year rule inside assumptions) to compare both figures side by side.</p>
+          <p>When reviewing how to calculate mileage rate policies, employers may set a fixed per-mile rate or follow the federal IRS benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026; 76.5¢/mi effective Jan 1, 2027 per IR-2026-155 / Notice 2027-2). Enter your company rate above in this IRS mileage rate 2026 calculator (or enable the mid-year rule inside assumptions) to compare both figures side by side.</p>
         </div>
         <div>
           <h3>How does the gas reimbursement calculator work?</h3>

@@ -17,7 +17,14 @@ const jsonLd = {
   <main class="shell" data-layout-group="page" data-layout-region="main">
     <div class="page-head"><h1>Changelog</h1></div>
     <div class="panel"><div class="panel-body" style="max-width:74ch;">
-      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.5.0 (2026-12-26)</h2>
+      <h2 style="font-family:var(--font-serif); color:var(--forest); margin-top:0;">v1.6.0 (2026-12-30)</h2>
+      <ul>
+        <li>Published official <strong>2027 IRS standard mileage rates</strong> announced December 28, 2026 (<strong>IR-2026-155 / Notice 2027-2</strong>, effective <strong>January 1, 2027</strong>): <strong>76.5¢/mi</strong> business (36¢/mi depreciation, vs. 35¢ in 2026), <strong>22.5¢/mi</strong> medical and qualifying moving, and <strong>14¢/mi</strong> charity (unchanged by statute).</li>
+        <li>Updated rate table to <strong>v2027.1</strong> (covering 2020–2027, verified 2026-12-30), added the 2027 row to the homepage lookup table, California guide, log template, <code>llms.txt</code>, and downloadable XLSX workbooks, while keeping the calculator default at 2026 H2 (76¢/mi) through December 31, 2026.</li>
+        <li>Updated <code>dateModified</code>, <code>sitemap.xml</code> <code>lastmod</code> (<code>2026-12-30</code>), uncovered-date guards (now 2028+), and automated unit tests (50/50 passing).</li>
+      </ul>
+
+      <h2 style="font-family:var(--font-serif); color:var(--forest);">v1.5.0 (2026-12-26)</h2>
       <ul>
         <li>Rendered all 5 watermark-free template previews as crisp 1200px PNG images with <code>ImageObject</code> schema for Google Image Pack eligibility (while preserving SVG originals).</li>
         <li>Expanded IRS standard mileage rate table to <strong>v2026.3</strong> covering 7 full years (<strong>2020–2026</strong>, including both the 2022 and 2026 mid-year adjustments), scoping the 2026 mid-year paid-date transition rule strictly to 2026 trips.</li>

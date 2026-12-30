@@ -80,7 +80,7 @@ export default function TripCalculatorWorkbench() {
     window.setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), 2400);
   };
 
-  // Honor ?period=2020..2026-h2 presets from /irs-mileage-rate/
+  // Honor ?period=2020..2027 presets from /irs-mileage-rate/ (default remains 2026-07-15 / 76¢ until 2027-01-01)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const period = params.get('period');
@@ -94,6 +94,7 @@ export default function TripCalculatorWorkbench() {
       '2025': '2025-06-15',
       '2026-h1': '2026-03-15',
       '2026-h2': '2026-07-15',
+      '2027': '2027-01-15',
     };
     if (period && periodDates[period]) {
       setDate(periodDates[period]);
@@ -708,7 +709,7 @@ export default function TripCalculatorWorkbench() {
                     : quickCalc.irs.rate
                       ? `${quickCalc.irs.rate.label} · ${formatRateCents(quickCalc.irs.rate.rateCents100)}/mi`
                       : isFutureUncoveredDate
-                        ? '2027 IRS rate pending'
+                        ? '2028 IRS rate pending'
                         : 'Outside covered dates'}
                 </div>
               </button>
@@ -751,7 +752,7 @@ export default function TripCalculatorWorkbench() {
             {isFutureUncoveredDate && (
               <div className="banner banner-warn" style={{ marginTop: '10px' }} role="status">
                 <span>
-                  2027 IRS standard mileage rates have not been announced yet (table covers through {latestCoveredDate}). You can still calculate <strong>Employer reimbursement</strong> with a custom company rate or check <a href="/irs-mileage-rate/" style={{ color: 'var(--forest)', fontWeight: 700 }}>IRS rates</a>.
+                  2028 IRS standard mileage rates have not been announced yet (table covers through {latestCoveredDate}). You can still calculate <strong>Employer reimbursement</strong> with a custom company rate or check <a href="/irs-mileage-rate/" style={{ color: 'var(--forest)', fontWeight: 700 }}>IRS rates</a>.
                 </span>
               </div>
             )}

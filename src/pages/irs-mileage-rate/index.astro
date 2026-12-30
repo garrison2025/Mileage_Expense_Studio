@@ -8,17 +8,25 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     '@id': `${SITE_ORIGIN}/irs-mileage-rate/#webpage`,
-    name: 'IRS mileage rate 2026 & 2025 history',
+    name: 'IRS mileage rate 2027 (76.5¢) & 2026 history',
     url: `${SITE_ORIGIN}/irs-mileage-rate/`,
     isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
     inLanguage: 'en-US',
     dateModified: rates.verifiedDate,
-    description: 'Official 2020 to 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2022 and 2026 mid-year adjustments and calculate any period.',
+    description: 'Official 2027 (76.5¢/mi, eff. Jan 1) and 2026 (72.5¢ H1 / 76¢ H2) IRS standard mileage rates from IR-2026-155 / Notice 2027-2, plus 2020–2025 history.',
   },
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'What is the IRS mileage rate for 2027?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Announced December 28, 2026 (IR-2026-155, Notice 2027-2), the 2027 IRS standard mileage rates take effect January 1, 2027: 76.5 cents per mile for business (including 36 cents depreciation), 22.5 cents per mile for medical or qualifying moves by active-duty Armed Forces and certain intelligence community members, and 14 cents per mile for charity.',
+        },
+      },
       {
         '@type': 'Question',
         name: 'What is the mileage rate for 2026?',
@@ -50,7 +58,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: 'IRS mileage rate 2020–2026', item: `${SITE_ORIGIN}/irs-mileage-rate/` },
+      { '@type': 'ListItem', position: 2, name: 'IRS mileage rate 2027 & 2026', item: `${SITE_ORIGIN}/irs-mileage-rate/` },
     ],
   },
 ];
@@ -64,12 +72,13 @@ const periodPresetMap: Record<string, string> = {
   '2025-full': '2025',
   '2026-h1': '2026-h1',
   '2026-h2': '2026-h2',
+  '2027-full': '2027',
 };
 ---
 
 <BaseLayout
-  title="2026 IRS Mileage Rate (72.5¢ / 76¢) | Mileage Studio"
-  description="Official 2020 to 2026 IRS standard mileage rates for business, medical/moving, and charity. Understand the 2022 and 2026 mid-year adjustments and calculate any period."
+  title="2027 & 2026 IRS Mileage Rate (76.5¢ / 76¢) | Mileage Studio"
+  description="Official 2027 (76.5¢/mi, eff. Jan 1) and 2026 (72.5¢ H1 / 76¢ H2) IRS standard mileage rates from IR-2026-155 / Notice 2027-2, plus 2020–2025 history."
   canonicalPath="/irs-mileage-rate/"
   activeNav="rates"
   jsonLd={jsonLd}
@@ -78,40 +87,50 @@ const periodPresetMap: Record<string, string> = {
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a>
       <span aria-hidden="true">/</span>
-      <span aria-current="page">IRS mileage rate 2020–2026</span>
+      <span aria-current="page">IRS mileage rate 2027 &amp; 2026</span>
     </nav>
     <div class="page-head">
       <div>
-        <h1 data-type-role="display">IRS mileage rate 2026 &amp; 2020–2025 history</h1>
-        <p>Verified 2026 mileage rate and 7-year historical benchmark table (2020–2026) shared directly by the calculator, templates, and exports. Last checked: <strong>{rates.verifiedDate}</strong> (table v{rates.version}).</p>
+        <h1 data-type-role="display">IRS mileage rate 2027 (76.5¢) &amp; 2026 history</h1>
+        <p>Official IRS standard mileage rates for <strong>2027 (76.5¢/mi, effective Jan 1, 2027)</strong> and <strong>IRS mileage rate 2026</strong> (72.5¢ H1 / 76¢ H2), plus 2020–2025 history. Shared directly by the calculator, templates, and exports. Last checked: <strong>{rates.verifiedDate}</strong> (table v{rates.version}).</p>
       </div>
-      <a class="btn-forest" href="/?period=2026-h2">Open calculator (Jul to Dec 2026) →</a>
+      <a class="btn-forest" href="/?period=2026-h2">Open calculator (Jul–Dec 2026 · 76¢) →</a>
     </div>
 
     <div class="ed-metrics" style="margin-bottom:24px;" aria-label="Official IRS mileage rates summary">
       <div>
-        <div class="ed-metric-val">70¢</div>
-        <div class="ed-metric-lbl">2025 full-year business rate</div>
-      </div>
-      <div>
-        <div class="ed-metric-val">72.5¢</div>
-        <div class="ed-metric-lbl">Jan 1 to Jun 30, 2026 business rate</div>
+        <div class="ed-metric-val">76.5¢</div>
+        <div class="ed-metric-lbl">2027 business rate (effective Jan 1, 2027)</div>
       </div>
       <div>
         <div class="ed-metric-val">76¢</div>
         <div class="ed-metric-lbl">Jul 1 to Dec 31, 2026 business rate</div>
       </div>
       <div>
-        <div class="ed-metric-val">14¢</div>
-        <div class="ed-metric-lbl">Charity driving rate set by statute</div>
+        <div class="ed-metric-val">72.5¢</div>
+        <div class="ed-metric-lbl">Jan 1 to Jun 30, 2026 business rate</div>
+      </div>
+      <div>
+        <div class="ed-metric-val">22.5¢</div>
+        <div class="ed-metric-lbl">2027 medical &amp; qualifying moving (eff. Jan 1)</div>
       </div>
     </div>
 
-    <div class="banner banner-warn" style="margin-bottom:20px;">
-      <span>
-        <strong>2027 IRS mileage rate status:</strong> As of <strong>{rates.verifiedDate}</strong>, the IRS has not yet published official 2027 standard mileage rates. Trips dated after <strong>2026-12-31</strong> pause automatic IRS estimates until the official notice is released; custom company rates remain available in the calculator.
-      </span>
-    </div>
+    <section class="panel" style="margin-bottom:24px;" aria-labelledby="irs-2027-heading">
+      <div class="panel-top">
+        <h2 id="irs-2027-heading">2027 IRS mileage rate (IR-2026-155 / Notice 2027-2)</h2>
+        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">Announced Dec 28, 2026 · Effective Jan 1, 2027</span>
+      </div>
+      <div class="panel-body">
+        <p style="margin-top:0; color:var(--ink);">
+          The IRS announced the 2027 standard mileage rates on December 28, 2026 (IR-2026-155, Notice 2027-2). For driving on or after January 1, 2027, the business rate is 76.5 cents per mile, up half a cent from the 76-cent rate in effect for July–December 2026. The medical rate is 22.5 cents per mile, down one cent, and the same 22.5-cent rate applies to qualifying moves by active-duty Armed Forces members and certain intelligence community members. The charity rate stays 14 cents per mile because it is set by statute. Driving through December 31, 2026 still uses the 2026 rates: 76 cents for business and 23.5 cents for medical or qualifying moving.
+        </p>
+        <p style="margin:0 0 14px; font-size:var(--t-sm); color:var(--muted);">
+          Depreciation component of the business standard mileage rate: <strong>36¢/mi for 2027</strong> (up from 35¢/mi in 2026). The calculator keeps 2026 (76¢/mi) as the default through December 31, 2026 and switches automatically to 76.5¢/mi for any trip dated on or after <strong>2027-01-01</strong>.
+        </p>
+        <a class="btn-white btn-sm" href="/?period=2027">Preview 2027 (76.5¢/mi) in calculator →</a>
+      </div>
+    </section>
 
     <div class="panel" style="margin-bottom:24px;">
       <div class="panel-top"><h2>Rates table (cents per mile)</h2></div>
@@ -174,6 +193,10 @@ const periodPresetMap: Record<string, string> = {
     <section class="panel reveal" style="margin-top:24px;">
       <div class="panel-top"><h2>Grounded questions (official guidance only)</h2></div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the IRS mileage rate for 2027?</h3>
+          <p style="margin:0; color:var(--muted);">Announced December 28, 2026 (<strong>IR-2026-155 / Notice 2027-2</strong>), the 2027 rates take effect <strong>January 1, 2027</strong>: <strong>76.5¢/mi</strong> for business (including <strong>36¢/mi</strong> depreciation, up from 35¢/mi in 2026), <strong>22.5¢/mi</strong> for medical or qualifying moves by active-duty Armed Forces and certain intelligence community members, and <strong>14¢/mi</strong> for charity. Trips through December 31, 2026 continue to use the 2026 rates.</p>
+        </div>
         <div>
           <h3 style="margin:0 0 4px; font-family:var(--font-serif); color:var(--forest);">What is the mileage rate for 2026?</h3>
           <p style="margin:0; color:var(--muted);">For mileage reimbursement 2026 records, the IRS published two effective periods: from <strong>January 1 to June 30, 2026</strong>, the standard rates are <strong>72.5¢/mi</strong> for business, <strong>20.5¢/mi</strong> for medical or qualified moving, and <strong>14¢/mi</strong> for charity. Effective <strong>July 1 to December 31, 2026</strong>, the mid-year adjustment increases business to <strong>76¢/mi</strong> and medical/moving to <strong>23.5¢/mi</strong> while charity remains <strong>14¢/mi</strong> by statute. Just like <strong>2022</strong> (58.5¢ H1 / 62.5¢ H2), trips must always be grouped by the date incurred.</p>

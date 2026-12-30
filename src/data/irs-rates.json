@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "2026.3",
+  "version": "2027.1",
   "unit": "cents_per_mile",
-  "verifiedDate": "2026-12-26",
+  "verifiedDate": "2026-12-30",
   "sources": [
+    "https://content.govdelivery.com/accounts/USIRS/bulletins/437d917",
     "https://www.irs.gov/tax-professionals/standard-mileage-rates",
     "https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents",
     "https://www.irs.gov/irb/2026-29_irb"
   ],
-  "notes": "Medical and qualified moving share identical numerical rates; moving eligibility is not automatically determined. Both 2022 and 2026 had mid-year IRS rate adjustments. For IRS-referenced employee reimbursement across the 2026 mid-year change, both incurred date and payment date must be on or after 2026-07-01 to apply 76 cents/mile.",
+  "notes": "2027 standard mileage rates announced 2026-12-28 (IR-2026-155 / Notice 2027-2), effective 2027-01-01: business 76.5 cents/mile (36 cents/mile depreciation, up from 35 cents in 2026), medical and qualifying moving 22.5 cents/mile, charity 14 cents/mile (statutory). Medical and qualified moving share identical numerical rates; moving eligibility is not automatically determined. Both 2022 and 2026 had mid-year IRS rate adjustments. For IRS-referenced employee reimbursement across the 2026 mid-year change, both incurred date and payment date must be on or after 2026-07-01 to apply 76 cents/mile.",
   "periods": [
     {
       "id": "2020-full",
@@ -106,6 +107,17 @@
       "ratesCentsPerMile": {
         "business": 76,
         "medical": 23.5,
+        "charity": 14
+      }
+    },
+    {
+      "id": "2027-full",
+      "label": "2027 (eff. Jan 1)",
+      "from": "2027-01-01",
+      "to": "2027-12-31",
+      "ratesCentsPerMile": {
+        "business": 76.5,
+        "medical": 22.5,
         "charity": 14
       }
     }

@@ -103,7 +103,7 @@ export default function PrivateWorkbench() {
       {warnMsg && <div className="banner banner-warn" role="alert">{warnMsg}</div>}
       {uncoveredCount > 0 && (
         <div className="banner banner-warn" role="status">
-          <span>{uncoveredCount} session trip(s) fall outside covered IRS rate dates (2020–2026) and are excluded from the IRS estimate total until official rates are announced.</span>
+          <span>{uncoveredCount} session trip(s) fall outside covered IRS rate dates (2020–2027) and are excluded from the IRS estimate total until official rates are announced.</span>
         </div>
       )}
 

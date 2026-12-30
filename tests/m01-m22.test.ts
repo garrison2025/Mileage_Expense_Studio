@@ -213,7 +213,7 @@ describe('Mileage & Expense Studio V4 — Acceptance Cases M01–M22', () => {
 
   it('M09: Uncovered date returns null IRS rate; frozen snapshot keeps historical amount after table update', () => {
     const uncovered = calculateTrip({
-      incurredDate: '2027-03-01',
+      incurredDate: '2028-03-01',
       purpose: 'business',
       inputMode: 'total',
       miles: 100,
