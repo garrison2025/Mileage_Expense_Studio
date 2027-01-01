@@ -10,8 +10,8 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'Article',
     '@id': `${SITE_ORIGIN}/california-mileage-reimbursement/#article`,
-    headline: 'California Mileage Reimbursement Rules (Labor Code 2802 & 2026 IRS Rate)',
-    description: 'Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims.',
+    headline: 'California Mileage Reimbursement Rules (Labor Code 2802 & 2027 IRS Rate)',
+    description: 'Understand how California Labor Code Section 2802 interacts with the 2027 IRS business rate (76.5¢/mi) and calculate employee mileage claims.',
     url: `${SITE_ORIGIN}/california-mileage-reimbursement/`,
     inLanguage: 'en-US',
     datePublished: '2026-12-25',
@@ -38,7 +38,7 @@ const jsonLd = [
 
 <BaseLayout
   title="California Mileage Reimbursement (LC 2802) | Mileage Studio"
-  description="Understand how California Labor Code Section 2802 interacts with 2026 IRS standard mileage rates (72.5¢ H1 / 76¢ H2) and calculate employee mileage claims."
+  description="Understand how California Labor Code Section 2802 interacts with the 2027 IRS business rate (76.5¢/mi) and calculate employee mileage claims."
   canonicalPath="/california-mileage-reimbursement/"
   activeNav="none"
   jsonLd={jsonLd}
@@ -52,9 +52,9 @@ const jsonLd = [
     <div class="page-head">
       <div>
         <h1 data-type-role="display">California mileage reimbursement guide</h1>
-        <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2026 IRS standard mileage rate benchmark. Informational recordkeeping guide only, not legal advice.</p>
+        <p>Grounded reference on California Labor Code §2802 expense indemnification and the 2027 IRS standard mileage rate benchmark. Informational recordkeeping guide only, not legal advice.</p>
       </div>
-      <a class="btn-forest" href="/?period=2026-h2">Calculate California trip (76¢ H2) →</a>
+      <a class="btn-forest" href="/?period=2027">Calculate California trip (76.5¢/mi) →</a>
     </div>
 
     <div class="ed-metrics" style="margin-bottom:24px;" aria-label="California mileage benchmark summary">
@@ -99,10 +99,10 @@ const jsonLd = [
 
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap:20px;">
       <section class="panel">
-        <div class="panel-top"><h2>2026 California mileage quick presets</h2></div>
+        <div class="panel-top"><h2>California mileage presets by trip date</h2></div>
         <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
           <a class="btn-forest" href="/?period=2026-h2">Calculate Jul–Dec 2026 business trip (76¢/mi)</a>
-          <a class="btn-white" href="/?period=2027">Preview 2027 business trip (76.5¢/mi, eff. Jan 1)</a>
+          <a class="btn-white" href="/?period=2027">Calculate 2027 business trip (76.5¢/mi, eff. Jan 1)</a>
           <a class="btn-white" href="/?period=2026-h1">Calculate Jan–Jun 2026 business trip (72.5¢/mi)</a>
           <a class="btn-white" href="/mileage-reimbursement-form/">Build printable employee claim form (PDF/XLSX)</a>
         </div>
@@ -114,7 +114,7 @@ const jsonLd = [
           <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">
             <li set:html={caLaborCodeLinkHtml} />
             <li><a href="https://www.dir.ca.gov/dlse/faq_deductions.htm" target="_blank" rel="noopener noreferrer" style="color:var(--copper); font-weight:600;">California DLSE Expense Reimbursement Guidance</a></li>
-            <li><a href="/irs-mileage-rate/" style="color:var(--copper); font-weight:600;">Full 2025 &amp; 2026 IRS Standard Mileage Rates Table →</a></li>
+            <li><a href="/irs-mileage-rate/" style="color:var(--copper); font-weight:600;">2020–2027 IRS Standard Mileage Rates Table →</a></li>
           </ul>
         </div>
       </section>
@@ -124,7 +124,7 @@ const jsonLd = [
       <div class="panel-top"><h2>Worked 2026 California split-year example</h2></div>
       <div class="panel-body">
         <p style="margin:0; color:var(--muted);">
-          An employee drives <strong>100 business miles on 2026-06-25</strong> (H1 IRS benchmark <strong>72.5¢/mi</strong> = <strong>$72.50</strong>, even if paid in July under the mid-year rule) and <strong>100 business miles on 2026-07-15</strong> plus <strong>$6.00</strong> documented parking (H2 IRS benchmark <strong>76¢/mi</strong> = <strong>$76.00 + $6.00 = $82.00</strong>). Confirm whether your employer policy or actual-cost calculation exceeds these benchmarks.
+          An employee drives <strong>100 business miles on 2026-06-25</strong> (H1 IRS benchmark <strong>72.5¢/mi</strong> = <strong>$72.50</strong>, even if paid in July under the date-based IRS rate) and <strong>100 business miles on 2026-07-15</strong> plus <strong>$6.00</strong> documented parking (H2 IRS benchmark <strong>76¢/mi</strong> = <strong>$76.00 + $6.00 = $82.00</strong>). Confirm whether your employer policy or actual-cost calculation exceeds these benchmarks.
         </p>
         <p style="margin:12px 0 0; color:var(--muted);">
           To maintain a defensible record under Labor Code §2802, log each work trip contemporaneously with the date incurred, starting and ending locations, specific business purpose, and odometer readings or verified distance. Keep parking, bridge tolls, and required vehicle fees itemized with original receipts rather than folding them into a per-mile rate. If your actual operating costs for a personal vehicle used on the job exceed the federal IRS benchmark, document fuel, maintenance, insurance, and depreciation separately so you can compare both totals accurately without ever adding them together.

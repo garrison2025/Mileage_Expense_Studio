@@ -304,7 +304,7 @@ export default function TripCalculatorWorkbench() {
       mpg: Number(mpg),
       gasPrice: Number(gasPrice),
     });
-    triggerTextDownload(`mileage-log-filled-${date || '2026'}.csv`, csv);
+    triggerTextDownload(`mileage-log-filled-${date || 'undated'}.csv`, csv);
     showToast('Downloaded filled CSV with UTF-8 BOM.');
   };
 
@@ -314,7 +314,7 @@ export default function TripCalculatorWorkbench() {
     const irsStr = quickCalc.irs.status === 'ok' && quickCalc.irs.cents !== null ? formatCents(quickCalc.irs.cents) : 'N/A';
     const fuelStr = quickCalc.fuel.status === 'ok' && quickCalc.fuel.cents !== null ? formatCents(quickCalc.fuel.cents) : 'N/A';
     const text = [
-      `Trip summary (${date || '2026'}, ${formatMiles(quickCalc.effectiveMiles100)} mi, ${purpose}):`,
+      `Trip summary (${date || 'undated'}, ${formatMiles(quickCalc.effectiveMiles100)} mi, ${purpose}):`,
       `- Employer reimbursement: ${empStr}`,
       `- IRS standard mileage estimate: ${irsStr}`,
       `- Gasoline fuel cost: ${fuelStr}`,
@@ -392,7 +392,7 @@ export default function TripCalculatorWorkbench() {
           <div className="mes-hero-intro hero-enter-1">
             <h1 data-type-role="display">Mileage reimbursement calculator</h1>
             <p className="mes-hero-copy">
-              Price every work trip, three ways: compare employer reimbursement, the 2026 IRS mileage estimate, and fuel cost side by side. Pick one answer and never add them.
+              Price every work trip, three ways: compare employer reimbursement, the IRS estimate for your trip date, and fuel cost side by side. Pick one answer and never add them.
             </p>
           </div>
 
@@ -406,7 +406,7 @@ export default function TripCalculatorWorkbench() {
               <span><i className="ck" aria-hidden="true">✓</i>Runs locally in your browser</span>
               <span><i className="ck" aria-hidden="true">✓</i>No account required</span>
             </div>
-            <a className="mes-rate-link" href="/irs-mileage-rate/">Compare 2025 and 2026 IRS mileage rates</a>
+            <a className="mes-rate-link" href="/irs-mileage-rate/">Compare IRS mileage rates by year</a>
           </div>
 
           {/* Elevated Zero-Jump Trip Calculator Card */}
@@ -644,7 +644,7 @@ export default function TripCalculatorWorkbench() {
                           onChange={(e) => setEmployerUsesIrsRate(e.target.checked)}
                           style={{ width: '16px', height: '16px', accentColor: 'var(--forest)' }}
                         />
-                        <span>Employer reimburses at IRS rate (2026 mid-year rule)</span>
+                        <span>Employer follows the IRS rate for the trip date</span>
                       </label>
                       {employerUsesIrsRate && (
                         <label style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
@@ -840,7 +840,7 @@ export default function TripCalculatorWorkbench() {
         <section className="tool-cards" aria-label="Core studio tools">
           <a className="t-card is-current" href="/">
             <div className="t-icon"><img src="/assets/icon-calculator.jpg" alt="Mileage calculator 3D icon" width="68" height="68" /></div>
-            <div className="t-body"><h3>Mileage calculator</h3><p>2026 H1/H2 split and fuel comparison.</p></div>
+            <div className="t-body"><h3>Mileage calculator</h3><p>Compare dated IRS rates and fuel costs.</p></div>
             <span className="t-arrow" aria-hidden="true">→</span>
           </a>
           <a className="t-card" href="/irs-mileage-log-template/">

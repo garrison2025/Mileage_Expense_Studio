@@ -11,7 +11,7 @@ const jsonLd = [
     name: 'Mileage & Expense Studio',
     url: `${SITE_ORIGIN}/`,
     inLanguage: 'en-US',
-    description: 'Free browser-local US mileage reimbursement calculator, 2026 IRS mileage rate reference, mileage logbook, claim form builder, expense tracker, and petty cash ledger.',
+    description: 'Free browser-local US mileage reimbursement calculator, 2027 IRS mileage rate reference, mileage logbook, claim form builder, expense tracker, and petty cash ledger.',
   },
   {
     '@context': 'https://schema.org',
@@ -24,10 +24,10 @@ const jsonLd = [
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'All',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    description: 'Free browser-local mileage reimbursement calculator, IRS 2026 rate estimator, mileage log, and claim form builder.',
+    description: 'Free browser-local mileage reimbursement calculator, IRS 2027 rate estimator, mileage log, and claim form builder.',
     featureList: [
-      'Three independent mileage calculations (employer reimbursement, IRS 2026 estimate, fuel cost)',
-      '2025 full-year and 2026 H1/H2 IRS standard mileage rate lookup',
+      'Three independent mileage calculations (employer reimbursement, IRS estimate by date, fuel cost)',
+      '2020–2027 IRS standard mileage rate lookup',
       'Local browser IndexedDB trip log and odometer rollback validation',
       'Formula-safe CSV, XLSX, and printable PDF exports',
     ],
@@ -46,10 +46,10 @@ const jsonLd = [
       },
       {
         '@type': 'Question',
-        name: 'How does a company mileage rate compare with the 2026 IRS rate?',
+        name: 'How does a company mileage rate compare with the 2027 IRS rate?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Employers can set a fixed per-mile policy rate or follow the federal benchmark (72.5 cents per mile Jan to Jun 2026; 76 cents per mile Jul to Dec 2026). Enter your company rate above, or enable the IRS mid-year rule inside assumptions, to compare both figures side by side.',
+          text: 'Employers can set a fixed per-mile policy rate or follow the federal benchmark (76.5 cents per business mile in 2027). Enter your company rate above, or enable the date-based IRS rate inside assumptions, to compare both figures side by side.',
         },
       },
       {
@@ -112,8 +112,8 @@ const templates = [
 ---
 
 <BaseLayout
-  title="Mileage Reimbursement Calculator (2026) | Mileage Studio"
-  description="Calculate employer mileage reimbursement, IRS 2026 standard mileage estimates (72.5¢ H1 / 76¢ H2), and fuel cost side by side. Free and local to your browser."
+  title="Mileage Reimbursement Calculator (2027) | Mileage Studio"
+  description="Calculate employer mileage reimbursement, 2027 IRS mileage estimates (76.5¢ per business mile), and fuel cost side by side. Free and local to your browser."
   canonicalPath="/"
   activeNav="calculator"
   preloadHeroImage={true}
@@ -153,7 +153,7 @@ const templates = [
     <div class="section-intro">
       <div>
         <h2>How the three mileage methods stay separate</h2>
-        <p>This free mileage reimbursement calculator works as a mileage rate calculator, IRS mileage rate calculator, and gas reimbursement calculator in one screen — keeping employer pay, the 2026 IRS benchmark, and fuel outlay strictly separate.</p>
+        <p>This free mileage reimbursement calculator works as a mileage rate calculator, IRS mileage rate calculator, and gas reimbursement calculator in one screen — keeping employer pay, the IRS benchmark for your trip date, and fuel outlay strictly separate.</p>
       </div>
       <a class="hero-text-link" href="/irs-mileage-rate/">View 2027 (76.5¢) &amp; 2020–2026 IRS rates →</a>
     </div>
@@ -166,7 +166,7 @@ const templates = [
       </div>
       <div>
         <div class="ed-metric-val" data-count-to="76" data-count-decimals="0" data-count-suffix="¢">76¢</div>
-        <div class="ed-metric-lbl">IRS business rate active through Dec 31, 2026</div>
+        <div class="ed-metric-lbl">IRS business rate from Jul 1 to Dec 31, 2026</div>
       </div>
       <div>
         <div class="ed-metric-val" data-count-to="76.5" data-count-decimals="1" data-count-suffix="¢">76.5¢</div>
@@ -253,7 +253,7 @@ const templates = [
     <div class="panel reveal" style="margin-top:24px;">
       <div class="panel-top">
         <h2>2026 &amp; 2027 quick mileage lookup table (business rate)</h2>
-        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">2026 H1: 72.5¢ · 2026 H2: 76¢ (active) · 2027 (eff. Jan 1): 76.5¢</span>
+        <span class="tnum" style="font-size:var(--t-sm); color:var(--muted);">2026 H1: 72.5¢ · 2026 H2: 76¢ · 2027 (eff. Jan 1): 76.5¢</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -281,7 +281,7 @@ const templates = [
       </div>
       <div class="panel-body" style="padding-top:12px;">
         <p style="margin:0; font-size:var(--t-sm); color:var(--muted);">
-          Use this mileage calculator 2026 &amp; 2027 lookup table for quick estimates, then open the full business mileage calculator above for odometer checks, gas and mileage reimbursement calculator comparisons, and claim exports (default stays at 2026 H2 76¢/mi through December 31, 2026 and switches to 76.5¢/mi automatically for 2027 trip dates). Working in California? <a href="/california-mileage-reimbursement/" style="color:var(--copper); font-weight:600;">Check California Labor Code §2802 mileage reimbursement rules →</a>
+          Use this mileage calculator 2026 &amp; 2027 lookup table for quick estimates, then open the full business mileage calculator above for odometer checks, gas and mileage reimbursement calculator comparisons, and claim exports (2027 business trips use 76.5¢/mi). Working in California? <a href="/california-mileage-reimbursement/" style="color:var(--copper); font-weight:600;">Check California Labor Code §2802 mileage reimbursement rules →</a>
         </p>
       </div>
     </div>
@@ -294,12 +294,12 @@ const templates = [
           <p>To learn how to calculate mileage reimbursement accurately, multiply verified business miles by your employer's per-mile rate, then add policy-approved parking or tolls. If you are checking how to calculate mileage for reimbursement or using a mileage pay calculator, keep employer pay, IRS mileage estimates, and actual gasoline costs separate so you never double-count the same trip.</p>
         </div>
         <div>
-          <h3>How do you calculate a mileage rate for 2026?</h3>
-          <p>When reviewing how to calculate mileage rate policies, employers may set a fixed per-mile rate or follow the federal IRS benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026; 76.5¢/mi effective Jan 1, 2027 per IR-2026-155 / Notice 2027-2). Enter your company rate above in this IRS mileage rate 2026 calculator (or enable the mid-year rule inside assumptions) to compare both figures side by side.</p>
+          <h3>How does a company mileage rate compare with the 2027 IRS rate?</h3>
+          <p>When reviewing how to calculate mileage rate policies, employers may set a fixed per-mile rate or follow the federal IRS benchmark (72.5¢/mi Jan to Jun 2026; 76¢/mi Jul to Dec 2026; 76.5¢/mi effective Jan 1, 2027 per IR-2026-155 / Notice 2027-2). Enter your company rate above in the calculator (or enable the date-based IRS rate inside assumptions) to compare both figures side by side.</p>
         </div>
         <div>
           <h3>How does the gas reimbursement calculator work?</h3>
-          <p>Open Parking, tolls and fuel to enter vehicle MPG and gas price per gallon. This mileage reimbursement 2026 calculator computes fuel cost as miles divided by MPG times price, independent of your business rate, and pauses cleanly if MPG is zero rather than showing a false $0.00.</p>
+          <p>Open Parking, tolls and fuel to enter vehicle MPG and gas price per gallon. This calculator computes fuel cost as miles divided by MPG times price, independent of your business rate, and pauses cleanly if MPG is zero rather than showing a false $0.00.</p>
         </div>
         <div>
           <h3>Can I turn calculated trips into a log or signed claim form?</h3>
